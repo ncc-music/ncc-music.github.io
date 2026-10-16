@@ -5,9 +5,9 @@ Un reproductor de audio moderno y elegante para archivos de alta calidad, incluy
 
 ## Reproductor NCC Music
 
-El sitio presenta una interfaz oscura y minimalista: live sets, filtros de colección, acceso directo a la radio y un reproductor fijo. La firma visual muestra “MIXED BY NICØLÁS CARDÚ”. La calavera mostaza HQ identifica el encabezado y el miniplayer, se integra con sus fondos oscuros y usa un tamaño adaptable ampliado; la lista reemplaza el play del set activo por un vúmetro animado en blanco y negro. La animación por piezas del reproductor ampliado se activa durante la reproducción y respeta la preferencia de movimiento reducido del dispositivo.
+El sitio presenta una interfaz oscura y minimalista: live sets, filtros de colección y un reproductor fijo. La firma visual muestra “MIXED BY NICØLÁS CARDÚ”. La calavera mostaza HQ identifica el encabezado y el miniplayer, se integra con sus fondos oscuros y usa un tamaño adaptable ampliado; la lista reemplaza el play del set activo por un vúmetro animado en blanco y negro. La animación por piezas del reproductor ampliado se activa durante la reproducción y respeta la preferencia de movimiento reducido del dispositivo.
 
-- **NCC Radio** reproduce únicamente su catálogo independiente de `radio/`. No incluye las colecciones MUSIC ni TECHNO.
+- **NCC Radio (en pausa, oculta)** conserva su reproductor para usar únicamente su catálogo independiente de `radio/`. No incluye las colecciones MUSIC ni TECHNO.
 - **Mis sets** permite filtrar por colección y reproducir un set puntual. Elegir un set sale del modo radio.
 - El reproductor permanece visible al navegar: pausa, anterior/siguiente, posición y volumen. En celulares el volumen se maneja con los controles del dispositivo.
 - La forma de onda se muestra a pedido al final de la ficha individual del set. El administrador puede prepararla y guardarla para evitar que cada visitante analice el audio completo. La carga inicial sólo solicita metadatos, sin descargar el audio completo para analizarlo.
@@ -24,9 +24,23 @@ La interfaz principal queda disponible sin conexión, pero el catálogo actualiz
 
 ### Colecciones activas
 
-Por el momento, SETS muestra únicamente **CARDÚ**. **NC MUSIC** queda oculta y su catálogo no se carga; sus archivos, portada y configuración se conservan. Los enlaces anteriores a `#chill-out` muestran TECHNO. NCC Radio sigue disponible en su sección.
+Por el momento, SETS muestra únicamente **CARDÚ**. **NC MUSIC** queda oculta y su catálogo no se carga; sus archivos, portada y configuración se conservan. Los enlaces anteriores a `#chill-out` muestran TECHNO. NCC Radio también queda oculta y su catálogo no se carga.
 
 Para reactivar NC MUSIC, cambiá `enabled: false` por `enabled: true` en la fuente `chill-out` de `js/gdrive-player.js`. Su tarjeta y filtro vuelven a mostrarse automáticamente. Actualizá también la versión del script en `index.html` para renovar la caché y las descripciones del sitio si querés volver a mencionar MUSIC.
+
+### Radio en pausa — recordatorio para reactivar
+
+**NCC RADIO SIGUE EN EL PROYECTO. Está oculta temporalmente porque no está activa; no eliminar su diseño, reproductor ni configuración.**
+
+Desde el 16 de octubre de 2026, no aparece en el menú ni en los accesos de la app instalable, no se solicita el catálogo `radio/` y los enlaces antiguos `#radio` muestran Sets. El bloque HTML, los estilos y la reproducción exclusiva de su catálogo se conservan.
+
+Para reactivarla:
+
+1. Comprobar que el catálogo independiente `radio/` tenga audios disponibles.
+2. En `js/gdrive-player.js`, cambiar `enabled: false` por `enabled: true` únicamente en la fuente con `id: 'radio'`. Esto vuelve a habilitar su menú, ruta y carga de catálogo.
+3. Restaurar las menciones a NCC Radio en las descripciones de `index.html` y `manifest.webmanifest`. Agregar de nuevo a `shortcuts` del manifest: `{"name":"NCC Radio","short_name":"Radio","url":"/#radio","icons":[{"src":"/assets/app-icons/icon-192-v2.png","sizes":"192x192","type":"image/png"}]}`.
+4. Renovar la versión de `gdrive-player.js` tanto en `index.html` como en `service-worker.js`, e incrementar `CACHE_NAME` del service worker. Actualizar este recordatorio y `NCC-SITE-SPEC.md`.
+5. Comprobar navegación y reproducción de Radio, ejecutar las pruebas y publicar la actualización.
 
 ### Verificación y versión privada
 
@@ -115,7 +129,7 @@ La web se aloja en GitHub Pages y los archivos de audio se alojan en Cloudflare 
    - `R2_PUBLIC_URL`: opcional si cambiás la URL pública del bucket.
    - `ALLOWED_ORIGINS`: `https://www.ncc.ar,https://ncc.ar,https://ncc-music.github.io`.
    - `ALLOWED_ORIGIN`: opcional si sólo querés permitir un único origen.
-   - `AUDIO_PREFIX`: opcional. La web ya pide `chill-out/` (MUSIC), `techno-freaks/` (TECHNO) y `radio/` (NCC Radio) con el parámetro `prefix`.
+   - `AUDIO_PREFIX`: opcional. La web pide las colecciones activas con el parámetro `prefix`; conserva `chill-out/` (MUSIC) y `radio/` (NCC Radio) para su futura reactivación.
 
 5. **Conectar GitHub Pages con el Worker**
    - Copiá la URL del Worker.

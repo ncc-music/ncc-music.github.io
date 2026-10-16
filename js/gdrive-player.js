@@ -7,7 +7,8 @@ const playlistSources = [
     // Set enabled to true to show MUSIC again; its catalogue and artwork are preserved.
     { id: 'chill-out', enabled: false, title: 'MUSIC', prefix: 'chill-out/', cover: 'assets/chill-cover.jpg' },
     { id: 'techno-freaks', title: 'CARDÚ', prefix: 'techno-freaks/', cover: 'assets/player-cover-clean.jpg' },
-    { id: 'radio', title: 'NCC Radio', prefix: 'radio/', cover: 'assets/player-cover.png' }
+    // NCC RADIO EN PAUSA: conservar para reactivar. Ver README: Radio en pausa.
+    { id: 'radio', enabled: false, title: 'NCC Radio', prefix: 'radio/', cover: 'assets/player-cover.png' }
 ];
 const enabledPlaylistSources = playlistSources.filter(source => source.enabled !== false);
 const defaultCollectionId = 'techno-freaks';
@@ -320,7 +321,9 @@ async function loadPlaylistDurations() {
     }
 }
 function route() {
-    const requested = location.hash.slice(1) || 'sets';
+    const radioEnabled = enabledPlaylistSources.some(source => source.id === 'radio');
+    const requestedHash = location.hash.slice(1) || 'sets';
+    const requested = requestedHash === 'radio' && !radioEnabled ? 'sets' : requestedHash;
     const collection = enabledPlaylistSources.find(p => p.id === requested && p.id !== 'radio');
     const view = collection ? 'sets' : ['radio', 'tracklists', 'manifesto', 'acerca', 'tour-dates'].includes(requested) ? requested : 'sets';
     playerState.filter = view === 'radio' ? 'radio' : collection ? collection.id : defaultCollectionId;
@@ -339,6 +342,7 @@ function route() {
     $('page-quality').hidden = !['sets', 'radio'].includes(view);
     $('sets-title').textContent = view === 'radio' ? 'En la radio' : collection ? 'Sets de la colección' : 'SETS';
     document.querySelectorAll('[data-view]').forEach(link => {
+        if (link.dataset.view === 'radio') link.hidden = !radioEnabled;
         const active = link.dataset.view === view;
         link.classList.toggle('active', active);
         if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');

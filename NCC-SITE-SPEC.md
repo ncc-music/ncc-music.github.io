@@ -6,7 +6,7 @@ Consolidado el 20 de septiembre de 2026 a partir de las conversaciones «Cambios
 
 GitHub Pages conserva la web. Cloudflare R2 conserva los audios; no migrar a Cloudflare Pages ni subir audios a GitHub. El Worker existente entrega catálogo, páginas de sets, likes y edición. D1 guarda los metadatos y textos; no se necesitan cuentas para escuchar.
 
-Secciones: Sets, Tracklists, Radio, About, Tour Dates y el Manifesto existente. NC Music queda oculta. Radio utiliza exclusivamente `radio/`; sin archivos, su botón permanece deshabilitado. No modificar su diseño ni recuperar el cartel Coming Soon.
+Secciones visibles: Sets, Tracklists, About, Tour Dates y el Manifesto existente. NC Music y NCC Radio quedan ocultas. **NCC Radio está conservada para reactivarla en el futuro**: fuente `radio` con `enabled: false` en `js/gdrive-player.js`; no carga su catálogo y `#radio` muestra Sets. Mantener su diseño y reproductor exclusivo de `radio/`, sin recuperar el cartel Coming Soon. Instrucciones completas en README.md, «Radio en pausa — recordatorio para reactivar» (16 de octubre de 2026).
 
 El reproductor es fijo, compacto y redondeado, con progreso simple, nombre clickeable, corazón con contador y compartir. Se quita la etiqueta LOSSLESS del reproductor; la etiqueta de la página y las descripciones de formato se conservan. El audio continúa al navegar.
 

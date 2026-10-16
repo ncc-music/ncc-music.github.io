@@ -2,20 +2,22 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const test = require('node:test');
-function setup() {
+function setup({ radioEnabled = false } = {}) {
     const elements = new Map();
     const element = () => ({ textContent: '', hidden: false, disabled: false, value: 0, innerHTML: '', style: { setProperty() {} }, setAttribute() {}, classList: { toggle() {} } });
     const document = { addEventListener() {}, body: { dataset: {} }, getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); }, querySelectorAll() { return []; }, querySelector() { return null; } };
     const audio = { src: '', paused: true, currentTime: 0, duration: 100, pause() { this.paused = true; }, async play() { this.paused = false; }, getAttribute() { return this.src; }, removeAttribute() { this.src = ''; }, load() {} };
     const context = vm.createContext({ document, navigator: {}, location: { hostname: 'ncc.ar', origin: 'https://ncc.ar', href: 'https://ncc.ar/', hash: '' }, window: {}, URL, AbortController, console, setTimeout: () => 1, clearTimeout() {}, fetch: async () => { throw new Error('offline'); } });
-    vm.runInContext(fs.readFileSync('js/gdrive-player.js', 'utf8') + '\nglobalThis.app = { playerState, normalizeR2Playlist, radioQueue, playTrack, playTrackAndExpand, previewTrackInExpandedPlayer, nextTrack, startRadio, startPlayback, selectTrack, loadCatalogue, route, safeMediaUrl, syncPlaybackUI }; resetWaveform = () => {}; loadWaveform = () => {}; renderCatalogue = () => {}; loadPlaylistDurations = () => {};', context);
+    const source = fs.readFileSync('js/gdrive-player.js', 'utf8');
+    const configuredSource = radioEnabled ? source.replace("id: 'radio', enabled: false", "id: 'radio', enabled: true") : source;
+    vm.runInContext(configuredSource + '\nglobalThis.app = { playerState, normalizeR2Playlist, radioQueue, playTrack, playTrackAndExpand, previewTrackInExpandedPlayer, nextTrack, startRadio, startPlayback, selectTrack, loadCatalogue, route, safeMediaUrl, syncPlaybackUI }; resetWaveform = () => {}; loadWaveform = () => {}; renderCatalogue = () => {}; loadPlaylistDurations = () => {};', context);
     context.fakeAudio = audio; vm.runInContext('audio = fakeAudio;', context);
     const state = context.app.playerState;
     state.playlists.forEach(p => { p.tracks = [0, 1].map(i => ({ name: `${p.title} ${i}`, artist: 'NCC', url: `https://audio.example/${p.id}/${i}.flac`, duration: 100, playlistId: p.id, playlistTitle: p.title, cover: 'cover.jpg', format: 'FLAC' })); });
     return { context, app: context.app, state, audio, elements };
 }
 test('radio loops only its own tracks in both directions', async () => {
-    const { app, state } = setup();
+    const { app, state } = setup({ radioEnabled: true });
     await app.playTrack('radio', 0);
     app.nextTrack(-1);
     assert.equal(state.activePlaylistId, 'radio'); assert.equal(state.currentTrackIndex, 1);
@@ -25,7 +27,7 @@ test('radio loops only its own tracks in both directions', async () => {
     assert.deepEqual(Array.from(app.radioQueue(), q => q.playlistId), ['radio', 'radio']);
 });
 test('starting radio switches away from DJ sets; selecting TECHNO exits radio', async () => {
-    const { app, state } = setup();
+    const { app, state } = setup({ radioEnabled: true });
     await app.playTrack('techno-freaks', 1);
     app.startRadio();
     assert.equal(state.activePlaylistId, 'radio'); assert.equal(state.radio, true);
@@ -34,7 +36,7 @@ test('starting radio switches away from DJ sets; selecting TECHNO exits radio', 
     assert.equal(state.activePlaylistId, 'techno-freaks'); assert.equal(state.radio, false);
 });
 test('empty radio stays disabled even when DJ collections contain sets', () => {
-    const { app, state, elements } = setup();
+    const { app, state, elements } = setup({ radioEnabled: true });
     state.playlists.find(p => p.id === 'radio').tracks = [];
     app.syncPlaybackUI(); app.startRadio();
     assert.equal(elements.get('radio-button').disabled, true);
@@ -42,7 +44,7 @@ test('empty radio stays disabled even when DJ collections contain sets', () => {
     assert.equal(state.activePlaylistId, 'techno-freaks');
 });
 test('radio route isolates catalogue and hides DJ filters, sets defaults to TECHNO', () => {
-    const { app, context, state, elements } = setup();
+    const { app, context, state, elements } = setup({ radioEnabled: true });
     context.location.hash = '#radio'; app.route();
     assert.equal(state.filter, 'radio'); assert.equal(elements.get('collection-filters').hidden, true);
     context.location.hash = '#sets'; app.route();
