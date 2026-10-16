@@ -363,13 +363,13 @@ main { padding-top: 32px; }
     .mix-signature { margin-bottom: 22px; }
 }
 
-/* Keep the playlist close to the navigation; collections act as compact headings. */
+/* Keep the playlist first; the compact collection button follows the sets. */
 main:has(#collections-section:not([hidden])) .page-heading { margin-bottom: 12px; }
 main:has(#collections-section:not([hidden])) .page-heading h1 {
     font-size: 18px;
     letter-spacing: .04em;
 }
-.collections-section { margin-top: 0; gap: 12px; }
+.collections-section { margin-top: 24px; gap: 12px; }
 .collection-card { display: flex; min-height: 76px; border-radius: 4px; }
 .collection-art { width: 76px; height: auto; min-height: 76px; }
 .techno-cover img { width: 54px; height: 54px; }
@@ -378,8 +378,8 @@ main:has(#collections-section:not([hidden])) .page-heading h1 {
 .collection-copy p { display: block; font-size: 12px; }
 .collection-copy .collection-genres { margin: 0 0 2px; font-size: 12px; }
 .art-label { font-size: 17px; left: 7px; bottom: 12px; }
-.collections-section:not([hidden]) ~ .sets-section { margin-top: 12px; }
-.collections-section:not([hidden]) ~ .sets-section .sets-toolbar { margin-bottom: 4px; }
+main:has(#collections-section:not([hidden])) .sets-section { margin-top: 12px; }
+main:has(#collections-section:not([hidden])) .sets-section .sets-toolbar { margin-bottom: 4px; }
 .collection-filters:not(:has(.filter-button:not([hidden]) ~ .filter-button:not([hidden]))) { display: none; }
 .sets-toolbar { justify-content: flex-end; }
 .collection-filters { margin-right: auto; }

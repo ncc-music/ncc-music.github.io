@@ -14,7 +14,7 @@ El sitio presenta una interfaz oscura y minimalista: live sets, filtros de colec
 - La tecla Espacio alterna reproducción y pausa. Las flechas izquierda/derecha cambian de set cuando el foco no está en otro control.
 - Se conservan las fuentes de audio de R2 y los enlaces oficiales de Nicolás Cardú.
 
-El botón de reproducción del encabezado **CARDÚ** inicia siempre el primer set de esa colección y permanece deshabilitado mientras no haya sets disponibles.
+El bloque **CARDÚ — [Experimental / Industrial] — MUSIC 4 FREAKS.** aparece debajo de la lista de sets, para dar prioridad a la lista. Conserva su diseño y su acceso a la colección.
 
 ### App instalable
 
