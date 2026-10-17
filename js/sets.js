@@ -5,6 +5,7 @@
     let tracklistQuery = '', nowPlayerOpen = false, nowPlayerTrackKey = '', nowPlayerTrack = null, playerReturnFocus = null;
     let socialLikes = new Set(), pendingLikes = new Set(), commentLikes = new Set(), communityRequest = 0;
     let commentDraftPosition = null, commentDraftTrackKey = '';
+    let resetNowPlayerSwipe = () => {};
     const communityCache = new Map();
     const analyticsOnce = new Set();
     let analyticsPlayingTrack = null;
@@ -461,7 +462,8 @@
     function closeNowPlayer() {
         if (!nowPlayerOpen) return;
         const panel = $('now-player');
-        panel.classList.remove('is-dragging'); panel.style.removeProperty('transform'); panel.style.removeProperty('transition');
+        resetNowPlayerSwipe();
+        panel.classList.remove('is-dragging'); panel.style.removeProperty('transform'); panel.style.removeProperty('transition'); panel.style.removeProperty('animation');
         $('now-player-backdrop').style.removeProperty('opacity');
         nowPlayerOpen = false; nowPlayerTrackKey = ''; nowPlayerTrack = null; communityRequest++; panel.hidden = true; $('now-player-backdrop').hidden = true;
         $('expanded-skull-video').pause(); $('expanded-skull-video').hidden = true; $('expanded-skull-poster').hidden = false;
@@ -722,74 +724,100 @@
         });
         const expandedPlayer = $('now-player'), expandedBackdrop = $('now-player-backdrop');
         let swipe = null, suppressExpandedClick = false, expandedClickStart = null;
-        const resetSwipe = () => {
-            if (!swipe) return;
+        let swipeTimer = null, dismissing = false;
+        resetNowPlayerSwipe = () => {
+            clearTimeout(swipeTimer); swipeTimer = null;
+            swipe = null; dismissing = false;
             expandedPlayer.classList.remove('is-dragging');
-            expandedPlayer.style.transition = 'transform .2s ease-out';
             expandedPlayer.style.removeProperty('transform');
+            expandedPlayer.style.removeProperty('transition');
             expandedBackdrop.style.removeProperty('opacity');
-            setTimeout(() => expandedPlayer.style.removeProperty('transition'), 220);
+        };
+        const resetSwipe = () => {
             swipe = null;
+            expandedPlayer.style.transition = 'transform .18s ease-out';
+            expandedPlayer.style.transform = 'translateY(0)';
+            expandedBackdrop.style.removeProperty('opacity');
+            swipeTimer = setTimeout(resetNowPlayerSwipe, 180);
         };
         const beginSwipe = (id, x, y, target) => {
-            if (!nowPlayerOpen || !matchMedia('(max-width: 760px)').matches || expandedPlayer.scrollTop > 0) return;
-            if (target.closest('button, input, canvas, a, label')) return;
-            swipe = { id, x, y, offset: 0, dragging: false };
+            if (dismissing) return;
+            suppressExpandedClick = false;
+            expandedClickStart = { x, y };
+            resetNowPlayerSwipe();
+            if (!nowPlayerOpen || !matchMedia('(max-width: 760px)').matches) return;
+            const handle = target.closest('#now-player-close');
+            if (!handle && expandedPlayer.scrollTop > 1) return;
+            // The artwork is also a play button: taps play, downward drags minimize.
+            if (!handle && !target.closest('#expanded-skull-toggle') && target.closest('button, input, textarea, select, canvas, a, label, [contenteditable]')) return;
+            swipe = { id, x, y, offset: 0, dragging: false, startedAt: performance.now(), movedAt: 0 };
         };
         const moveSwipe = (id, x, y, event) => {
             if (!swipe || id !== swipe.id) return;
             const dx = x - swipe.x, dy = y - swipe.y;
             if (!swipe.dragging) {
-                if (dy < 8) return;
-                if (Math.abs(dx) > dy) { swipe = null; return; }
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                // Commit to native scrolling or horizontal gestures for this touch.
+                if (dy < 0 || Math.abs(dx) > dy || !event.cancelable) { swipe = null; return; }
                 swipe.dragging = true; expandedPlayer.classList.add('is-dragging');
+                // Keep the entrance animation disabled until the panel closes.
+                expandedPlayer.style.animation = 'none';
+                expandedPlayer.style.transition = 'none';
+                if (id !== 'touch') expandedPlayer.setPointerCapture(id);
             }
-            event.preventDefault();
-            swipe.offset = Math.min(dy, expandedPlayer.clientHeight * .75);
+            if (event.cancelable) event.preventDefault();
+            swipe.offset = Math.max(0, dy);
+            swipe.movedAt = performance.now();
             expandedPlayer.style.transform = `translateY(${swipe.offset}px)`;
-            expandedBackdrop.style.opacity = String(Math.max(0, 1 - swipe.offset / (expandedPlayer.clientHeight * .75)));
+            expandedBackdrop.style.opacity = String(Math.max(0, 1 - swipe.offset / expandedPlayer.clientHeight));
         };
-        const finishSwipe = (id, x, y) => {
+        const finishSwipe = (id, cancelled = false) => {
             if (!swipe || id !== swipe.id) return;
-            const dy = Number.isFinite(y) ? y - swipe.y : 0;
-            if (!swipe.dragging && dy >= 8 && Math.abs(x - swipe.x) <= dy) {
-                swipe.dragging = true; swipe.offset = Math.min(dy, expandedPlayer.clientHeight * .75);
-            }
-            const shouldClose = swipe.dragging && swipe.offset >= Math.max(90, expandedPlayer.clientHeight * .12);
-            if (swipe.dragging) {
-                suppressExpandedClick = true;
-                setTimeout(() => { suppressExpandedClick = false; }, 800);
-            }
-            if (shouldClose) { swipe = null; closeNowPlayer(); }
-            else resetSwipe();
+            const { offset, dragging, startedAt, movedAt } = swipe;
+            if (id !== 'touch' && expandedPlayer.hasPointerCapture(id)) expandedPlayer.releasePointerCapture(id);
+            if (!dragging) { swipe = null; return; }
+            suppressExpandedClick = true;
+            const now = performance.now();
+            const quickFlick = offset >= 24 && offset / Math.max(1, movedAt - startedAt) >= .45 && now - movedAt < 100;
+            const distance = Math.min(72, Math.max(48, expandedPlayer.clientHeight * .08));
+            if (!cancelled && (offset >= distance || quickFlick)) {
+                swipe = null; dismissing = true;
+                const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                expandedPlayer.style.transition = reducedMotion ? 'none' : 'transform .18s ease-out';
+                expandedPlayer.style.transform = `translateY(${expandedPlayer.clientHeight}px)`;
+                expandedBackdrop.style.opacity = '0';
+                swipeTimer = setTimeout(closeNowPlayer, reducedMotion ? 0 : 180);
+            } else resetSwipe();
         };
         expandedPlayer.addEventListener('pointerdown', event => {
-            expandedClickStart = { x: event.clientX, y: event.clientY };
-            if (event.pointerType !== 'touch' && event.isPrimary) beginSwipe(event.pointerId, event.clientX, event.clientY, event.target);
+            if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0) beginSwipe(event.pointerId, event.clientX, event.clientY, event.target);
         });
         expandedPlayer.addEventListener('pointermove', event => {
             if (event.pointerType !== 'touch') moveSwipe(event.pointerId, event.clientX, event.clientY, event);
         }, { passive: false });
-        expandedPlayer.addEventListener('pointerup', event => finishSwipe(event.pointerId, event.clientX, event.clientY));
-        expandedPlayer.addEventListener('pointercancel', event => finishSwipe(event.pointerId, event.clientX, event.clientY));
+        expandedPlayer.addEventListener('pointerup', event => finishSwipe(event.pointerId));
+        expandedPlayer.addEventListener('pointercancel', event => finishSwipe(event.pointerId, true));
         expandedPlayer.addEventListener('touchstart', event => {
             if (event.touches.length === 1) {
-                expandedClickStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
                 beginSwipe('touch', event.touches[0].clientX, event.touches[0].clientY, event.target);
-            }
+            } else finishSwipe('touch', true);
         }, { passive: true });
         expandedPlayer.addEventListener('touchmove', event => {
             if (event.touches.length === 1) moveSwipe('touch', event.touches[0].clientX, event.touches[0].clientY, event);
         }, { passive: false });
-        expandedPlayer.addEventListener('touchend', event => finishSwipe('touch', event.changedTouches[0]?.clientX, event.changedTouches[0]?.clientY));
-        expandedPlayer.addEventListener('touchcancel', event => finishSwipe('touch', event.changedTouches[0]?.clientX, event.changedTouches[0]?.clientY));
+        expandedPlayer.addEventListener('touchend', () => finishSwipe('touch'));
+        expandedPlayer.addEventListener('touchcancel', () => finishSwipe('touch', true));
+        // Capture the synthetic click before it can toggle playback on the artwork.
         expandedPlayer.addEventListener('click', event => {
-            if (expandedClickStart) {
-                const moved = Math.hypot(event.clientX - expandedClickStart.x, event.clientY - expandedClickStart.y);
-                expandedClickStart = null;
-                if (moved > 8) return;
+            const moved = expandedClickStart && event.detail !== 0
+                ? Math.hypot(event.clientX - expandedClickStart.x, event.clientY - expandedClickStart.y) : 0;
+            expandedClickStart = null;
+            if (dismissing || (event.detail !== 0 && (suppressExpandedClick || moved > 8))) {
+                event.preventDefault(); event.stopImmediatePropagation();
+                suppressExpandedClick = false;
             }
-            if (suppressExpandedClick) { suppressExpandedClick = false; return; }
+        }, true);
+        expandedPlayer.addEventListener('click', event => {
             if (event.target.closest('.now-player-tracklist, .now-player-community, .expanded-waveform, .now-player-actions, button, input, textarea, canvas, a, label')) return;
             closeNowPlayer();
         });

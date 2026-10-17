@@ -150,10 +150,11 @@ test('expanded player reveals the beginning of the tracklist sooner', async () =
     assert.match(sets, /\$\('tracklist-scroll'\)\.addEventListener\('click',[^]*?const player = \$\('now-player'\);[^]*?const distance = Math\.max\(0, destination\) - start;[^]*?\(now - startedAt\) \/ 420[^]*?requestAnimationFrame\(animate\)/);
 });
 
-test('mobile expanded player relies on the swipe handle instead of a close button', async () => {
+test('mobile minimize handle is a full-width touch target with the same compact visual', async () => {
     const css = await read('styles.css');
-    assert.match(css, /@media \(max-width: 760px\) \{[^]*\.now-player-close \{ display: none; \}/);
-    assert.match(css, /@media \(max-width: 760px\) \{[^]*\.now-player::before \{[^}]*width: 42px;[^}]*height: 4px;/);
+    assert.match(css, /@media \(max-width: 760px\) \{[^]*\.now-player-close \{[^}]*width: 100%;[^}]*height: 44px;[^}]*touch-action: none;/);
+    assert.match(css, /\.now-player-close::before \{[^}]*width: 42px;[^}]*height: 4px;/);
+    assert.doesNotMatch(css, /\.now-player-close \{ display: none;/);
 });
 
 test('mobile comment row stays on one compact line and leaves the tracklist heading visible', async () => {
