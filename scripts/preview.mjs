@@ -3,8 +3,11 @@ import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { database } from '../tests/helpers/database.mjs';
-const root = resolve(new URL('..', import.meta.url).pathname);
+import { FixedLengthStream } from '../tests/helpers/fixed-length-stream.mjs';
+globalThis.FixedLengthStream ??= FixedLengthStream;
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 await mkdir(resolve(root, '.work'), { recursive: true });
 const originalFetch = globalThis.fetch;
 const source = await readFile(resolve(root,'cloudflare-worker.js'),'utf8');
@@ -18,7 +21,7 @@ for (const prefix of ['techno-freaks/', 'chill-out/', 'radio/']) {
 }
 const env = { SITE_DB: database(resolve(root,'.work/preview.db')), ALLOWED_ORIGINS:'http://127.0.0.1:8765', R2_PUBLIC_URL:'http://127.0.0.1:8765/__uploads', MY_BUCKET: {
     list: async ({prefix}) => ({ objects:entries.filter(e=>e.key.startsWith(prefix)),truncated:false }),
-    put: async (key, body, options) => { previewUploads.set(key, { body:Buffer.from(body), type:options?.httpMetadata?.contentType || 'application/octet-stream' }); }
+    put: async (key, body, options) => { previewUploads.set(key, { body:Buffer.from(await new Response(body).arrayBuffer()), type:options?.httpMetadata?.contentType || 'application/octet-stream' }); }
 } };
 // Optional local administrator preview, signed with an ephemeral test key.
 // This never creates or forwards credentials to the production service.

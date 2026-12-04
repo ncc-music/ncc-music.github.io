@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { database } from './helpers/database.mjs';
+import { FixedLengthStream } from './helpers/fixed-length-stream.mjs';
+globalThis.FixedLengthStream ??= FixedLengthStream;
 const source = readFileSync('cloudflare-worker.js', 'utf8');
 const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const entries = [
@@ -16,7 +18,7 @@ function env(sourceEntries = entries) {
         SITE_DB: database(), uploads,
         MY_BUCKET: {
             list: async ({ prefix }) => ({ objects: sourceEntries.filter(e => e.key.startsWith(prefix)), truncated: false }),
-            put: async (key, body, options) => { uploads.set(key, { body: new Uint8Array(body), options }); }
+            put: async (key, body, options) => { uploads.set(key, { body: new Uint8Array(await new Response(body).arrayBuffer()), options }); }
         }
     };
 }
@@ -132,16 +134,42 @@ test('signed admin saves validate JWT, preserve every old slug and reject stale 
         const claims = { iss: 'https://ncc-test.cloudflareaccess.com', aud: ['test-aud'], email: environment.ADMIN_EMAIL, exp: Math.floor(Date.now()/1000)+600 };
         const token = await tokenFor(claims), headers = { 'Cf-Access-Jwt-Assertion': token };
         const [track] = await tracks(environment);
-        const upload = (kind, type, bytes) => worker.fetch(new Request(`https://ncc.ar/api/admin/sets/${track.id}/media/${kind}`, { method:'PUT', headers:{ Origin:'https://ncc.ar', 'Content-Type':type, ...headers }, body:new Uint8Array(bytes) }), environment);
+        const upload = (kind, type, body, length = body.length) => worker.fetch(new Request(`https://ncc.ar/api/admin/sets/${track.id}/media/${kind}`, {
+            method: 'PUT', headers: { Origin: 'https://ncc.ar', 'Content-Type': type, 'Content-Length': String(length), ...headers },
+            body: Array.isArray(body) ? new Uint8Array(body) : body, duplex: 'half'
+        }), environment);
         const poster = await upload('poster', 'image/png', [137,80,78,71,13,10,26,10]);
-        const video = await upload('video', 'video/mp4', [0,0,0,20,102,116,121,112,105,115,111,109]);
+        const videoHeader = [0,0,0,20,102,116,121,112,105,115,111,109];
+        const videoSize = 60_000_000;
+        let remaining = videoSize - videoHeader.length;
+        const videoBody = new ReadableStream({
+            start(controller) {
+                controller.enqueue(new Uint8Array(videoHeader.slice(0, 7)));
+                controller.enqueue(new Uint8Array(videoHeader.slice(7)));
+            },
+            pull(controller) {
+                if (remaining === 0) { controller.close(); return; }
+                const chunk = new Uint8Array(Math.min(256 * 1024, remaining));
+                remaining -= chunk.length;
+                controller.enqueue(chunk);
+            }
+        });
+        const video = await upload('video', 'video/mp4', videoBody, videoSize);
         assert.equal(poster.status, 200); assert.equal(video.status, 200);
         const posterData = await poster.json(), videoData = await video.json();
         assert.equal(posterData.key, `__site/set-media/${track.id}/poster.png`);
         assert.equal(videoData.key, `__site/set-media/${track.id}/animation.mp4`);
         assert.equal(environment.uploads.size, 2);
+        const storedVideo = environment.uploads.get(videoData.key).body;
+        assert.equal(storedVideo.length, videoSize);
+        assert.deepEqual([...storedVideo.slice(0, videoHeader.length)], videoHeader);
+        const oversized = await upload('video', 'video/mp4', videoHeader, 90_000_001);
+        assert.equal(oversized.status, 400);
+        assert.match((await oversized.json()).error, /90 MB/);
+        assert.equal((await upload('video', 'video/mp4', videoHeader, videoHeader.length + 1)).status, 503);
+        assert.equal(environment.uploads.get(videoData.key).body, storedVideo);
         assert.equal((await upload('poster', 'image/jpeg', [137,80,78,71,13,10,26,10])).status, 400);
-        assert.equal((await upload('video', 'video/mp4', [0,1,2,3])).status, 400);
+        assert.equal((await upload('video', 'video/mp4', Array(12).fill(0))).status, 400);
         const input = { title: 'Renamed', slug: track.slug, date: '2026-09-19', tags: ['techno', 'live'], sortOrder: null, tracklist: ['Artist — Track'], animationPosterKey:posterData.key, animationVideoKey:videoData.key, published: true, version: 0 };
         assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', input, headers), environment)).status, 200);
         const saved = (await tracks(environment)).find(item => item.id === track.id); assert.equal(saved.name, 'Renamed'); assert.equal(saved.slug, track.slug); assert.equal(saved.version, 1); assert.deepEqual(saved.tags, ['techno', 'live']);
