@@ -409,6 +409,38 @@ function validSetMedia(bytes, kind) {
     if (kind === 'poster') return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value, index) => bytes[index] === value);
     return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp';
 }
+const MAX_SET_VIDEO_MB = 90;
+async function openSetVideo(body) {
+    const reader = body.getReader();
+    const header = new Uint8Array(12);
+    const chunks = [];
+    let offset = 0;
+    while (offset < header.length) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value.length) continue;
+        const prefix = value.subarray(0, header.length - offset);
+        header.set(prefix, offset);
+        offset += prefix.length;
+        chunks.push(value);
+    }
+    if (offset !== header.length || !validSetMedia(header, 'video')) {
+        await reader.cancel();
+        return null;
+    }
+    return new ReadableStream({
+        async pull(controller) {
+            if (chunks.length) {
+                controller.enqueue(chunks.shift());
+                return;
+            }
+            const { value, done } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+        },
+        cancel: reason => reader.cancel(reason)
+    });
+}
 const validVisitor = value => /^[a-f0-9-]{36}$/.test(value || '');
 const cleanCommunityText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value) ? value.trim() : '';
 async function ensureCommunitySchema(env) {
@@ -539,17 +571,32 @@ async function handleSetService(request, env) {
                 const [, id, kind] = mediaMatch;
                 const type = (request.headers.get('Content-Type') || '').split(';')[0].trim();
                 const expectedType = kind === 'poster' ? 'image/png' : 'video/mp4';
-                const limit = kind === 'poster' ? 5 * 1024 * 1024 : 25 * 1024 * 1024;
+                const limit = kind === 'poster' ? 5 * 1024 * 1024 : MAX_SET_VIDEO_MB * 1_000_000;
                 const declaredSize = Number(request.headers.get('Content-Length')) || 0;
-                if (type !== expectedType || declaredSize > limit) return reply({ error: kind === 'poster' ? 'Elegí una imagen PNG de hasta 5 MB.' : 'Elegí un video MP4 de hasta 25 MB.' }, 400);
+                if (type !== expectedType || declaredSize > limit) return reply({ error: kind === 'poster' ? 'Elegí una imagen PNG de hasta 5 MB.' : `Elegí un video MP4 de hasta ${MAX_SET_VIDEO_MB} MB.` }, 400);
                 const track = (await catalogue(env, url.origin, true)).find(item => item.id === id);
                 if (!track) return reply({ error: 'Set no encontrado.' }, 404);
-                const bytes = new Uint8Array(await request.arrayBuffer());
-                if (!bytes.length || bytes.length > limit || !validSetMedia(bytes, kind)) return reply({ error: kind === 'poster' ? 'El archivo no es un PNG válido.' : 'El archivo no es un MP4 válido.' }, 400);
                 const bucket = env.MY_BUCKET || env.MUSIC_BUCKET;
                 if (!bucket) return reply({ error: 'Storage unavailable' }, 503);
                 const key = `__site/set-media/${id}/${kind === 'poster' ? 'poster.png' : 'animation.mp4'}`;
-                await bucket.put(key, bytes, { httpMetadata: { contentType: expectedType, cacheControl: 'public, max-age=31536000' } });
+                const options = { httpMetadata: { contentType: expectedType, cacheControl: 'public, max-age=31536000' } };
+                if (kind === 'poster') {
+                    const bytes = new Uint8Array(await request.arrayBuffer());
+                    if (bytes.length > limit || !validSetMedia(bytes, kind)) return reply({ error: 'El archivo no es un PNG válido.' }, 400);
+                    await bucket.put(key, bytes, options);
+                } else {
+                    // R2 requires a stream with a known length and rejects incomplete uploads.
+                    if (!request.body || !Number.isSafeInteger(declaredSize) || declaredSize < 12) return reply({ error: 'El archivo no es un MP4 válido.' }, 400);
+                    const video = await openSetVideo(request.body);
+                    if (!video) return reply({ error: 'El archivo no es un MP4 válido.' }, 400);
+                    const { readable, writable } = new FixedLengthStream(declaredSize);
+                    const controller = new AbortController();
+                    try {
+                        await Promise.all([video.pipeTo(writable, { signal: controller.signal }), bucket.put(key, readable, options)]);
+                    } finally {
+                        controller.abort();
+                    }
+                }
                 const base = (env.R2_PUBLIC_URL || R2_PUBLIC_URL).replace(/\/$/, '');
                 return reply({ key, url: `${base}/${encodePath(key)}` });
             }

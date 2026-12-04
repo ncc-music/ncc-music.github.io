@@ -1,6 +1,7 @@
 // Shared set details, administration and social actions; one persistent audio element.
 (() => {
     const api = '/api';
+    const maxSetVideoMB = 90;
     let admin = false, adminTracks = [], archiveTracks = [], detailTrack = null, editorTrack = null, reordering = false;
     let tracklistQuery = '', nowPlayerOpen = false, nowPlayerTrackKey = '', nowPlayerTrack = null, playerReturnFocus = null;
     let socialLikes = new Set(), pendingLikes = new Set(), commentLikes = new Set(), communityRequest = 0;
@@ -587,7 +588,7 @@
     async function uploadSetMedia(id, kind, file) {
         const response = await fetch(`${api}/admin/sets/${id}/media/${kind}`, {
             method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': file.type }, body: file,
-            signal: AbortSignal.timeout(120000)
+            signal: AbortSignal.timeout(kind === 'video' ? 15 * 60 * 1000 : 120000)
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'No se pudo subir el archivo.');
@@ -613,7 +614,7 @@
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
             if (posterFile && (posterFile.type !== 'image/png' || posterFile.size > 5 * 1024 * 1024)) throw new Error('Elegí una imagen PNG de hasta 5 MB.');
-            if (videoFile && (videoFile.type !== 'video/mp4' || videoFile.size > 25 * 1024 * 1024)) throw new Error('Elegí un video MP4 de hasta 25 MB.');
+            if (videoFile && (videoFile.type !== 'video/mp4' || videoFile.size > maxSetVideoMB * 1_000_000)) throw new Error(`Elegí un video MP4 de hasta ${maxSetVideoMB} MB.`);
             let animationPosterKey = $('edit-animation-poster-default').checked ? '' : editorTrack.animationPosterKey || '';
             let animationVideoKey = $('edit-animation-video-default').checked ? '' : editorTrack.animationVideoKey || '';
             if (posterFile) { $('edit-status').textContent = 'Subiendo imagen…'; animationPosterKey = (await uploadSetMedia(editorTrack.id, 'poster', posterFile)).key; }
