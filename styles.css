@@ -1277,3 +1277,24 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
     .about-copy .booking-link span { font-size:26px; }
     .about-copy .booking-link strong { font-size:11px; }
 }
+
+/* Tour archive: clear date hierarchy, restrained industrial styling. */
+.tour-section { max-width:820px; margin:0 auto; padding:24px 0 48px; }
+.tour-section h2 { margin:0 0 24px; font-size:clamp(24px,3vw,32px); line-height:1.2; letter-spacing:-.025em; }
+.tour-dates-list { display:grid; gap:8px; }
+.tour-date-row { display:grid; grid-template-columns:minmax(112px,150px) minmax(0,1fr); align-items:start; gap:20px; padding:16px 18px; border:1px solid var(--line); border-left:2px solid var(--accent); border-radius:4px; background:#ffffff03; }
+.tour-date-value { color:var(--accent); font-size:15px; font-weight:700; line-height:1.5; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.tour-date-details { min-width:0; }
+.tour-date-details p { margin:0; line-height:1.5; overflow-wrap:anywhere; }
+.tour-date-title { font-size:16px; font-weight:600; color:var(--text); }
+.tour-date-note { color:var(--muted); font-size:13px; margin-top:4px!important; }
+.tour-date-copy,.tour-section > p { color:var(--muted); font-size:15px; line-height:1.65; margin:0 0 10px; }
+.tour-section .booking-link { margin-top:28px; }
+@media(max-width:540px) {
+    .tour-section { padding:16px 0 30px; }
+    .tour-section h2 { margin-bottom:18px; }
+    .tour-date-row { grid-template-columns:minmax(78px,96px) minmax(0,1fr); gap:12px; padding:12px 10px; }
+    .tour-date-value { font-size:12px; }
+    .tour-date-title { font-size:14px; }
+    .tour-date-note { font-size:12px; }
+}
