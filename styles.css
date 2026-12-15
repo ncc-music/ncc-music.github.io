@@ -1258,3 +1258,11 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
 #sets-section > .mix-signature { margin:12px auto 18px; }
 #sets-section > .latest-all-heading { margin-bottom:8px; }
 @media(max-width:600px) { #sets-section > .mix-signature { margin:8px auto 12px; } }
+
+/* Desktop lossless badge lives in the top bar; mobile keeps its original location. */
+.site-header .header-quality { display:none; }
+@media (min-width:1025px) {
+    body:has(#page-quality:not([hidden])) .site-header .header-quality { display:inline-block; margin-right:6px; flex-shrink:0; }
+    #page-quality { display:none; }
+    main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .page-heading { margin-bottom:0; min-height:0; }
+}
