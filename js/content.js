@@ -25,17 +25,38 @@
     function renderTourDates(parent, body) {
         const list = node('div', '', 'tour-dates-list');
         const datePattern = /^(?:[•*–—-]\s*)?((?:(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2})|(?:\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?)|(?:\d{1,2}\s+(?:de\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(?:de\s+)?\d{4})?)|(?:\d{4})))(?=$|\s|[–—:|,])/i;
+        const monthPattern = /^(?:[•*–—-]\s*)?((?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(?:de\s+)?\d{4})?)(?=$|\s|[–—:|,.-])/i;
+        const bookingPattern = /\bopen\s+for\s+bookings?\b/i;
+        function bookingStatus(value) {
+            const label = node('span', value, 'tour-booking-status');
+            return label;
+        }
         let active = null;
         String(body || '').split(/\r?\n/).forEach(line => {
             const value = line.trim();
             if (!value) { active = null; return; }
+            const month = value.match(monthPattern);
+            if (month) {
+                active = null;
+                const header = node('div', '', 'tour-month-heading');
+                header.append(node('h3', month[1], 'tour-month-name'));
+                const rest = value.slice(month[0].length).replace(/^[\s–—:|,.-]+/, '');
+                if (rest) header.append(bookingPattern.test(rest) ? bookingStatus(rest) : node('span', rest, 'tour-month-note'));
+                list.append(header);
+                return;
+            }
+            if (bookingPattern.test(value) && !datePattern.test(value)) {
+                active = null;
+                list.append(bookingStatus(value));
+                return;
+            }
             const match = value.match(datePattern);
             if (match) {
                 const row = node('article', '', 'tour-date-row');
                 const date = node('div', match[1], 'tour-date-value');
                 active = node('div', '', 'tour-date-details');
                 const detail = value.slice(match[0].length).replace(/^[\s–—:|,-]+/, '');
-                if (detail) active.append(node('p', detail, 'tour-date-title'));
+                if (detail) active.append(bookingPattern.test(detail) ? bookingStatus(detail) : node('p', detail, 'tour-date-title'));
                 row.append(date, active); list.append(row);
             } else if (active) {
                 active.append(node('p', value, active.childElementCount ? 'tour-date-note' : 'tour-date-title'));
