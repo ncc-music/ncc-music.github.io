@@ -1374,3 +1374,20 @@ main:has(#collections-section:not([hidden])) #sets-section { margin-top:4px; }
     #collections-section > .collection-header .collection-copy h2 { font-size:12px; }
     #collections-section > .collection-header .collection-copy p { font-size:9px; }
 }
+
+/* Editorial manifesto: no redundant page title, clear reading hierarchy. */
+main:has(#manifesto-section:not([hidden])) { padding-top:24px; }
+main:has(#manifesto-section:not([hidden])) .page-heading { max-width:740px; margin:0 auto 14px; justify-content:flex-end; }
+main:has(#manifesto-section:not([hidden])) #page-title { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.manifesto-section article { border-top:1px solid #9fbe7a80; padding-top:24px; }
+.manifesto-section h2 { max-width:none; font-size:clamp(32px,5vw,52px); letter-spacing:.035em; }
+.manifesto-section .manifesto-author { margin:12px 0 28px; font-size:11px; letter-spacing:.12em; }
+.manifesto-section article > p:not(.manifesto-author) { font-size:18px; line-height:1.75; margin-bottom:22px; }
+.manifesto-section article > p:last-child { border-left:2px solid var(--accent); background:#9fbe7a08; padding:14px 20px; }
+.manifesto-languages .filter-button { border-radius:3px; padding:5px 12px; min-height:32px; }
+@media(max-width:540px) {
+    main:has(#manifesto-section:not([hidden])) { padding-top:12px; }
+    .manifesto-section article { padding-top:18px; }
+    .manifesto-section article > p:not(.manifesto-author) { font-size:16px; line-height:1.7; margin-bottom:18px; }
+    .manifesto-section article > p:last-child { padding:12px 14px; }
+}
