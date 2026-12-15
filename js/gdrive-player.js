@@ -90,6 +90,41 @@ async function loadCatalogue() {
     syncPlaybackUI();
     loadPlaylistDurations();
 }
+function renderLatestSets(root, tracks) {
+    if (playerState.filter === 'radio' || playerState.favoritesOnly || !tracks.length) return;
+    const dateValue = track => Date.parse(track.uploaded || track.date) || 0;
+    const latest = tracks.filter(({track}) => track.available && track.published !== false)
+        .sort((a,b) => dateValue(b.track) - dateValue(a.track)).slice(0,3);
+    if (!latest.length) return;
+    const section = document.createElement('section');
+    section.className = 'latest-sets';
+    section.setAttribute('aria-label','Latest sets');
+    const header = document.createElement('div'); header.className = 'latest-sets-heading';
+    const heading = document.createElement('h2'); heading.textContent = 'LATEST SETS';
+    const all = document.createElement('button'); all.type = 'button'; all.textContent = 'VIEW ALL →';
+    all.addEventListener('click', () => root.querySelector('.track-table-head')?.scrollIntoView({block:'start'}));
+    header.append(heading, all);
+    const rail = document.createElement('div'); rail.className = 'latest-sets-rail';
+    latest.forEach(({track,index,playlist}) => {
+        const card = document.createElement('article'); card.className = 'latest-set-card';
+        const art = document.createElement('div'); art.className = 'latest-set-art';
+        const img = document.createElement('img'); img.src = track.animationPosterUrl || track.cover; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
+        img.addEventListener('error', () => { if (img.getAttribute('src') !== track.cover) img.src = track.cover; });
+        const play = document.createElement('button'); play.type = 'button'; play.className = 'latest-set-play';
+        play.dataset.latestPlaylist = playlist.id; play.dataset.latestIndex = index; play.dataset.latestName = track.name;
+        play.innerHTML = icon('play'); play.setAttribute('aria-label', 'Reproducir ' + track.name);
+        play.addEventListener('click', () => { if (currentTrack()?.key === track.key) togglePlay(); else playTrack(playlist.id,index); });
+        art.append(img,play);
+        const title = document.createElement('button'); title.type = 'button'; title.className = 'latest-set-title'; title.textContent = track.name;
+        title.addEventListener('click', () => previewTrackInExpandedPlayer(playlist.id,index,track,title));
+        const date = document.createElement('span'); date.className = 'latest-set-date';
+        const raw = track.uploaded || track.date || ''; const iso = String(raw).match(/^\\d{4}-\\d{2}-\\d{2}/)?.[0];
+        date.textContent = iso ? iso.split('-').reverse().join('.') : '';
+        card.append(art,title,date); rail.append(card);
+    });
+    section.append(header,rail); root.append(section);
+    const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS'; root.append(label);
+}
 function renderCatalogue() {
     syncPlayerPreferences();
     const root = $('playlist');
@@ -119,6 +154,7 @@ function renderCatalogue() {
         }
         return;
     }
+    renderLatestSets(root, tracks);
     const heading = document.createElement('div'); heading.className = 'track-table-head';
     heading.setAttribute('aria-hidden', 'true');
     heading.innerHTML = `<span>#</span><span>Título</span><span></span>${icon('clock')}`;
@@ -168,6 +204,11 @@ function renderCatalogue() {
     root.append(list); syncActiveRows();
 }
 function syncActiveRows() {
+    document.querySelectorAll('.latest-set-play').forEach(button => {
+        const playing = button.dataset.latestPlaylist === playerState.activePlaylistId && Number(button.dataset.latestIndex) === playerState.currentTrackIndex && playerState.isPlaying;
+        button.innerHTML = icon(playing ? 'pause' : 'play');
+        button.setAttribute('aria-label', (playing ? 'Pausar ' : 'Reproducir ') + button.dataset.latestName);
+    });
     document.querySelectorAll('.track-row').forEach(row => {
         const active = row.dataset.playlistId === playerState.activePlaylistId && Number(row.dataset.trackIndex) === playerState.currentTrackIndex;
         const playlist = getPlaylistById(row.dataset.playlistId);
