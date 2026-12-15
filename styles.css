@@ -1391,3 +1391,18 @@ main:has(#manifesto-section:not([hidden])) #page-title { position:absolute; widt
     .manifesto-section article > p:not(.manifesto-author) { font-size:16px; line-height:1.7; margin-bottom:18px; }
     .manifesto-section article > p:last-child { padding:12px 14px; }
 }
+
+/* All three collection cards echo the pastel hover treatment of the header icons. */
+#collections-section > .collection-header { --card-pastel:var(--accent); transition:transform .2s,background-color .2s,border-color .2s; }
+#collections-section > a[href*="soundcloud.com"] { --card-pastel:#d6a06f; }
+#collections-section > a[href*="instagram.com"] { --card-pastel:#c58dad; }
+#collections-section > .collection-header .collection-art { transition:background-color .2s; }
+#collections-section > .collection-header:is(:hover,:focus-visible) { transform:translateY(-2px); border-color:var(--card-pastel); background:color-mix(in srgb,var(--card-pastel) 12%,var(--surface)); outline-color:var(--card-pastel); }
+#collections-section > .collection-header:is(:hover,:focus-visible) .collection-art { background:var(--card-pastel); }
+#collections-section > .collection-header:is(:hover,:focus-visible) .collection-art img { mix-blend-mode:multiply; }
+#collections-section > .collection-header:is(:hover,:focus-visible) .collection-copy h2,
+#collections-section > .collection-header:is(:hover,:focus-visible) .collection-arrow { color:var(--card-pastel); }
+@media(prefers-reduced-motion:reduce) {
+    #collections-section > .collection-header,#collections-section > .collection-header .collection-art { transition:none; }
+    #collections-section > .collection-header:is(:hover,:focus-visible) { transform:none; }
+}
