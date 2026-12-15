@@ -1317,3 +1317,14 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
 /* Align the booking button exactly with the rendered artist name. */
 .about-copy h2 { width:max-content; max-width:100%; }
 .about-copy .booking-link { width:var(--booking-name-width,100%); flex-wrap:wrap; }
+
+/* Compact the top of the sets landing page without changing other views. */
+main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) { padding-top:12px; }
+main:has(#collections-section:not([hidden])) #sets-section { margin-top:4px; }
+#sets-section > .latest-sets { margin-bottom:8px; }
+#sets-section > .mix-signature { margin:6px auto 12px; }
+@media(max-width:600px) {
+    main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) { padding-top:8px; }
+    main:has(#collections-section:not([hidden])) .page-heading { margin-bottom:6px; }
+    #sets-section > .mix-signature { margin:4px auto 8px; }
+}
