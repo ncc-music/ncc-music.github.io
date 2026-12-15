@@ -1228,3 +1228,17 @@ body.player-expanded { overflow: hidden; }
 /* Hide only the redundant SETS page heading, retaining LOSSLESS and accessible title. */
 main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .page-heading #page-title { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .page-heading { justify-content:flex-end; }
+
+/* Album metadata and shared social controls stay aligned across each rail. */
+.latest-set-card .latest-set-title { min-height:2.7em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.latest-set-card .latest-set-meta { flex-wrap:nowrap; min-height:1.4em; margin-top:auto; }
+.latest-set-card .latest-set-date { white-space:nowrap; }
+.latest-set-card .latest-set-duration { white-space:nowrap; }
+.latest-set-card .latest-set-actions { display:flex; width:100%; padding:0; gap:2px; justify-content:space-between; align-items:center; }
+.latest-set-card .latest-set-actions .track-action { min-width:0; min-height:40px; flex:1 1 0; padding:4px 2px; gap:4px; }
+.latest-set-card .latest-set-actions .track-action span:not(.like-count) { display:none; }
+.latest-set-card .latest-set-actions .track-action .like-count { display:inline; font-size:12px; }
+.latest-set-card .latest-set-actions .track-action .icon { width:18px; height:18px; }
+@media(max-width:600px) {
+    .latest-set-card .latest-set-actions .track-action { min-height:44px; }
+}
