@@ -145,6 +145,8 @@ function renderLatestSets(root, tracks) {
     root.parentElement.insertBefore(section, $('techno-freaks'));
     const signature = $('mix-signature');
     root.parentElement.insertBefore(signature, $('techno-freaks'));
+    const collections = $('collections-section');
+    signature.after(collections);
     const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS';
     root.parentElement.insertBefore(label, $('techno-freaks'));
 }
@@ -153,6 +155,7 @@ function renderCatalogue() {
     const root = $('playlist');
     const signature = $('mix-signature');
     document.querySelector('#main-content .page-heading').before(signature);
+    $('sets-section').after($('collections-section'));
     $('sets-section').querySelectorAll(':scope > .latest-sets, :scope > .latest-all-heading').forEach(node => node.remove());
     root.replaceChildren();
     const selected = playerState.playlists.filter(p => p.id === playerState.filter);
