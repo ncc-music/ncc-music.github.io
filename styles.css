@@ -1298,3 +1298,18 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
     .tour-date-title { font-size:14px; }
     .tour-date-note { font-size:12px; }
 }
+
+/* Tour month dividers and booking availability. */
+.tour-month-heading { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin:18px 0 3px; padding:0 0 9px; border-bottom:1px solid var(--line); }
+.tour-month-heading:first-child { margin-top:0; }
+.tour-month-name { margin:0; color:var(--text); font-size:18px; line-height:1.3; font-weight:700; text-transform:uppercase; letter-spacing:.12em; }
+.tour-month-note { font-size:13px; color:var(--muted); }
+.tour-booking-status { display:inline-flex; align-items:center; gap:8px; width:fit-content; max-width:100%; box-sizing:border-box; color:#c9ddb2; background:#9fbe7a0d; border:1px solid #9fbe7a55; border-radius:4px; padding:6px 10px; font-size:11px; font-weight:650; line-height:1.4; letter-spacing:.09em; text-transform:uppercase; }
+.tour-booking-status::before { content:''; width:6px; height:6px; flex:0 0 6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px #9fbe7a55; }
+.tour-month-heading .tour-booking-status { margin-left:auto; }
+.tour-date-details .tour-booking-status { margin-top:2px; }
+@media(max-width:540px) {
+    .tour-month-heading { margin-top:14px; gap:8px; }
+    .tour-month-name { font-size:15px; }
+    .tour-booking-status { font-size:10px; padding:5px 8px; }
+}
