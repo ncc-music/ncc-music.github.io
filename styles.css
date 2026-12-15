@@ -1242,3 +1242,8 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
 @media(max-width:600px) {
     .latest-set-card .latest-set-actions .track-action { min-height:44px; }
 }
+
+/* Keep artwork and motion in the same centered square without layout shifts. */
+.latest-set-art { aspect-ratio:1; flex-shrink:0; }
+.latest-set-art .latest-set-cover-link { position:absolute; inset:0; }
+.latest-set-art .latest-set-cover-link img,.latest-set-art .latest-set-video { width:100%; height:100%; object-fit:contain; object-position:center; }
