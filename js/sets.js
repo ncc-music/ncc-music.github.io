@@ -412,7 +412,8 @@
         nowPlayerTrackKey = track.key;
         const poster = $('expanded-skull-poster'), animation = $('expanded-skull-video');
         const posterSource = track.animationPosterUrl || 'assets/skull-pieces.webp?v=20260923';
-        const animationSource = track.animationVideoUrl || 'assets/skull-pieces.mp4';
+        const isRawCut = /\braw[\s_-]*cut\b/i.test(track.name || '');
+        const animationSource = isRawCut ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
         if (poster.getAttribute('src') !== posterSource) poster.src = posterSource;
         animation.poster = posterSource;
         if (animation.getAttribute('src') !== animationSource) { animation.src = animationSource; animation.load(); }
@@ -447,7 +448,13 @@
         mediaToggle.setAttribute('aria-label', `${animate ? 'Pausar' : 'Reproducir'} ${track.name}`);
         mediaToggle.title = animate ? 'Pausar' : 'Reproducir';
         mediaToggle.querySelector('use').setAttribute('href', animate ? '#i-pause' : '#i-play');
-        if (animate && animation.paused) animation.play().catch(() => { animation.hidden = true; poster.hidden = false; });
+        if (animate && animation.paused && !animation.dataset.starting) {
+            animation.dataset.starting = '1';
+            animation.play().catch(() => {
+                if (animation.getAttribute('src') !== 'assets/skull-pieces.mp4') { animation.src = 'assets/skull-pieces.mp4'; animation.load(); }
+                animation.hidden = true; poster.hidden = false;
+            }).finally(() => { delete animation.dataset.starting; });
+        }
         else if (!animate && !animation.paused) animation.pause();
         syncCommentPosition();
     }
