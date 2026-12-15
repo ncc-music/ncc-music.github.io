@@ -1343,3 +1343,8 @@ main:has(#collections-section:not([hidden])) #sets-section { margin-top:4px; }
     #collections-section > .collection-header { width:100%; }
     .social-collection-art img { width:46px; height:46px; }
 }
+
+/* Keep social destinations visible before the full set list. */
+#sets-section > #collections-section { margin:8px 0 18px; }
+#collections-section > .collection-header { justify-self:stretch; }
+#collections-section[hidden] { display:none; }
