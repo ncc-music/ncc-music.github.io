@@ -1328,3 +1328,18 @@ main:has(#collections-section:not([hidden])) #sets-section { margin-top:4px; }
     main:has(#collections-section:not([hidden])) .page-heading { margin-bottom:6px; }
     #sets-section > .mix-signature { margin:4px auto 8px; }
 }
+
+/* Shared brush playback controls for featured albums. */
+.latest-set-art .latest-set-play { position:absolute; inset:auto 8px 8px auto; width:40px; height:40px; padding:0; color:#090a0b; background:transparent; border:0; }
+.latest-set-art .latest-set-play .icon { width:23px; height:23px; }
+.latest-set-art .latest-set-play.is-playing::before { background:var(--accent); }
+/* Social destinations share the CARDÚ collection card design. */
+#collections-section { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#collections-section > .collection-header { width:100%; min-width:0; }
+.social-collection-art { display:grid; place-items:center; background:#0c0d0e; }
+.social-collection-art img { width:54px; height:54px; object-fit:contain; mix-blend-mode:screen; }
+@media(max-width:760px) {
+    #collections-section { grid-template-columns:minmax(0,1fr); }
+    #collections-section > .collection-header { width:100%; }
+    .social-collection-art img { width:46px; height:46px; }
+}
