@@ -1252,3 +1252,9 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
 .latest-set-card .latest-set-date { font-size:10px; opacity:.65; }
 .latest-set-card .latest-set-duration { font-size:11px; opacity:.85; }
 
+
+/* Artist signature separates featured albums from the full set catalogue. */
+#sets-section > .latest-sets { margin-bottom:16px; }
+#sets-section > .mix-signature { margin:12px auto 18px; }
+#sets-section > .latest-all-heading { margin-bottom:8px; }
+@media(max-width:600px) { #sets-section > .mix-signature { margin:8px auto 12px; } }
