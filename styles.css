@@ -1313,3 +1313,7 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
     .tour-month-name { font-size:15px; }
     .tour-booking-status { font-size:10px; padding:5px 8px; }
 }
+
+/* Align the booking button exactly with the rendered artist name. */
+.about-copy h2 { width:max-content; max-width:100%; }
+.about-copy .booking-link { width:var(--booking-name-width,100%); flex-wrap:wrap; }
