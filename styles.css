@@ -1172,3 +1172,25 @@ body.player-expanded { overflow: hidden; }
     }
     .page-footer .footer-rabbit .rabbit-glyph { font-size: 7px; }
 }
+
+
+/* Latest sets: compact album rail above the existing catalogue. */
+.latest-sets { min-width:0; margin: 0 0 24px; }
+.latest-sets-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }
+.latest-sets-heading h2,.latest-all-heading { font-size:14px; letter-spacing:.1em; font-weight:700; margin:0; }
+.latest-sets-heading button { background:none; border:0; color:inherit; font:inherit; font-size:11px; cursor:pointer; }
+.latest-sets-rail { display:grid; grid-template-columns:repeat(3,minmax(0,220px)); gap:14px; }
+.latest-set-card { min-width:0; display:flex; flex-direction:column; gap:5px; }
+.latest-set-art { position:relative; aspect-ratio:1; overflow:hidden; border-radius:8px; background:#111; border:1px solid #292929; }
+.latest-set-art img { display:block; width:100%; height:100%; object-fit:cover; }
+.latest-set-play { position:absolute; right:8px; bottom:8px; width:44px; height:44px; border-radius:50%; border:1px solid #777; background:#080808e8; color:#fff; display:grid; place-items:center; cursor:pointer; }
+.latest-set-play .icon { width:24px; height:24px; }
+.latest-set-title { background:none; border:0; padding:0; color:inherit; font:inherit; font-weight:600; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+.latest-set-date { font-size:11px; opacity:.65; }
+.latest-all-heading { margin:0 0 8px; }
+@media (max-width:600px) {
+    .latest-sets-rail { display:grid; grid-auto-flow:column; grid-auto-columns: min(42vw,160px); grid-template-columns:none; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; gap:10px; padding-bottom:8px; }
+    .latest-set-card { scroll-snap-align:start; }
+    .latest-set-title { font-size:12px; }
+    .latest-sets { margin-bottom:16px; }
+}
