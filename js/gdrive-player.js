@@ -145,8 +145,6 @@ function renderLatestSets(root, tracks) {
     root.parentElement.insertBefore(section, $('techno-freaks'));
     const signature = $('mix-signature');
     root.parentElement.insertBefore(signature, $('techno-freaks'));
-    const collections = $('collections-section');
-    signature.after(collections);
     const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS';
     root.parentElement.insertBefore(label, $('techno-freaks'));
 }
