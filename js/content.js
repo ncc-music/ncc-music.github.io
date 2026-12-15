@@ -22,6 +22,29 @@
     function paragraphs(parent, text) {
         text.split(/\n\s*\n/).filter(Boolean).forEach(part => parent.append(node('p', part, 'content-paragraph')));
     }
+    function renderTourDates(parent, body) {
+        const list = node('div', '', 'tour-dates-list');
+        const datePattern = /^(?:[•*–—-]\s*)?((?:(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2})|(?:\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?)|(?:\d{1,2}\s+(?:de\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(?:de\s+)?\d{4})?)|(?:\d{4})))(?=$|\s|[–—:|,])/i;
+        let active = null;
+        String(body || '').split(/\r?\n/).forEach(line => {
+            const value = line.trim();
+            if (!value) { active = null; return; }
+            const match = value.match(datePattern);
+            if (match) {
+                const row = node('article', '', 'tour-date-row');
+                const date = node('div', match[1], 'tour-date-value');
+                active = node('div', '', 'tour-date-details');
+                const detail = value.slice(match[0].length).replace(/^[\s–—:|,-]+/, '');
+                if (detail) active.append(node('p', detail, 'tour-date-title'));
+                row.append(date, active); list.append(row);
+            } else if (active) {
+                active.append(node('p', value, active.childElementCount ? 'tour-date-note' : 'tour-date-title'));
+            } else {
+                list.append(node('p', value, 'tour-date-copy'));
+            }
+        });
+        parent.append(list);
+    }
     function currentManifesto() {
         const value = {};
         for (const lang of ['en', 'es']) {
@@ -53,7 +76,7 @@
         const booking = node('a', '', 'booking-link'); booking.href = 'mailto:' + bookingEmail;
         booking.append(node('span', 'BOOK ME'), node('strong', bookingEmail)); about.prepend(booking);
         const tour = $('tour-section'); tour.replaceChildren();
-        const title = node('h2', content.tour.title); title.id = 'tour-title'; tour.append(title); paragraphs(tour, content.tour.body);
+        const title = node('h2', content.tour.title); title.id = 'tour-title'; tour.append(title); renderTourDates(tour, content.tour.body);
         const tourBooking = node('a', '', 'booking-link'); tourBooking.href = 'mailto:' + bookingEmail;
         tourBooking.append(node('span', 'BOOK ME'), node('strong', bookingEmail)); tour.append(tourBooking);
     }
