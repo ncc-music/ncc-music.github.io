@@ -1267,13 +1267,13 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
     main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .page-heading { margin-bottom:0; min-height:0; }
 }
 
-/* Prominent booking contact above the About biography. */
-.about-copy .booking-link { margin:0 0 24px; padding:14px 20px; border:1px solid var(--accent); border-radius:6px; background:#ffffff06; transition:background .2s; max-width:100%; }
-.about-copy .booking-link span { font-size:44px; }
-.about-copy .booking-link strong { color:var(--text); font-size:16px; }
-.about-copy .booking-link:hover,.about-copy .booking-link:focus-visible { background:#ffffff12; }
+/* Wide, horizontal booking contact above the About biography. */
+.about-copy .booking-link { box-sizing:border-box; position:relative; display:flex; align-items:center; justify-content:space-between; width:100%; max-width:100%; min-height:64px; gap:12px; margin:0 0 24px; padding:12px 18px; border:1px solid #9fbe7a80; border-radius:5px; background:linear-gradient(110deg,#9fbe7a12,#9fbe7a03); transition:background .2s,border-color .2s; }
+.about-copy .booking-link span { font-size:36px; white-space:nowrap; }
+.about-copy .booking-link strong { color:var(--text); font-size:14px; text-align:right; overflow-wrap:anywhere; }
+.about-copy .booking-link:hover,.about-copy .booking-link:focus-visible { background:#9fbe7a1c; border-color:var(--accent); }
 @media(max-width:540px) {
-    .about-copy .booking-link { margin:0 0 16px; padding:10px 12px; }
-    .about-copy .booking-link span { font-size:32px; }
-    .about-copy .booking-link strong { font-size:12px; }
+    .about-copy .booking-link { margin:0 0 16px; min-height:48px; padding:9px 10px; gap:6px; flex-wrap:wrap; }
+    .about-copy .booking-link span { font-size:26px; }
+    .about-copy .booking-link strong { font-size:11px; }
 }
