@@ -108,7 +108,7 @@ function renderLatestSets(root, tracks) {
     latest.forEach(({track,index,playlist}) => {
         const card = document.createElement('article'); card.className = 'latest-set-card';
         const art = document.createElement('div'); art.className = 'latest-set-art';
-        const img = document.createElement('img'); img.src = 'assets/cardu-skull-mustard.webp?v=20260923'; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
+        const img = document.createElement('img'); img.src = 'assets/CalaveraHQ-transparente.webp'; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
         img.addEventListener('error', () => { if (img.getAttribute('src') !== track.cover) img.src = track.cover; });
         const play = document.createElement('button'); play.type = 'button'; play.className = 'latest-set-play';
         play.dataset.latestPlaylist = playlist.id; play.dataset.latestIndex = index; play.dataset.latestName = track.name;
