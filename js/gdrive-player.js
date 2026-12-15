@@ -121,14 +121,19 @@ function renderLatestSets(root, tracks) {
         art.append(coverLink,video,play);
         const title = document.createElement('button'); title.type = 'button'; title.className = 'latest-set-title'; title.textContent = track.name;
         title.addEventListener('click', () => { if (track.slug) window.NCCSets.open(track); else previewTrackInExpandedPlayer(playlist.id,index,track,title); });
-        const date = document.createElement('span'); date.className = 'latest-set-date';
-        const raw = track.uploaded || track.date || ''; const iso = String(raw).match(/^\\d{4}-\\d{2}-\\d{2}/)?.[0];
-        date.textContent = iso ? iso.split('-').reverse().join('.') : '';
+        const date = document.createElement('time'); date.className = 'latest-set-date';
+        const raw = track.date || track.uploaded || '';
+        const iso = String(raw).match(/^[0-9]{4}-[0-9]{2}-[0-9]{2}/)?.[0];
+        const stamp = Date.parse(raw);
+        if (iso) { date.dateTime = iso; date.textContent = iso.split('-').reverse().join('.'); }
+        else if (Number.isFinite(stamp)) { date.dateTime = new Date(stamp).toISOString(); date.textContent = new Intl.DateTimeFormat('es-AR', {day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'}).format(stamp).replaceAll('/','.'); }
+        else { date.textContent = '—'; date.title = 'Fecha no registrada'; }
         const duration = document.createElement('span'); duration.className = 'latest-set-duration';
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         duration.textContent = formatTrackDuration(track.duration);
         const meta = document.createElement('div'); meta.className = 'latest-set-meta'; meta.append(date,duration);
-        card.append(art,title,meta); rail.append(card);
+        const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
+        card.append(art,title,meta,actions); rail.append(card);
     });
     section.append(header,rail); root.append(section);
     const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS'; root.append(label);
