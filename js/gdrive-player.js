@@ -115,7 +115,7 @@ function renderLatestSets(root, tracks) {
         const coverLink = document.createElement('a'); coverLink.className = 'latest-set-cover-link'; coverLink.href = track.slug ? '/set/' + encodeURIComponent(track.slug) : '#sets'; coverLink.setAttribute('aria-label', 'Abrir ficha de ' + track.name);
         coverLink.addEventListener('click', event => { if (track.slug && window.NCCSets?.open && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); window.NCCSets.open(track); } });
         coverLink.append(img);
-        const play = document.createElement('button'); play.type = 'button'; play.className = 'latest-set-play';
+        const play = document.createElement('button'); play.type = 'button'; play.className = 'track-play latest-set-play';
         play.dataset.latestPlaylist = playlist.id; play.dataset.latestIndex = index; play.dataset.latestName = track.name;
         play.innerHTML = icon('play'); play.setAttribute('aria-label', 'Reproducir ' + track.name);
         play.addEventListener('click', () => { if (currentTrack()?.key === track.key) togglePlay(); else playTrack(playlist.id,index); });
@@ -239,7 +239,8 @@ function syncActiveRows() {
                 }
             } else { video.pause(); video.hidden = true; }
         }
-        button.innerHTML = icon(playing ? 'pause' : 'play');
+        button.classList.toggle('is-playing', playing);
+        button.innerHTML = playing ? vuMeter() : icon('play');
         button.setAttribute('aria-label', (playing ? 'Pausar ' : 'Reproducir ') + button.dataset.latestName);
     });
     document.querySelectorAll('.track-row').forEach(row => {
