@@ -1266,3 +1266,14 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
     #page-quality { display:none; }
     main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .page-heading { margin-bottom:0; min-height:0; }
 }
+
+/* Prominent booking contact above the About biography. */
+.about-copy .booking-link { margin:0 0 24px; padding:14px 20px; border:1px solid var(--accent); border-radius:6px; background:#ffffff06; transition:background .2s; max-width:100%; }
+.about-copy .booking-link span { font-size:44px; }
+.about-copy .booking-link strong { color:var(--text); font-size:16px; }
+.about-copy .booking-link:hover,.about-copy .booking-link:focus-visible { background:#ffffff12; }
+@media(max-width:540px) {
+    .about-copy .booking-link { margin:0 0 16px; padding:10px 12px; }
+    .about-copy .booking-link span { font-size:32px; }
+    .about-copy .booking-link strong { font-size:12px; }
+}
