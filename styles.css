@@ -1200,3 +1200,14 @@ body.player-expanded { overflow: hidden; }
 .latest-set-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; pointer-events:none; }
 .latest-set-video[hidden] { display:none; }
 .latest-set-play { z-index:1; }
+
+
+/* Five latest releases with compact metadata; mobile retains a swipe rail. */
+.latest-sets-rail { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.latest-set-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; }
+.latest-set-meta .latest-set-date,.latest-set-duration { font-size:11px; opacity:.75; font-variant-numeric:tabular-nums; }
+.latest-set-title { line-height:1.35; }
+@media (max-width:600px) {
+    .latest-sets-rail { grid-template-columns:none; grid-auto-columns:min(42vw,160px); }
+    .latest-set-meta { gap:3px 6px; }
+}
