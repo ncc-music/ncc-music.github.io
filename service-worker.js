@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v55`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v56`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
-    '/styles.css?v=20261017easyswipe',
+    '/styles.css?v=20261215albumresponsive',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -15,7 +15,7 @@ const APP_SHELL = [
     '/assets/mixed-by-single-line.webp?v=20260923',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20260920',
-    '/js/gdrive-player.js?v=20261016radiopaused',
+    '/js/gdrive-player.js?v=20261215albumdetail',
     '/js/detail-waveform.js?v=20260924commenthover',
     '/js/tracklist-search.js?v=20260921b',
     '/js/sets.js?v=20261017easyswipe',
@@ -25,7 +25,7 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+    event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('message', event => {
@@ -55,7 +55,7 @@ self.addEventListener('fetch', event => {
 
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request)
+            fetch(request, { cache: 'no-cache' })
                 .then(response => {
                     if (response.ok && (url.pathname === '/' || url.pathname === '/index.html')) {
                         const copy = response.clone();
@@ -77,8 +77,8 @@ self.addEventListener('fetch', event => {
                 }
                 return response;
             }).catch(() => null);
-            if (cached) return cached;
-            return fresh.then(response => response || caches.match(request, { ignoreSearch: true }));
+            if (cached && !['script', 'style'].includes(request.destination)) return cached;
+            return fresh.then(response => response || cached || (['script', 'style'].includes(request.destination) ? Response.error() : caches.match(request, { ignoreSearch: true })));
         })
     );
 });
