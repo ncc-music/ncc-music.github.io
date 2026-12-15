@@ -1,6 +1,6 @@
 // One saved document supplies the editable public sections.
 (() => {
-    let snapshot, editor, section, saving = false;
+    let snapshot, editor, section, saving = false, bookingSizeObserver;
     const fields = {
         sets: [['title', 'Nombre de la colección', 120], ['genres', 'Descripción musical', 200], ['description', 'Texto de presentación', 500]],
         about: [['title', 'Nombre', 120], ['body', 'Biografía', 10000, true], ['bookingEmail', 'Correo de BOOK ME', 254]],
@@ -76,6 +76,22 @@
         }
         return value;
     }
+    function matchAboutBookingWidth() {
+        bookingSizeObserver?.disconnect();
+        const heading = $('about-title');
+        const booking = document.querySelector('.about-copy .booking-link');
+        if (!heading || !booking) return;
+        const sync = () => {
+            const width = heading.getBoundingClientRect().width;
+            if (width > 0) booking.style.setProperty('--booking-name-width', width + 'px');
+        };
+        sync();
+        if (typeof ResizeObserver !== 'undefined') {
+            bookingSizeObserver = new ResizeObserver(sync);
+            bookingSizeObserver.observe(heading);
+        }
+        document.fonts?.ready.then(sync);
+    }
     function render() {
         const content = snapshot?.content; if (!content) return;
         if (content.manifesto) for (const lang of ['en', 'es']) {
@@ -95,7 +111,7 @@
         paragraphs(about, content.about.body);
         const bookingEmail = !content.about.bookingEmail || content.about.bookingEmail === 'bookings@ncc.ar' ? 'info@ncc.ar' : content.about.bookingEmail;
         const booking = node('a', '', 'booking-link'); booking.href = 'mailto:' + bookingEmail;
-        booking.append(node('span', 'BOOK ME'), node('strong', bookingEmail)); about.prepend(booking);
+        booking.append(node('span', 'BOOK ME'), node('strong', bookingEmail)); about.prepend(booking); matchAboutBookingWidth();
         const tour = $('tour-section'); tour.replaceChildren();
         const title = node('h2', content.tour.title); title.id = 'tour-title'; tour.append(title); renderTourDates(tour, content.tour.body);
         const tourBooking = node('a', '', 'booking-link'); tourBooking.href = 'mailto:' + bookingEmail;
@@ -122,6 +138,7 @@
         } catch (error) { showMessage(error.message); }
     }
     document.addEventListener('DOMContentLoaded', () => {
+        matchAboutBookingWidth();
         editor = node('dialog', undefined, 'set-dialog'); editor.id = 'content-dialog'; editor.setAttribute('aria-labelledby', 'content-dialog-title');
         const header = node('div', undefined, 'dialog-heading'), heading = node('h2', 'Editar'); heading.id = 'content-dialog-title';
         const close = node('button', 'Cerrar', 'dialog-close'); close.type = 'button'; close.addEventListener('click', () => { if (!saving) editor.close(); });
