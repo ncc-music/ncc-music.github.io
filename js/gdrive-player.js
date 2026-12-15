@@ -102,7 +102,7 @@ function renderLatestSets(root, tracks) {
     const header = document.createElement('div'); header.className = 'latest-sets-heading';
     const heading = document.createElement('h2'); heading.textContent = 'LATEST SETS';
     const all = document.createElement('button'); all.type = 'button'; all.textContent = 'VIEW ALL →';
-    all.addEventListener('click', () => root.querySelector('.track-table-head')?.scrollIntoView({block:'start'}));
+    all.addEventListener('click', () => (document.querySelector('#sets-section > .latest-all-heading') || root.querySelector('.track-list'))?.scrollIntoView({block:'start'}));
     header.append(heading, all);
     const rail = document.createElement('div'); rail.className = 'latest-sets-rail';
     latest.forEach(({track,index,playlist}) => {
@@ -182,10 +182,6 @@ function renderCatalogue() {
         return;
     }
     renderLatestSets(root, tracks);
-    const heading = document.createElement('div'); heading.className = 'track-table-head';
-    heading.setAttribute('aria-hidden', 'true');
-    heading.innerHTML = `<span>#</span><span>Título</span><span></span>${icon('clock')}`;
-    root.append(heading);
     const list = document.createElement('ol'); list.className = 'track-list';
     tracks.forEach(({ track, index, playlist }, order) => {
         const li = document.createElement('li'); li.className = 'track-entry';
