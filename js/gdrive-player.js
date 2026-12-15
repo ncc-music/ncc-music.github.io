@@ -134,7 +134,10 @@ function renderLatestSets(root, tracks) {
         const duration = document.createElement('span'); duration.className = 'latest-set-duration';
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         duration.textContent = formatTrackDuration(track.duration);
-        const meta = document.createElement('div'); meta.className = 'latest-set-meta'; meta.append(date,duration);
+        const meta = document.createElement('div'); meta.className = 'latest-set-meta';
+        const dateGroup = document.createElement('span'); dateGroup.className = 'latest-set-meta-item'; dateGroup.innerHTML = '<span class="latest-set-meta-label">DATE</span>'; dateGroup.append(date);
+        const durationGroup = document.createElement('span'); durationGroup.className = 'latest-set-meta-item'; durationGroup.innerHTML = '<span class="latest-set-meta-label">DURATION</span>'; durationGroup.append(duration);
+        meta.append(dateGroup,durationGroup);
         const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
         card.append(art,title,meta,actions); rail.append(card);
     });
