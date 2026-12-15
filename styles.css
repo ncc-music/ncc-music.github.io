@@ -1194,3 +1194,9 @@ body.player-expanded { overflow: hidden; }
     .latest-set-title { font-size:12px; }
     .latest-sets { margin-bottom:16px; }
 }
+
+.latest-set-art { background:#000; }
+.latest-set-art img { object-fit:contain; }
+.latest-set-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; pointer-events:none; }
+.latest-set-video[hidden] { display:none; }
+.latest-set-play { z-index:1; }
