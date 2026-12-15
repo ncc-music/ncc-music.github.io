@@ -128,16 +128,16 @@ function renderLatestSets(root, tracks) {
         const raw = track.date || track.uploaded || '';
         const iso = String(raw).match(/^[0-9]{4}-[0-9]{2}-[0-9]{2}/)?.[0];
         const stamp = Date.parse(raw);
-        if (iso) { date.dateTime = iso; date.textContent = iso.split('-').reverse().join('.'); }
-        else if (Number.isFinite(stamp)) { date.dateTime = new Date(stamp).toISOString(); date.textContent = new Intl.DateTimeFormat('es-AR', {day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'}).format(stamp).replaceAll('/','.'); }
-        else { date.textContent = '—'; date.title = 'Fecha no registrada'; }
+        if (iso || Number.isFinite(stamp)) {
+            date.dateTime = iso || new Date(stamp).toISOString();
+            const displayDate = iso ? new Date(iso + 'T12:00:00Z') : new Date(stamp);
+            date.textContent = new Intl.DateTimeFormat('en-GB', {day:'2-digit',month:'short',year:'numeric',timeZone:'America/Argentina/Buenos_Aires'}).format(displayDate);
+        } else { date.textContent = '—'; date.title = 'Fecha no registrada'; }
         const duration = document.createElement('span'); duration.className = 'latest-set-duration';
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         duration.textContent = formatTrackDuration(track.duration);
         const meta = document.createElement('div'); meta.className = 'latest-set-meta';
-        const dateGroup = document.createElement('span'); dateGroup.className = 'latest-set-meta-item'; dateGroup.innerHTML = '<span class="latest-set-meta-label">DATE</span>'; dateGroup.append(date);
-        const durationGroup = document.createElement('span'); durationGroup.className = 'latest-set-meta-item'; durationGroup.innerHTML = '<span class="latest-set-meta-label">DURATION</span>'; durationGroup.append(duration);
-        meta.append(dateGroup,durationGroup);
+        meta.append(date,duration);
         const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
         card.append(art,title,meta,actions); rail.append(card);
     });
