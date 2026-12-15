@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v68`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v69`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
-    '/styles.css?v=20261215widebooking',
+    '/styles.css?v=20261215tourdates',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -19,7 +19,7 @@ const APP_SHELL = [
     '/js/detail-waveform.js?v=20260924commenthover',
     '/js/tracklist-search.js?v=20260921b',
     '/js/sets.js?v=20261215rawcutvideo',
-    '/js/content.js?v=20261215aboutbooking',
+    '/js/content.js?v=20261215tourdates',
     '/js/visits.js?v=20260914',
     '/js/pwa.js?v=20260923silent'
 ];
