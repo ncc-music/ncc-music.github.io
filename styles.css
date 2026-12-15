@@ -1359,3 +1359,18 @@ main:has(#collections-section:not([hidden])) #sets-section { margin-top:4px; }
 @media(max-width:760px) {
     #collections-section > a[href="#techno-freaks"] { order:-1; }
 }
+
+/* Original bottom position, with CARDÚ centered between social cards. */
+#collections-section { margin-top:24px; }
+@media(min-width:761px) {
+    #collections-section { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+    #collections-section { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    #collections-section > a[href="#techno-freaks"] { order:0; }
+    #collections-section > .collection-header { flex-direction:column; align-items:center; text-align:center; }
+    #collections-section > .collection-header .collection-art { width:100%; min-height:48px; }
+    #collections-section > .collection-header .collection-copy { padding:6px 3px; overflow-wrap:anywhere; }
+    #collections-section > .collection-header .collection-copy h2 { font-size:12px; }
+    #collections-section > .collection-header .collection-copy p { font-size:9px; }
+}
