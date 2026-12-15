@@ -141,12 +141,19 @@ function renderLatestSets(root, tracks) {
         const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
         card.append(art,title,meta,actions); rail.append(card);
     });
-    section.append(header,rail); root.append(section);
-    const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS'; root.append(label);
+    section.append(header,rail);
+    root.parentElement.insertBefore(section, $('techno-freaks'));
+    const signature = $('mix-signature');
+    root.parentElement.insertBefore(signature, $('techno-freaks'));
+    const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS';
+    root.parentElement.insertBefore(label, $('techno-freaks'));
 }
 function renderCatalogue() {
     syncPlayerPreferences();
     const root = $('playlist');
+    const signature = $('mix-signature');
+    document.querySelector('#main-content .page-heading').before(signature);
+    $('sets-section').querySelectorAll(':scope > .latest-sets, :scope > .latest-all-heading').forEach(node => node.remove());
     root.replaceChildren();
     const selected = playerState.playlists.filter(p => p.id === playerState.filter);
     const tracks = selected.flatMap(p => p.tracks.map((track, index) => ({ track, index, playlist: p })))
