@@ -48,7 +48,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 54px 40px calc(var(--dock-hei
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
 h1 { font-size: 40px; font-weight: 620; letter-spacing: -1.5px; line-height: 1.2; }
 .quality-label { display: inline-block; color: var(--muted); border: 1px solid #ffffff20; border-radius: 3px; padding: 3px 6px; font-size: 10px; font-weight: 550; letter-spacing: 1px; width: fit-content; }
-#page-quality {
+#page-quality, .site-header .header-quality {
     color: #c9ddb2;
     background: linear-gradient(180deg, #9fbe7a1f, #9fbe7a0a);
     border: 1px solid #9fbe7acc;
