@@ -1248,8 +1248,7 @@ main:has(#sets-section:not([hidden])):has(#collections-section:not([hidden])) .p
 .latest-set-art .latest-set-cover-link { position:absolute; inset:0; }
 .latest-set-art .latest-set-cover-link img,.latest-set-art .latest-set-video { width:100%; height:100%; object-fit:contain; object-position:center; }
 
-.latest-set-meta-item { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.latest-set-meta-item:last-child { text-align:right; }
-.latest-set-meta-label { font-size:9px; letter-spacing:.06em; color:var(--muted); line-height:1.2; }
-.latest-set-card .latest-set-meta { align-items:flex-start; gap:8px; }
-.latest-set-meta-item .latest-set-date,.latest-set-meta-item .latest-set-duration { opacity:1; }
+.latest-set-card .latest-set-meta { align-items:center; gap:8px; }
+.latest-set-card .latest-set-date { font-size:10px; opacity:.65; }
+.latest-set-card .latest-set-duration { font-size:11px; opacity:.85; }
+
