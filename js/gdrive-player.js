@@ -94,7 +94,7 @@ function latestSetDate(track) { return Date.parse(track.uploaded) || Date.parse(
 function renderLatestSets(root, tracks) {
     if (playerState.filter === 'radio' || playerState.favoritesOnly || !tracks.length) return;
     const latest = tracks.filter(({track}) => track.available && track.published !== false)
-        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0,3);
+        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0,5);
     if (!latest.length) return;
     const section = document.createElement('section');
     section.className = 'latest-sets';
@@ -122,7 +122,11 @@ function renderLatestSets(root, tracks) {
         const date = document.createElement('span'); date.className = 'latest-set-date';
         const raw = track.uploaded || track.date || ''; const iso = String(raw).match(/^\\d{4}-\\d{2}-\\d{2}/)?.[0];
         date.textContent = iso ? iso.split('-').reverse().join('.') : '';
-        card.append(art,title,date); rail.append(card);
+        const duration = document.createElement('span'); duration.className = 'latest-set-duration';
+        duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
+        duration.textContent = formatTrackDuration(track.duration);
+        const meta = document.createElement('div'); meta.className = 'latest-set-meta'; meta.append(date,duration);
+        card.append(art,title,meta); rail.append(card);
     });
     section.append(header,rail); root.append(section);
     const label = document.createElement('h2'); label.className = 'latest-all-heading'; label.textContent = 'ALL SETS'; root.append(label);
@@ -357,8 +361,7 @@ function updateDuration() {
     updateProgress();
 }
 function updatePlaylistDuration(playlistId, index, duration) {
-    const el = document.querySelector(`[data-playlist-id="${playlistId}"][data-track-duration="${index}"]`);
-    if (el) el.textContent = formatTrackDuration(duration);
+    document.querySelectorAll(`[data-playlist-id="${playlistId}"][data-track-duration="${index}"]`).forEach(el => { el.textContent = formatTrackDuration(duration); });
 }
 async function loadPlaylistDurations() {
     const requestId = ++durationRequestId;
