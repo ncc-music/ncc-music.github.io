@@ -90,11 +90,11 @@ async function loadCatalogue() {
     syncPlaybackUI();
     loadPlaylistDurations();
 }
+function latestSetDate(track) { return Date.parse(track.uploaded) || Date.parse(track.date) || 0; }
 function renderLatestSets(root, tracks) {
     if (playerState.filter === 'radio' || playerState.favoritesOnly || !tracks.length) return;
-    const dateValue = track => Date.parse(track.uploaded || track.date) || 0;
     const latest = tracks.filter(({track}) => track.available && track.published !== false)
-        .sort((a,b) => dateValue(b.track) - dateValue(a.track)).slice(0,3);
+        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0,3);
     if (!latest.length) return;
     const section = document.createElement('section');
     section.className = 'latest-sets';
@@ -108,13 +108,15 @@ function renderLatestSets(root, tracks) {
     latest.forEach(({track,index,playlist}) => {
         const card = document.createElement('article'); card.className = 'latest-set-card';
         const art = document.createElement('div'); art.className = 'latest-set-art';
-        const img = document.createElement('img'); img.src = track.animationPosterUrl || track.cover; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
+        const img = document.createElement('img'); img.src = 'assets/cardu-skull-mustard.webp?v=20260923'; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
         img.addEventListener('error', () => { if (img.getAttribute('src') !== track.cover) img.src = track.cover; });
         const play = document.createElement('button'); play.type = 'button'; play.className = 'latest-set-play';
         play.dataset.latestPlaylist = playlist.id; play.dataset.latestIndex = index; play.dataset.latestName = track.name;
         play.innerHTML = icon('play'); play.setAttribute('aria-label', 'Reproducir ' + track.name);
         play.addEventListener('click', () => { if (currentTrack()?.key === track.key) togglePlay(); else playTrack(playlist.id,index); });
-        art.append(img,play);
+        const video = document.createElement('video'); video.className = 'latest-set-video'; video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none'; video.hidden = true; video.setAttribute('aria-hidden','true');
+        video.dataset.src = 'assets/skull-pieces.mp4';
+        art.append(img,video,play);
         const title = document.createElement('button'); title.type = 'button'; title.className = 'latest-set-title'; title.textContent = track.name;
         title.addEventListener('click', () => previewTrackInExpandedPlayer(playlist.id,index,track,title));
         const date = document.createElement('span'); date.className = 'latest-set-date';
@@ -132,6 +134,7 @@ function renderCatalogue() {
     const selected = playerState.playlists.filter(p => p.id === playerState.filter);
     const tracks = selected.flatMap(p => p.tracks.map((track, index) => ({ track, index, playlist: p })))
         .filter(({ track }) => !playerState.favoritesOnly || playerState.filter === 'radio' || setPreferences.favorites.has(setPreferenceId(track)));
+    if (playerState.filter !== 'radio') tracks.sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track));
     $('playlist-count').textContent = tracks.length;
     $('favorites-filter').classList.toggle('active', playerState.favoritesOnly);
     $('favorites-filter').setAttribute('aria-pressed', String(playerState.favoritesOnly));
@@ -206,6 +209,16 @@ function renderCatalogue() {
 function syncActiveRows() {
     document.querySelectorAll('.latest-set-play').forEach(button => {
         const playing = button.dataset.latestPlaylist === playerState.activePlaylistId && Number(button.dataset.latestIndex) === playerState.currentTrackIndex && playerState.isPlaying;
+        const video = button.parentElement.querySelector('.latest-set-video');
+        if (video) {
+            if (playing) {
+                if (!video.getAttribute('src')) video.src = video.dataset.src;
+                if (video.paused && !video.dataset.starting) {
+                    video.dataset.starting = '1';
+                    video.play().then(() => { if (!video.paused) video.hidden = false; }).catch(() => { video.hidden = true; }).finally(() => { delete video.dataset.starting; });
+                }
+            } else { video.pause(); video.hidden = true; }
+        }
         button.innerHTML = icon(playing ? 'pause' : 'play');
         button.setAttribute('aria-label', (playing ? 'Pausar ' : 'Reproducir ') + button.dataset.latestName);
     });
