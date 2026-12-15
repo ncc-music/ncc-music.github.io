@@ -108,17 +108,19 @@ function renderLatestSets(root, tracks) {
     latest.forEach(({track,index,playlist}) => {
         const card = document.createElement('article'); card.className = 'latest-set-card';
         const art = document.createElement('div'); art.className = 'latest-set-art';
-        const img = document.createElement('img'); img.src = 'https://rapid-silence-8ef7.nc-music-87a.workers.dev/audio/techno-freaks/CalaveraHQ-transparente.webp'; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
-        img.addEventListener('error', () => { if (img.getAttribute('src') !== track.cover) img.src = track.cover; });
+        const img = document.createElement('img'); img.src = 'https://pub-a23ce9da093b4cbf812140922221fc46.r2.dev/techno-freaks/CalaveraHQ-transparente.webp'; img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
+        const coverLink = document.createElement('a'); coverLink.className = 'latest-set-cover-link'; coverLink.href = track.slug ? '/set/' + encodeURIComponent(track.slug) : '#sets'; coverLink.setAttribute('aria-label', 'Abrir ficha de ' + track.name);
+        coverLink.addEventListener('click', event => { if (track.slug && window.NCCSets?.open && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); window.NCCSets.open(track); } });
+        coverLink.append(img);
         const play = document.createElement('button'); play.type = 'button'; play.className = 'latest-set-play';
         play.dataset.latestPlaylist = playlist.id; play.dataset.latestIndex = index; play.dataset.latestName = track.name;
         play.innerHTML = icon('play'); play.setAttribute('aria-label', 'Reproducir ' + track.name);
         play.addEventListener('click', () => { if (currentTrack()?.key === track.key) togglePlay(); else playTrack(playlist.id,index); });
         const video = document.createElement('video'); video.className = 'latest-set-video'; video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none'; video.hidden = true; video.setAttribute('aria-hidden','true');
         video.dataset.src = 'assets/skull-pieces.mp4';
-        art.append(img,video,play);
+        art.append(coverLink,video,play);
         const title = document.createElement('button'); title.type = 'button'; title.className = 'latest-set-title'; title.textContent = track.name;
-        title.addEventListener('click', () => previewTrackInExpandedPlayer(playlist.id,index,track,title));
+        title.addEventListener('click', () => { if (track.slug) window.NCCSets.open(track); else previewTrackInExpandedPlayer(playlist.id,index,track,title); });
         const date = document.createElement('span'); date.className = 'latest-set-date';
         const raw = track.uploaded || track.date || ''; const iso = String(raw).match(/^\\d{4}-\\d{2}-\\d{2}/)?.[0];
         date.textContent = iso ? iso.split('-').reverse().join('.') : '';
