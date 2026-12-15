@@ -1348,3 +1348,14 @@ main:has(#collections-section:not([hidden])) #sets-section { margin-top:4px; }
 #sets-section > #collections-section { margin:8px 0 18px; }
 #collections-section > .collection-header { justify-self:stretch; }
 #collections-section[hidden] { display:none; }
+
+/* Keep CARDÚ as the central destination on wide screens. */
+@media(min-width:761px) {
+    #collections-section { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    #collections-section > a[href="#techno-freaks"] { grid-column:2; grid-row:1; }
+    #collections-section > a[href*="soundcloud.com"] { grid-column:1; grid-row:1; }
+    #collections-section > a[href*="instagram.com"] { grid-column:3; grid-row:1; }
+}
+@media(max-width:760px) {
+    #collections-section > a[href="#techno-freaks"] { order:-1; }
+}
