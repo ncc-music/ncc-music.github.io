@@ -574,8 +574,21 @@
     }
     async function shareSet(track) {
         if (!track?.slug) { showMessage('El enlace del set todavía no está disponible.'); return; }
-        const data = { title: track.name, text: track.name, url: setURL(track) };
+        $('share-preview-waveform').hidden = false;
         renderSharePreview(track);
+        openShareDestinations({ title: track.name, text: track.name, url: setURL(track) }, track);
+    }
+    function shareManifesto() {
+        const spanish = !$('manifesto-es').hidden;
+        const title = spanish ? 'Manifiesto Raver' : "A Raver's Manifesto";
+        $('share-preview-cover').src = '/assets/player-cover-clean.jpg';
+        $('share-preview-title').textContent = title;
+        $('share-preview-meta').textContent = spanish ? 'Publicado por NCC · Autor desconocido' : 'Published by NCC · Author unknown';
+        $('share-preview-waveform').replaceChildren();
+        $('share-preview-waveform').hidden = true;
+        openShareDestinations({ title: title + ' — Published by NCC', url: 'https://ncc.ar/manifesto/' + (spanish ? '?lang=es' : '') }, null);
+    }
+    function openShareDestinations(data, track) {
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
         for (const platform of [
             { id: 'twitter', name: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(data.title) + '&url=' + encodeURIComponent(data.url) },
@@ -748,6 +761,7 @@
         } catch (error) { root.replaceChildren(el('p', 'empty-state', error.message)); }
     }
     document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-share-manifesto]').forEach(button => button.addEventListener('click', shareManifesto));
         const share = action('Compartir set actual', 'share', () => shareSet(currentTrack())); share.id = 'player-share'; document.querySelector('.player-preferences').append(share);
         $('track-name').addEventListener('click', event => openNowPlayer(event.currentTarget));
         $('now-cover').addEventListener('click', event => openNowPlayer(event.currentTarget));
