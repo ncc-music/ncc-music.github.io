@@ -1406,3 +1406,24 @@ main:has(#manifesto-section:not([hidden])) #page-title { position:absolute; widt
     #collections-section > .collection-header,#collections-section > .collection-header .collection-art { transition:none; }
     #collections-section > .collection-header:is(:hover,:focus-visible) { transform:none; }
 }
+
+/* Private Matrix control entrance and dashboard. */
+.matrix-admin { display:grid; place-items:center; width:27px; height:34px; flex:0 0 27px; padding:0; border:0; background:transparent; color:#9fbe7a; opacity:.38; font:700 10px/1.05 "Courier New",monospace; letter-spacing:2px; cursor:pointer; transition:opacity .2s,color .2s; }
+.matrix-admin:hover,.matrix-admin:focus-visible,.matrix-admin[aria-pressed="true"] { opacity:1; color:#b8f99a; text-shadow:0 0 8px #9fbe7a; }
+.admin-section { max-width:880px; margin:0 auto; padding:16px 0 40px; }
+main:has(#admin-section:not([hidden])) .page-heading { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.matrix-panel-heading { display:grid; gap:8px; padding:22px; border:1px solid #9fbe7a55; background:#9fbe7a06; }
+.matrix-panel-kicker,.matrix-panel-status,.matrix-section-title { font:600 11px/1.4 "Courier New",monospace; letter-spacing:.12em; color:var(--accent); }
+.matrix-panel-heading h2 { font-size:clamp(24px,4vw,36px); font-weight:650; margin:0; }
+.admin-section .admin-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:18px 0; }
+.admin-section .admin-toolbar > span { grid-column:1/-1; color:var(--muted); font-size:12px; }
+.admin-section .admin-toolbar button { text-align:left; border-radius:4px; }
+.admin-section .admin-toolbar button:hover,.matrix-set-row button:hover { border-color:var(--accent); color:var(--accent); }
+.matrix-section-title { margin:22px 0 10px; }
+.matrix-set-list { display:grid; gap:6px; }
+.matrix-set-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:4px; }
+.matrix-set-info { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.matrix-set-info strong { font-size:14px; font-weight:600; }
+.matrix-set-info span { font-size:11px; color:var(--muted); }
+.matrix-set-row button { flex-shrink:0; }
+@media(max-width:540px) { .matrix-admin { width:22px; flex-basis:22px; } .admin-section .admin-toolbar button { font-size:12px; } }
