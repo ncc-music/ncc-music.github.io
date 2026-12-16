@@ -12,10 +12,23 @@ test('manifesto language controls live beside the page title', async () => {
     assert.equal(html.match(/id="manifesto-languages"/g)?.length, 1);
 });
 
-test('About keeps the skull beside the biography and booking below on mobile', async () => {
+test('Tour Dates and About put one prominent booking link in the heading before the content', async () => {
+    const [html, css] = await Promise.all([read('index.html'), read('styles.css')]);
+    for (const [name, content] of [['tour', 'tour-dates-list'], ['about', 'about-subtitle']]) {
+        const section = html.split('id="' + name + '-section"')[1].split('</section>')[0];
+        const heading = section.match(/<header class="booking-heading">([^]*?)<\/header>/)[1];
+        assert.ok(section.indexOf(heading) < section.indexOf('class="' + content + '"'));
+        assert.equal(section.match(/class="booking-link"/g)?.length, 1);
+        assert.match(heading, /<\/h2>\s*<a class="booking-link" href="mailto:info@ncc\.ar">[^]*BOOK ME[^]*<strong>info@ncc\.ar<\/strong>\s*<\/a>/);
+    }
+    assert.match(css, /\.booking-link \{[^}]*min-height: 56px;[^}]*background: var\(--accent\);/);
+    assert.match(css, /@media \(max-width: 640px\) \{\s*\.booking-link \{ width: 100%;/);
+});
+
+test('About keeps the skull beside the biography on mobile', async () => {
     const [html, css] = await Promise.all([read('index.html'), read('styles.css')]);
     const about = html.match(/<section class="about-section"[^]*?<\/section>/)[0];
-    assert.match(about, /id="about-title"[^]*class="about-subtitle"[^]*class="about-copy"[^]*about-art"><img src="assets\/cardu-skull-mustard\.webp[^]*class="booking-link"/);
+    assert.match(about, /id="about-title"[^]*class="about-subtitle"[^]*class="about-copy"[^]*about-art"><img src="assets\/cardu-skull-mustard\.webp/);
     assert.match(css, /@media \(max-width: 540px\) \{[^]*?\.about-profile \{ grid-template-columns: minmax\(0,1fr\) min\(32%,128px\)/);
     assert.match(css, /\.about-art img \{[^}]*width: 100%; height: auto;/);
 });
@@ -60,7 +73,7 @@ test('CARDÚ banner stacks its genre and slogan on desktop too', async () => {
 test('About and Tracklists share Tour Dates width, typography and accents', async () => {
     const css = await read('styles.css');
     assert.match(css, /\.tour-section, \.tracklists-section, \.about-section \{[^}]*max-width: 820px;[^}]*margin: 0 auto;/);
-    assert.match(css, /:is\(\.tour-section, \.tracklists-section, \.about-section\) > h2 \{[^}]*font-size: clamp\(24px,3vw,32px\)/);
+    assert.match(css, /\.booking-heading > h2, \.tracklists-section > h2 \{[^}]*font-size: clamp\(24px,3vw,32px\)/);
     assert.match(css, /\.tour-month-name, \.archive-month, \.about-subtitle \{[^}]*text-transform: uppercase;/);
     assert.match(css, /\.tour-date-row, \.tracklist-record, \.about-profile \{[^}]*border-left: 2px solid var\(--accent\)/);
     assert.match(css, /\.tour-date-value, \.tracklist-record-date \{ color: var\(--accent\)/);

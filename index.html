@@ -81,7 +81,7 @@
                 ]
             }
         </script>
-        <link rel="stylesheet" href="styles.css?v=20261216sections">
+        <link rel="stylesheet" href="styles.css?v=20261216booking">
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icons/icon-192-v2.png">
         <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icons/apple-touch-icon-v2.png">
@@ -98,6 +98,7 @@
             <symbol id="i-volume" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
             <symbol id="i-muted" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5ZM16 9l6 6m0-6-6 6"/></symbol>
             <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+            <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
             <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
             <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></symbol>
             <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
@@ -178,7 +179,14 @@
                 </a>
             </section>
             <section class="about-section" id="about-section" hidden aria-labelledby="about-title">
-                <h2 id="about-title">Nicølás Cardú</h2>
+                <header class="booking-heading">
+                    <h2 id="about-title">Nicølás Cardú</h2>
+                    <a class="booking-link" href="mailto:info@ncc.ar">
+                        <span lang="en">BOOK ME</span>
+                        <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>
+                        <strong>info@ncc.ar</strong>
+                    </a>
+                </header>
                 <h3 class="about-subtitle" lang="en">Behind the music</h3>
                 <div class="about-profile">
                     <div class="about-copy">
@@ -187,7 +195,6 @@
                     </div>
                     <div class="about-art"><img src="assets/cardu-skull-mustard.webp?v=20260923" alt="Calavera mostaza de NCC" width="1080" height="1080" loading="lazy" decoding="async"></div>
                 </div>
-                <a class="booking-link" href="mailto:info@ncc.ar"><span>BOOK ME</span><strong>info@ncc.ar</strong></a>
             </section>
             <section id="set-detail-section" class="set-detail-section" hidden aria-label="Ficha del set"></section>
             <section id="admin-section" class="admin-section" hidden aria-label="Panel de administración"></section>
@@ -198,9 +205,15 @@
                 </div>
             </section>
             <section class="tour-section" id="tour-section" hidden aria-labelledby="tour-title">
-                <h2 id="tour-title">Próximas fechas</h2>
+                <header class="booking-heading">
+                    <h2 id="tour-title">Próximas fechas</h2>
+                    <a class="booking-link" href="mailto:info@ncc.ar">
+                        <span lang="en">BOOK ME</span>
+                        <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>
+                        <strong>info@ncc.ar</strong>
+                    </a>
+                </header>
                 <div class="tour-dates-list"><p class="tour-date-copy">Las nuevas fechas se anunciarán acá.</p></div>
-                <a class="booking-link" href="mailto:info@ncc.ar"><span>BOOK ME</span><strong>info@ncc.ar</strong></a>
             </section>
             <section class="manifesto-section" id="manifesto-section" hidden aria-label="Manifesto">
                 <div class="manifesto-languages" id="manifesto-languages" role="group" aria-label="Idioma del manifiesto" hidden>
