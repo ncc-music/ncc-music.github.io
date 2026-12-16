@@ -1459,3 +1459,6 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
 .manifesto-share { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; border:1px solid #9fbe7a65; border-radius:4px; color:var(--accent); background:#9fbe7a08; font-size:11px; font-weight:650; letter-spacing:.07em; }
 .manifesto-share:hover,.manifesto-share:focus-visible { background:#9fbe7a18; border-color:var(--accent); }
 .manifesto-share .icon { width:18px; height:18px; }
+
+.instagram-share-url { display:block; width:100%; margin:10px 0; padding:10px; background:#111; color:var(--text); border:1px solid var(--line); border-radius:4px; font-size:12px; }
+.instagram-share-open { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 12px; margin:4px 6px 0 0; border:1px solid var(--accent); color:var(--accent); background:transparent; border-radius:4px; font-size:12px; text-decoration:none; cursor:pointer; }
