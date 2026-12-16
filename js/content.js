@@ -1,6 +1,6 @@
 // One saved document supplies the editable public sections.
 (() => {
-    let snapshot, editor, section, saving = false, bookingSizeObserver;
+    let snapshot, editor, section, saving = false;
     const fields = {
         sets: [['title', 'Nombre de la colección', 120], ['genres', 'Descripción musical', 200], ['description', 'Texto de presentación', 500]],
         about: [['title', 'Nombre', 120], ['body', 'Biografía', 10000, true], ['bookingEmail', 'Correo de BOOK ME', 254]],
@@ -22,8 +22,8 @@
     function paragraphs(parent, text) {
         text.split(/\n\s*\n/).filter(Boolean).forEach(part => parent.append(node('p', part, 'content-paragraph')));
     }
-    function renderTourDates(parent, body) {
-        const list = node('div', '', 'tour-dates-list');
+    function renderTourDates(list, body) {
+        list.replaceChildren();
         const datePattern = /^(?:[•*–—-]\s*)?((?:(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2})|(?:\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?)|(?:\d{1,2}\s+(?:de\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(?:de\s+)?\d{4})?)|(?:\d{4})))(?=$|\s|[–—:|,])/i;
         const monthPattern = /^(?:[•*–—-]\s*)?((?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(?:de\s+)?\d{4})?)(?=$|\s|[–—:|,.-])/i;
         const bookingPattern = /\bopen\s+for\s+bookings?\b/i;
@@ -64,7 +64,6 @@
                 list.append(node('p', value, 'tour-date-copy'));
             }
         });
-        parent.append(list);
     }
     function proofreadManifesto(text, lang) {
         let value = String(text || '');
@@ -101,22 +100,6 @@
         }
         return value;
     }
-    function matchAboutBookingWidth() {
-        bookingSizeObserver?.disconnect();
-        const heading = $('about-title');
-        const booking = document.querySelector('.about-copy .booking-link');
-        if (!heading || !booking) return;
-        const sync = () => {
-            const width = heading.getBoundingClientRect().width;
-            if (width > 0) booking.style.setProperty('--booking-name-width', width + 'px');
-        };
-        sync();
-        if (typeof ResizeObserver !== 'undefined') {
-            bookingSizeObserver = new ResizeObserver(sync);
-            bookingSizeObserver.observe(heading);
-        }
-        document.fonts?.ready.then(sync);
-    }
     function render() {
         const content = snapshot?.content; if (!content) return;
         if (content.manifesto) for (const lang of ['en', 'es']) {
@@ -131,16 +114,19 @@
         collection.querySelector('p:last-child').textContent = content.sets.description;
         const collectionLink = document.querySelector('[data-collection="techno-freaks"]');
         collectionLink.setAttribute('aria-label', `Abrir la lista ${content.sets.title}: ${content.sets.genres}, ${content.sets.description}`);
-        const about = document.querySelector('.about-copy'); about.replaceChildren(node('p', 'Behind the music', 'eyebrow'));
-        const heading = node('h2', content.about.title); heading.id = 'about-title'; about.append(heading);
+        $('about-title').textContent = content.about.title;
+        const about = document.querySelector('.about-copy');
+        about.replaceChildren();
         paragraphs(about, content.about.body);
+
+        $('tour-title').textContent = content.tour.title;
+        renderTourDates(document.querySelector('.tour-dates-list'), content.tour.body);
+
         const bookingEmail = !content.about.bookingEmail || content.about.bookingEmail === 'bookings@ncc.ar' ? 'info@ncc.ar' : content.about.bookingEmail;
-        const booking = node('a', '', 'booking-link'); booking.href = 'mailto:' + bookingEmail;
-        booking.append(node('span', 'BOOK ME'), node('strong', bookingEmail)); about.prepend(booking); matchAboutBookingWidth();
-        const tour = $('tour-section'); tour.replaceChildren();
-        const title = node('h2', content.tour.title); title.id = 'tour-title'; tour.append(title); renderTourDates(tour, content.tour.body);
-        const tourBooking = node('a', '', 'booking-link'); tourBooking.href = 'mailto:' + bookingEmail;
-        tourBooking.append(node('span', 'BOOK ME'), node('strong', bookingEmail)); tour.append(tourBooking);
+        for (const booking of document.querySelectorAll('.about-section .booking-link, .tour-section .booking-link')) {
+            booking.href = 'mailto:' + bookingEmail;
+            booking.querySelector('strong').textContent = bookingEmail;
+        }
     }
     async function edit(key) {
         if (!fields[key] || saving) return;
@@ -163,7 +149,6 @@
         } catch (error) { showMessage(error.message); }
     }
     document.addEventListener('DOMContentLoaded', () => {
-        matchAboutBookingWidth();
         editor = node('dialog', undefined, 'set-dialog'); editor.id = 'content-dialog'; editor.setAttribute('aria-labelledby', 'content-dialog-title');
         const header = node('div', undefined, 'dialog-heading'), heading = node('h2', 'Editar'); heading.id = 'content-dialog-title';
         const close = node('button', 'Cerrar', 'dialog-close'); close.type = 'button'; close.addEventListener('click', () => { if (!saving) editor.close(); });

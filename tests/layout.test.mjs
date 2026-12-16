@@ -12,12 +12,12 @@ test('manifesto language controls live beside the page title', async () => {
     assert.equal(html.match(/id="manifesto-languages"/g)?.length, 1);
 });
 
-test('mobile About uses the mustard skull identity', async () => {
+test('About keeps the skull beside the biography and booking below on mobile', async () => {
     const [html, css] = await Promise.all([read('index.html'), read('styles.css')]);
-    assert.match(html, /about-art"><img src="assets\/cardu-skull-mustard\.webp/);
-    assert.match(css, /\.about-section \{ display: grid; grid-template-columns:/);
-    assert.match(css, /grid-template-areas: "copy art"/);
-    assert.match(css, /\.about-art \{ grid-area: art;/);
+    const about = html.match(/<section class="about-section"[^]*?<\/section>/)[0];
+    assert.match(about, /id="about-title"[^]*class="about-subtitle"[^]*class="about-copy"[^]*about-art"><img src="assets\/cardu-skull-mustard\.webp[^]*class="booking-link"/);
+    assert.match(css, /@media \(max-width: 540px\) \{[^]*?\.about-profile \{ grid-template-columns: minmax\(0,1fr\) min\(32%,128px\)/);
+    assert.match(css, /\.about-art img \{[^}]*width: 100%; height: auto;/);
 });
 
 test('mobile header keeps every link on one compact row without changing desktop', async () => {
@@ -57,11 +57,13 @@ test('CARDÚ banner stacks its genre and slogan on desktop too', async () => {
     assert.match(css, /\.collection-copy \.collection-genres \{ margin: 0 0 2px; font-size: 12px; \}/);
 });
 
-test('About is centered and enlarged on desktop', async () => {
+test('About and Tracklists share Tour Dates width, typography and accents', async () => {
     const css = await read('styles.css');
-    assert.match(css, /\.about-section \{[^}]*justify-content: center;[^}]*width: min\(100%,960px\);[^}]*margin: 0 auto;/);
-    assert.match(css, /\.about-art \{ width: clamp\(280px,32vw,380px\);/);
-    assert.match(css, /\.about-copy h2 \{ font-size: clamp\(42px,5vw,58px\);/);
+    assert.match(css, /\.tour-section, \.tracklists-section, \.about-section \{[^}]*max-width: 820px;[^}]*margin: 0 auto;/);
+    assert.match(css, /:is\(\.tour-section, \.tracklists-section, \.about-section\) > h2 \{[^}]*font-size: clamp\(24px,3vw,32px\)/);
+    assert.match(css, /\.tour-month-name, \.archive-month, \.about-subtitle \{[^}]*text-transform: uppercase;/);
+    assert.match(css, /\.tour-date-row, \.tracklist-record, \.about-profile \{[^}]*border-left: 2px solid var\(--accent\)/);
+    assert.match(css, /\.tour-date-value, \.tracklist-record-date \{ color: var\(--accent\)/);
 });
 
 test('waveform long press uses the familiar half-second scrub delay', async () => {

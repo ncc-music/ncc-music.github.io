@@ -345,20 +345,32 @@
         return card;
     }
     function parkWaveform() { if (!nowPlayerOpen) window.NCCDetailWaveform?.dispose(); }
-    function archiveRecord(result, searching) {
+    const archiveMonth = new Intl.DateTimeFormat('es-AR', { month: 'long', timeZone: 'UTC' });
+    function archiveRecord(result, tokens) {
         const { track, matches } = result;
+        const searching = tokens.length > 0;
         const details = el('details', 'tracklist-record'); details.open = searching;
         const summary = el('summary');
-        const heading = el('span', 'tracklist-record-title', track.name);
-        const meta = el('span', 'tracklist-record-meta', [track.date ? track.date.split('-').reverse().join('.') : '', searching ? `${matches.length} coincidencia${matches.length === 1 ? '' : 's'}` : `${track.tracklist.length} tracks`, track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · '));
-        summary.append(heading, meta); details.append(summary);
+        const count = searching ? matches.length : track.tracklist.length;
+        const label = searching ? (count === 1 ? 'coincidencia' : 'coincidencias') : (count === 1 ? 'track' : 'tracks');
+        const total = count + ' ' + label;
+        const date = track.date
+            ? el('time', 'tracklist-record-date', track.date.split('-').reverse().join('.'))
+            : el('span', 'tracklist-record-date', total);
+        if (track.date) date.dateTime = track.date;
+        const info = el('span', 'tracklist-record-info');
+        info.append(el('span', 'tracklist-record-title', track.name));
+        const meta = [track.date ? total : '', track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · ');
+        if (meta) info.append(el('span', 'tracklist-record-meta', meta));
+        summary.append(date, info); details.append(summary);
         const body = el('div', 'tracklist-record-body');
         const rows = searching ? matches : track.tracklist.map((text, index) => ({ text, index }));
         if (rows.length) {
             const list = el('ol', 'set-tracklist');
             for (const row of rows) {
                 const item = el('li'); item.dataset.tracklistIndex = row.index;
-                appendTracklistLine(item, row.text, searching ? window.NCCTracklistSearch.search([track], tracklistQuery).tokens : []);
+                item.value = row.index + 1;
+                appendTracklistLine(item, row.text, tokens);
                 list.append(item);
             }
             body.append(list);
@@ -399,7 +411,7 @@
         root.append(list);
     }
     function renderTracklists() {
-        const root = $('tracklists-section'); if (!root) return;
+        const root = $('tracklists-content'); if (!root) return;
         root.replaceChildren();
         const search = el('div', 'tracklist-search');
         const label = el('label', 'sr-only', 'Buscar en Tracklists'); label.htmlFor = 'tracklist-search-input';
@@ -410,7 +422,7 @@
         const tracks = allKnownTracks();
         const result = window.NCCTracklistSearch.search(tracks, tracklistQuery);
         const searching = Boolean(result.tokens.length);
-        status.textContent = searching ? `${result.matchCount} coincidencia${result.matchCount === 1 ? '' : 's'} en ${result.sets.length} set${result.sets.length === 1 ? '' : 's'}` : `${result.sets.length} tracklist${result.sets.length === 1 ? '' : 's'} publicados`;
+        status.textContent = searching ? `${result.matchCount} coincidencia${result.matchCount === 1 ? '' : 's'} en ${result.sets.length} set${result.sets.length === 1 ? '' : 's'}` : `${result.sets.length} tracklist${result.sets.length === 1 ? ' publicado' : 's publicados'}`;
         input.addEventListener('input', () => {
             tracklistQuery = input.value;
             history.replaceState({ ...(history.state || {}), tracklistQuery, tracklistScroll: window.scrollY }, '');
@@ -419,7 +431,21 @@
         clear.addEventListener('click', () => { tracklistQuery = ''; history.replaceState({ ...(history.state || {}), tracklistQuery: '' }, ''); renderTracklists(); $('tracklist-search-input').focus(); });
         if (!tracks.length) root.append(el('p', 'empty-state', playerState.loaded ? 'Todavía no hay tracklists publicados.' : 'Cargando tracklists…'));
         else if (!result.sets.length) root.append(el('p', 'empty-state', 'No encontramos tracks o sets con esa búsqueda.'));
-        else { const archive = el('div', 'tracklist-archive'); result.sets.forEach(item => archive.append(archiveRecord(item, searching))); root.append(archive); }
+        else {
+            const archive = el('div', 'tracklist-archive');
+            let previousMonth;
+            for (const item of result.sets) {
+                // Search returns sets in descending ISO date order, then undated sets.
+                const month = item.track.date?.slice(0, 7) || '';
+                if (month !== previousMonth) {
+                    const title = month ? archiveMonth.format(new Date(month + '-01')) + ' ' + month.slice(0, 4) : 'Sin fecha';
+                    archive.append(el('h3', 'archive-month', title));
+                    previousMonth = month;
+                }
+                archive.append(archiveRecord(item, result.tokens));
+            }
+            root.append(archive);
+        }
         root.append(search);
         syncSocial();
     }

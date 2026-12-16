@@ -413,7 +413,7 @@ function route() {
     $('tour-section').hidden = view !== 'tour-dates';
     $('manifesto-section').hidden = view !== 'manifesto';
     $('manifesto-languages').hidden = view !== 'manifesto';
-    $('mix-signature').hidden = !['sets', 'tracklists', 'radio'].includes(view);
+    $('mix-signature').hidden = !['sets', 'radio'].includes(view);
     $('page-quality').hidden = !['sets', 'radio'].includes(view);
     $('sets-title').textContent = view === 'radio' ? 'En la radio' : collection ? 'Sets de la colección' : 'SETS';
     document.querySelectorAll('[data-view]').forEach(link => {
@@ -505,7 +505,7 @@ function initPlayer() {
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') { $('waveform-panel').hidden = true; $('waveform-toggle').setAttribute('aria-expanded', 'false'); }
-        if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,button,a,textarea,select,[contenteditable="true"],[role="slider"]')) return;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,button,a,summary,textarea,select,[contenteditable="true"],[role="slider"]')) return;
         if (event.code === 'Space') { event.preventDefault(); togglePlay(); }
         if (event.key === 'ArrowRight') { event.preventDefault(); nextTrack(); }
         if (event.key === 'ArrowLeft') { event.preventDefault(); nextTrack(-1); }

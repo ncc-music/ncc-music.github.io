@@ -81,7 +81,7 @@
                 ]
             }
         </script>
-        <link rel="stylesheet" href="styles.css?v=20261215mustardmanifesto">
+        <link rel="stylesheet" href="styles.css?v=20261216sections">
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icons/icon-192-v2.png">
         <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icons/apple-touch-icon-v2.png">
@@ -177,15 +177,29 @@
                     <svg class="icon collection-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
                 </a>
             </section>
-                <section class="about-section" id="about-section" hidden aria-labelledby="about-title"><div class="about-art"><img src="assets/cardu-skull-mustard.webp?v=20260923" alt="Calavera mostaza de NCC" loading="lazy" decoding="async"></div><div class="about-copy"><a class="booking-link" href="mailto:info@ncc.ar"><span>BOOK ME</span><strong>info@ncc.ar</strong></a><p class="eyebrow">Behind the music</p><h2 id="about-title">Nicølás Cardú</h2><p>Does it matter?<br>Enjoy the music! x)</p><p>Sets en audio lossless, FLAC y WAV.</p></div></section>
+            <section class="about-section" id="about-section" hidden aria-labelledby="about-title">
+                <h2 id="about-title">Nicølás Cardú</h2>
+                <h3 class="about-subtitle" lang="en">Behind the music</h3>
+                <div class="about-profile">
+                    <div class="about-copy">
+                        <p>Does it matter?<br>Enjoy the music! x)</p>
+                        <p>Sets en audio lossless, FLAC y WAV.</p>
+                    </div>
+                    <div class="about-art"><img src="assets/cardu-skull-mustard.webp?v=20260923" alt="Calavera mostaza de NCC" width="1080" height="1080" loading="lazy" decoding="async"></div>
+                </div>
+                <a class="booking-link" href="mailto:info@ncc.ar"><span>BOOK ME</span><strong>info@ncc.ar</strong></a>
+            </section>
             <section id="set-detail-section" class="set-detail-section" hidden aria-label="Ficha del set"></section>
             <section id="admin-section" class="admin-section" hidden aria-label="Panel de administración"></section>
             <section class="tracklists-section" id="tracklists-section" hidden aria-label="Tracklists">
-                <p class="empty-state">Todavía no hay tracklists publicadas.</p>
+                <h2 lang="en">Set Archive</h2>
+                <div id="tracklists-content">
+                    <p class="empty-state">Todavía no hay tracklists publicados.</p>
+                </div>
             </section>
             <section class="tour-section" id="tour-section" hidden aria-labelledby="tour-title">
                 <h2 id="tour-title">Próximas fechas</h2>
-                <p>Las nuevas fechas se anunciarán acá.</p>
+                <div class="tour-dates-list"><p class="tour-date-copy">Las nuevas fechas se anunciarán acá.</p></div>
                 <a class="booking-link" href="mailto:info@ncc.ar"><span>BOOK ME</span><strong>info@ncc.ar</strong></a>
             </section>
             <section class="manifesto-section" id="manifesto-section" hidden aria-label="Manifesto">
@@ -277,11 +291,11 @@
         </section>
         <audio id="audio-player" preload="metadata"></audio>
         <script src="js/waveform-stream.js?v=20260920"></script>
-        <script src="js/gdrive-player.js?v=20261215manifestoshare"></script>
+        <script src="js/gdrive-player.js?v=20261216sections"></script>
         <script src="js/detail-waveform.js?v=20260924commenthover"></script>
         <script src="js/tracklist-search.js?v=20260921b"></script>
-        <script src="js/sets.js?v=20261215mustardmanifesto"></script>
-        <script src="js/content.js?v=20261215manifestoreview"></script>
+        <script src="js/sets.js?v=20261216sections"></script>
+        <script src="js/content.js?v=20261216sections"></script>
         <script src="js/visits.js?v=20260914"></script>
         <script src="js/pwa.js?v=20260923silent"></script>
     </body>
