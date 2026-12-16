@@ -66,6 +66,31 @@
         });
         parent.append(list);
     }
+    function proofreadManifesto(text, lang) {
+        let value = String(text || '');
+        const fixes = lang === 'en' ? [
+            [/\beach of was\b/g, 'each of us was'], [/\bin it's purest\b/g, 'in its purest'],
+            [/\bdistopian\b/g, 'dystopian'], [/\b35Hz\b/g, '35 Hz'], [/\bpigeon hole\b/g, 'pigeonhole'],
+            [/\bre-write\b/g, 'rewrite'], [/no matter what you may think\.\./g, 'no matter what you may think.']
+        ] : [
+            [/nuestras propias manos capaces/g, 'nuestras propias manos'],
+            [/Soy un raver, y este/g, 'Soy un raver y este']
+        ];
+        for (const [pattern, replacement] of fixes) value = value.replace(pattern, replacement);
+        return value;
+    }
+    function manifestoParagraphs(article, text, lang) {
+        const words = lang === 'en' ? ['ECSTASY','LOVE','TECHNOLOGY','MUSIC','KNOWLEDGE','NONE'] : ['ÉXTASIS','AMOR','TECNOLOGÍA','MÚSICA','CONOCIMIENTO','NINGUNA'];
+        const pattern = lang === 'en' ? /^(Our .+? is\s+)(Ecstasy|Love|Technology|Music|Knowledge|None)([.!]?)$/i : /^(Nuestr.+?\s+)(éxtasis|amor|tecnología|música|conocimiento|ninguna)([.!]?)$/i;
+        proofreadManifesto(text, lang).split(/\n\s*\n/).filter(Boolean).forEach(part => {
+            const p = node('p', '', 'content-paragraph');
+            const match = part.trim().match(pattern);
+            if (match && words.includes(match[2].toUpperCase())) {
+                p.append(document.createTextNode(match[1]), node('b', match[2].toUpperCase()), document.createTextNode(match[3]));
+            } else p.textContent = part.trim();
+            article.append(p);
+        });
+    }
     function currentManifesto() {
         const value = {};
         for (const lang of ['en', 'es']) {
@@ -98,7 +123,7 @@
             const article = $('manifesto-' + lang);
             const title = node('h2', content.manifesto['title_' + lang]); title.id = 'manifesto-title-' + lang;
             article.replaceChildren(title, node('p', content.manifesto['author_' + lang], 'manifesto-author'));
-            paragraphs(article, content.manifesto['body_' + lang]);
+            manifestoParagraphs(article, content.manifesto['body_' + lang], lang);
         }
         const collection = document.querySelector('[data-collection="techno-freaks"] .collection-copy');
         collection.querySelector('h2').textContent = content.sets.title;
