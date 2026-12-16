@@ -1442,3 +1442,12 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
     #manifesto-section .manifesto-languages { margin:8px 0 16px; }
     #manifesto-section .manifesto-languages .filter-button { min-height:36px; font-size:11px; }
 }
+
+/* Put the language selector physically below the title and its editorial rule. */
+#manifesto-section { display:flex; flex-direction:column; border-top:0; position:relative; }
+#manifesto-section article { display:contents; }
+#manifesto-section article[hidden] { display:none!important; }
+#manifesto-section article > h2 { order:0; padding-bottom:12px; border-bottom:1px solid #9fbe7a80; }
+#manifesto-section > .manifesto-languages { order:1; align-self:flex-end; margin:10px 0 12px; }
+#manifesto-section article > .manifesto-author { order:2; margin:0 0 28px; }
+#manifesto-section article > p:not(.manifesto-author) { order:3; }
