@@ -1451,3 +1451,11 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
 #manifesto-section > .manifesto-languages { order:1; align-self:flex-end; margin:10px 0 12px; }
 #manifesto-section article > .manifesto-author { order:2; margin:0 0 28px; }
 #manifesto-section article > p:not(.manifesto-author) { order:3; }
+
+#manifesto-section .manifesto-share-top { order:2; align-self:flex-end; margin:0 0 12px; }
+#manifesto-section article > .manifesto-author { order:3; }
+#manifesto-section article > p:not(.manifesto-author) { order:4; }
+#manifesto-section .manifesto-share-bottom { order:5; display:flex; justify-content:center; padding:18px 0; border-top:1px solid var(--line); }
+.manifesto-share { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; border:1px solid #9fbe7a65; border-radius:4px; color:var(--accent); background:#9fbe7a08; font-size:11px; font-weight:650; letter-spacing:.07em; }
+.manifesto-share:hover,.manifesto-share:focus-visible { background:#9fbe7a18; border-color:var(--accent); }
+.manifesto-share .icon { width:18px; height:18px; }
