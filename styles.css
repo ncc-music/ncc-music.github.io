@@ -1462,3 +1462,5 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
 
 .instagram-share-url { display:block; width:100%; margin:10px 0; padding:10px; background:#111; color:var(--text); border:1px solid var(--line); border-radius:4px; font-size:12px; }
 .instagram-share-open { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 12px; margin:4px 6px 0 0; border:1px solid var(--accent); color:var(--accent); background:transparent; border-radius:4px; font-size:12px; text-decoration:none; cursor:pointer; }
+
+.share-preview-cover.manifesto-share-skull { object-fit:contain; object-position:center; padding:10px; background:#000; }
