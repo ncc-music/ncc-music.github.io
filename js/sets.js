@@ -575,13 +575,15 @@
     async function shareSet(track) {
         if (!track?.slug) { showMessage('El enlace del set todavía no está disponible.'); return; }
         $('share-preview-waveform').hidden = false;
+        $('share-preview-cover').classList.remove('manifesto-share-skull');
         renderSharePreview(track);
         openShareDestinations({ title: track.name, text: track.name, url: setURL(track) }, track);
     }
     function shareManifesto() {
         const spanish = !$('manifesto-es').hidden;
         const title = spanish ? 'Manifiesto Raver' : "A Raver's Manifesto";
-        $('share-preview-cover').src = '/assets/player-cover-clean.jpg';
+        $('share-preview-cover').src = '/assets/cardu-skull-mustard.webp';
+        $('share-preview-cover').classList.add('manifesto-share-skull');
         $('share-preview-title').textContent = title;
         $('share-preview-meta').textContent = spanish ? 'Publicado por NCC · Autor desconocido' : 'Published by NCC · Author unknown';
         $('share-preview-waveform').replaceChildren();
