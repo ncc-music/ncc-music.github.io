@@ -526,6 +526,7 @@ function initPlayer() {
             });
         });
     });
+    if (location.hash === '#manifesto' && new URLSearchParams(location.search).get('lang') === 'es') document.querySelector('[data-manifesto-lang="es"]')?.click();
     route(); syncPlaybackUI(); loadCatalogue();
 }
 document.addEventListener('DOMContentLoaded', initPlayer);
