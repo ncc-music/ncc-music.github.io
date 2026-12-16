@@ -588,6 +588,45 @@
         $('share-preview-waveform').hidden = true;
         openShareDestinations({ title: title + ' — Published by NCC', url: 'https://ncc.ar/manifesto/' + (spanish ? '?lang=es' : '') }, null);
     }
+    async function copyShareURL(url) {
+        try {
+            if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); return true; }
+        } catch {}
+        const field = document.createElement('textarea');
+        field.value = url;
+        field.setAttribute('readonly', '');
+        field.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
+        $('share-dialog').append(field);
+        field.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch {}
+        field.remove();
+        return copied;
+    }
+    async function shareToInstagram(data) {
+        const status = $('share-status');
+        const copied = await copyShareURL(data.url);
+        status.replaceChildren(document.createTextNode(copied
+            ? 'Enlace copiado. En Instagram, creá una historia y pegalo en el sticker Enlace, o envialo por mensaje.'
+            : 'Copiá el enlace de abajo y pegalo en el sticker Enlace de tu historia o en un mensaje.'));
+        const field = document.createElement('input');
+        field.type = 'url'; field.readOnly = true; field.value = data.url;
+        field.className = 'instagram-share-url'; field.setAttribute('aria-label', 'Enlace para Instagram');
+        field.addEventListener('click', () => field.select());
+        const open = document.createElement('a');
+        open.className = 'instagram-share-open'; open.href = 'https://www.instagram.com/';
+        open.target = '_blank'; open.rel = 'noopener noreferrer'; open.textContent = 'Abrir Instagram';
+        status.append(field, open);
+        if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+            const native = document.createElement('button');
+            native.type = 'button'; native.className = 'instagram-share-open'; native.textContent = 'Compartir desde el teléfono';
+            native.addEventListener('click', async () => {
+                try { await navigator.share({ title: data.title, url: data.url }); }
+                catch (error) { if (error.name !== 'AbortError') status.firstChild.textContent = 'Usá el enlace copiado para compartir en Instagram.'; }
+            });
+            status.append(native);
+        }
+    }
     function openShareDestinations(data, track) {
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
         for (const platform of [
@@ -603,14 +642,11 @@
             link.append(icon, el('span', 'destination-label', platform.name));
             link.addEventListener('click', () => {
                 recordAnalytics('share', track, platform.id, false);
-                window.open(platform.url, '_blank', 'noopener,noreferrer');
-                if (platform.id !== 'instagram') return;
-                $('share-status').textContent = 'Copiá este enlace y pegalo en un mensaje o en el sticker Enlace de Instagram.';
-                navigator.clipboard?.writeText(data.url).then(() => {
-                    $('share-status').textContent = 'Enlace copiado. Pegalo en un mensaje o en el sticker Enlace de tu historia de Instagram.';
-                }).catch(() => {
-                    $('share-status').textContent = 'No se pudo copiar automáticamente. Usá el botón Copiar enlace.';
-                });
+                if (platform.id !== 'instagram') {
+                    window.open(platform.url, '_blank', 'noopener,noreferrer');
+                    return;
+                }
+                shareToInstagram(data);
             });
             destinations.append(link);
         }
@@ -618,7 +654,7 @@
         const copyIcon = el('span', 'destination-mark share-copy-mark'); copyIcon.innerHTML = icon('link');
         copy.append(copyIcon, el('span', 'destination-label', 'Copiar'));
         copy.addEventListener('click', async () => {
-            try { await navigator.clipboard.writeText(data.url); recordAnalytics('share', track, 'copy', false); $('share-status').textContent = 'Enlace copiado.'; }
+            try { if (!(await copyShareURL(data.url))) throw new Error('copy'); recordAnalytics('share', track, 'copy', false); $('share-status').textContent = 'Enlace copiado.'; }
             catch { $('share-status').textContent = 'No se pudo copiar el enlace.'; }
         });
         destinations.append(copy);
