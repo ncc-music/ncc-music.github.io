@@ -370,10 +370,13 @@
         if (admin) { const edit = el('button', 'edit-set', 'Editar nombre y tags'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track)); actions.append(edit); }
         body.append(actions); details.append(body); return details;
     }
-    function renderTracklists() {
-        const root = $('tracklists-section'); if (!root) return;
+    function renderAdminPanel() {
+        const root = $('admin-section');
         root.replaceChildren();
-        if (admin) {
+        if (!admin) return;
+        const header = el('div', 'matrix-panel-heading');
+        header.append(el('p', 'matrix-panel-kicker', 'NCC / PRIVATE ACCESS'), el('h2', '', 'CONTROL PANEL'), el('span', 'matrix-panel-status', 'SESSION ACTIVE'));
+        root.append(header);
             const tools = el('div', 'admin-toolbar'); tools.append(el('span', '', 'Administración'));
             const refresh = el('button', 'edit-set', 'Actualizar audios'); refresh.type = 'button'; refresh.addEventListener('click', loadAdmin);
             const backup = el('button', 'edit-set', 'Exportar contenido'); backup.type = 'button'; backup.addEventListener('click', exportSets);
@@ -384,7 +387,20 @@
                 const edit = el('button', 'edit-set', 'Editar ' + name); edit.type = 'button'; edit.addEventListener('click', () => window.NCCContent?.edit(key)); tools.append(edit);
             }
             root.append(tools);
+        const title = el('h3', 'matrix-section-title', 'SETS / TRACKLISTS'); root.append(title);
+        const list = el('div', 'matrix-set-list');
+        for (const track of adminTracks) {
+            const row = el('article', 'matrix-set-row');
+            const info = el('div', 'matrix-set-info');
+            info.append(el('strong', '', track.name), el('span', '', [track.date, (track.tracklist?.length || 0) + ' tracks', track.published === false ? 'DRAFT' : 'PUBLISHED'].filter(Boolean).join(' · ')));
+            const edit = el('button', 'edit-set', 'Editar'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track));
+            row.append(info, edit); list.append(row);
         }
+        root.append(list);
+    }
+    function renderTracklists() {
+        const root = $('tracklists-section'); if (!root) return;
+        root.replaceChildren();
         const search = el('div', 'tracklist-search');
         const label = el('label', 'sr-only', 'Buscar en Tracklists'); label.htmlFor = 'tracklist-search-input';
         const input = el('input'); input.type = 'search'; input.id = 'tracklist-search-input'; input.placeholder = 'Buscar artista, track, remix o set…'; input.value = tracklistQuery;
@@ -486,6 +502,20 @@
     route = () => {
         parkWaveform(); originalRoute();
         const root = $('set-detail-section'); if (!root) return;
+        const adminView = admin && location.hash === '#control' && !location.pathname.startsWith('/set/');
+        $('matrix-admin').hidden = !admin;
+        $('matrix-admin').setAttribute('aria-pressed', String(adminView));
+        $('admin-section').hidden = !adminView;
+        if (adminView) {
+            ['radio-feature','collections-section','sets-section','tracklists-section','about-section','tour-section','manifesto-section','manifesto-languages','mix-signature','page-quality','collection-filters','favorites-filter'].forEach(id => $(id).hidden = true);
+            root.hidden = true;
+            $('page-title').textContent = 'CONTROL PANEL';
+            document.title = 'Control Panel | NCC';
+            document.querySelectorAll('[data-view]').forEach(link => { link.classList.remove('active'); link.removeAttribute('aria-current'); });
+            renderAdminPanel();
+            return;
+        }
+        $('admin-section').replaceChildren();
         moveCommunity($('now-player-community-slot'));
         const match = location.pathname.match(/^\/set\/([^/]+)\/?$/);
         root.hidden = !match; detailTrack = null;
@@ -890,10 +920,11 @@
         }
         form.addEventListener('submit', saveSet); editor.append(form);
         $('admin-entry').addEventListener('click', async () => {
-            if (admin) { navigate('/#tracklists'); return; }
-            try { await request('/admin/session'); await loadAdmin(); navigate('/#tracklists'); }
+            if (admin) { navigate('/#control'); return; }
+            try { await request('/admin/session'); await loadAdmin(); if (admin) navigate('/#control'); }
             catch { location.href = api + '/admin/login'; }
         });
+        $('matrix-admin').addEventListener('click', () => { if (admin) navigate('/#control'); });
         request('/admin/session').then(() => loadAdmin()).catch(() => {});
         window.addEventListener('storage', event => { if (event.key === 'ncc-public-likes-v1') { try { socialLikes = new Set(JSON.parse(event.newValue || '[]')); syncSocial(); } catch {} } });
     });
