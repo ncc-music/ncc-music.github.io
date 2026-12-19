@@ -759,7 +759,13 @@
             $('edit-status').textContent = 'Guardando…';
             const tags = [...new Set($('edit-tags').value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean))];
             const slug = $('edit-slug').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-            await request('/admin/sets/' + editorTrack.id, { method: 'PUT', body: JSON.stringify({ title: $('edit-title').value, slug, date: $('edit-date').value, tags, sortOrder: editorTrack.sortOrder, notes: $('edit-notes').value.trim(), tracklist: $('edit-tracklist').value.split('\n').map(line => line.trim()).filter(Boolean), animationPosterKey, animationVideoKey, published: $('edit-published').checked, version: editorTrack.version, peaks: editorTrack.peaks }) });
+            const notes = $('edit-notes').value.trim();
+            const tracklist = $('edit-tracklist').value.split('\n').map(line => line.trim()).filter(Boolean);
+            if (notes && editorTrack.supportsNotes === false) {
+                for (const chunk of notes.match(/[\s\S]{1,490}/gu)) tracklist.push('[NCC:notes:v1] ' + chunk);
+                if (tracklist.length > 500) throw new Error('El texto y las pistas superan el límite del servidor.');
+            }
+            await request('/admin/sets/' + editorTrack.id, { method: 'PUT', body: JSON.stringify({ title: $('edit-title').value, slug, date: $('edit-date').value, tags, sortOrder: editorTrack.sortOrder, notes, tracklist, animationPosterKey, animationVideoKey, published: $('edit-published').checked, version: editorTrack.version, peaks: editorTrack.peaks }) });
             $('edit-dialog').close(); await loadCatalogue(); await loadAdmin(); showMessage('Set guardado.');
         } catch (error) { $('edit-status').textContent = error.message; }
         finally { button.disabled = false; }

@@ -42,12 +42,19 @@ function normalizeR2Playlist(data, source) {
     const tracks = Array.isArray(data) ? data : data?.tracks;
     if (!Array.isArray(tracks)) throw new Error('Invalid catalogue');
     return tracks.filter(track => typeof track.name === 'string' && track.name.trim()).map(track => {
+        // Older Workers only persist the list. Decode its trailing note chunks before display or search.
+        const lines = [...(track.tracklist || [])];
+        const chunks = [];
+        while (lines.length && lines.at(-1).startsWith('[NCC:notes:v1] ')) {
+            chunks.unshift(lines.pop().slice('[NCC:notes:v1] '.length));
+        }
+        const supportsNotes = typeof track.notes === 'string';
         const available = track.available !== false;
         const fallback = available && track.key ? new URL(`/audio/${encodePath(track.key)}`, playlistApiUrl).href : '';
         const url = available ? safeMediaUrl(track.url || fallback) : '';
         const extension = (track.key || url).split('?')[0].split('.').pop().toUpperCase();
         return {
-            id: track.id, slug: track.slug, date: track.date || '', notes: track.notes || '', tracklist: track.tracklist || [], tags: Array.isArray(track.tags) ? track.tags : [], sortOrder: Number.isSafeInteger(track.sortOrder) ? track.sortOrder : null, uploaded: track.uploaded || '', likes: track.likes ?? null, peaks: track.peaks || null, size: track.size, version: track.version || 0, published: track.published !== false, available, key: track.key || '', name: track.name, artist: track.artist || 'Nicolás Cardú', url,
+            id: track.id, slug: track.slug, date: track.date || '', supportsNotes, notes: track.notes || chunks.join(''), tracklist: lines, tags: Array.isArray(track.tags) ? track.tags : [], sortOrder: Number.isSafeInteger(track.sortOrder) ? track.sortOrder : null, uploaded: track.uploaded || '', likes: track.likes ?? null, peaks: track.peaks || null, size: track.size, version: track.version || 0, published: track.published !== false, available, key: track.key || '', name: track.name, artist: track.artist || 'Nicolás Cardú', url,
             animationPosterKey: track.animationPosterKey || '', animationVideoKey: track.animationVideoKey || '',
             animationPosterUrl: safeMediaUrl(track.animationPosterUrl || ''), animationVideoUrl: safeMediaUrl(track.animationVideoUrl || ''),
             waveformUrl: safeMediaUrl(usesHostedProxy ? fallback : (track.waveformUrl || track.waveform_url || fallback || url)),
