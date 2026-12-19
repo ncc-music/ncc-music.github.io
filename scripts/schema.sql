@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS sets (
   slug TEXT NOT NULL UNIQUE,
   title TEXT NOT NULL,
   date TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
   tracklist TEXT NOT NULL DEFAULT '[]',
   tags TEXT NOT NULL DEFAULT '[]',
   sort_order INTEGER,

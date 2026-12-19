@@ -1491,3 +1491,17 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
 .instagram-share-open { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 12px; margin:4px 6px 0 0; border:1px solid var(--accent); color:var(--accent); background:transparent; border-radius:4px; font-size:12px; text-decoration:none; cursor:pointer; }
 
 .share-preview-cover.manifesto-share-skull { object-fit:contain; object-position:center; padding:10px; background:#000; }
+
+.set-notes {
+    margin: 18px 0;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,.16);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #ccc;
+}
+.set-notes a { color: inherit; text-underline-offset: 3px; }
+.set-notes a:hover { color: #fff; }
+#insert-contact { margin-bottom: 20px; }

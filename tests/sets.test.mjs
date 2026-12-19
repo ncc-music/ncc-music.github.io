@@ -142,11 +142,14 @@ test('signed admin saves validate JWT, preserve every old slug and reject stale 
         assert.equal(environment.uploads.size, 2);
         assert.equal((await upload('poster', 'image/jpeg', [137,80,78,71,13,10,26,10])).status, 400);
         assert.equal((await upload('video', 'video/mp4', [0,1,2,3])).status, 400);
-        const input = { title: 'Renamed', slug: track.slug, date: '2026-09-19', tags: ['techno', 'live'], sortOrder: null, tracklist: ['Artist — Track'], animationPosterKey:posterData.key, animationVideoKey:videoData.key, published: true, version: 0 };
+        const input = { title: 'Renamed', slug: track.slug, date: '2026-09-19', tags: ['techno', 'live'], sortOrder: null, tracklist: ['Artist — Track'], notes: 'Opening set\n\nBooking · info@ncc.ar', animationPosterKey:posterData.key, animationVideoKey:videoData.key, published: true, version: 0 };
         assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', input, headers), environment)).status, 200);
         const saved = (await tracks(environment)).find(item => item.id === track.id); assert.equal(saved.name, 'Renamed'); assert.equal(saved.slug, track.slug); assert.equal(saved.version, 1); assert.deepEqual(saved.tags, ['techno', 'live']);
         const stored = (await environment.SITE_DB.prepare('SELECT slug FROM sets WHERE id = ?').bind(track.id).all()).results[0]; assert.equal(stored.slug, track.slug);
         assert.deepEqual((await environment.SITE_DB.prepare('SELECT slug FROM set_slug_aliases WHERE set_id = ? ORDER BY slug').bind(track.id).all()).results.map(row => row.slug), [track.legacySlug]);
+        assert.deepEqual(saved.tracklist, input.tracklist);
+        assert.equal(saved.notes, input.notes);
+        assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', { ...input, version: 1, notes: 'x'.repeat(4001) }, headers), environment)).status, 400);
         assert.equal(saved.animationPosterKey, posterData.key); assert.equal(new URL(saved.animationPosterUrl).pathname.endsWith('/poster.png'), true); assert.match(saved.animationPosterUrl, /\?v=1$/);
         assert.equal(saved.animationVideoKey, videoData.key); assert.equal(new URL(saved.animationVideoUrl).pathname.endsWith('/animation.mp4'), true); assert.match(saved.animationVideoUrl, /\?v=1$/);
         assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', input, headers), environment)).status, 409);

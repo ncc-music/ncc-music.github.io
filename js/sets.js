@@ -300,6 +300,20 @@
         }
         if (cursor < text.length) parent.append(document.createTextNode(text.slice(cursor)));
     }
+    function appendSetNotes(parent, notes) {
+        if (!notes) return;
+        const block = el('p', 'set-notes');
+        for (const part of notes.split(/(https?:\/\/[^\s<>]+|[\w.+-]+@[\w.-]+\.\w+)/gi).entries()) {
+            const [index, text] = part;
+            if (index % 2 === 0) { block.append(text); continue; }
+            const link = el('a', '', text);
+            link.href = /^https?:/i.test(text) ? text : 'mailto:' + text;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            block.append(link);
+        }
+        parent.append(block);
+    }
     function appendTracklistLine(parent, line, tokens = []) {
         const text = String(line || '').replace(/^\s*\d+[.)\-]?\s+/, '');
         const parts = text.match(/^(.+?)(\s+[-–—]\s+)(.+)$/);
@@ -335,6 +349,7 @@
                 list.append(item);
             }); card.append(list);
         } else card.append(el('p', 'empty-tracklist', 'Todavía no hay un tracklist publicado para este set.'));
+        appendSetNotes(card, track.notes);
         const actions = el('div', 'set-card-actions');
         const play = action('Reproducir ' + track.name, 'play', () => playSet(track)); play.dataset.playSet = track.id; play.classList.add('set-play'); play.append(el('span', '', track.available ? 'Reproducir' : 'Audio no disponible')); play.disabled = !track.published || !track.available || !allTracks().some(item => item.key === track.key);
         if (!detailed) actions.append(play);
@@ -375,11 +390,12 @@
             }
             body.append(list);
         } else body.append(el('p', 'empty-tracklist', 'Todavía no hay un tracklist publicado para este set.'));
+        appendSetNotes(body, track.notes);
         const actions = el('div', 'set-card-actions');
         const play = action('Reproducir ' + track.name, 'play', () => playSet(track)); play.dataset.playSet = track.id; play.classList.add('set-play'); play.append(el('span', '', track.available ? 'Reproducir set' : 'Audio no disponible')); play.disabled = !track.available;
         const view = el('button', 'track-action', 'Ver ficha'); view.type = 'button'; view.addEventListener('click', () => openSet(track, searching && matches.length ? matches[0].index : null));
         actions.append(play, view);
-        if (admin) { const edit = el('button', 'edit-set', 'Editar nombre y tags'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track)); actions.append(edit); }
+        if (admin) { const edit = el('button', 'edit-set', 'Editar ficha'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track)); actions.append(edit); }
         body.append(actions); details.append(body); return details;
     }
     function renderAdminPanel() {
@@ -463,6 +479,10 @@
         setCommunityExpanded(false);
         $('now-player').setAttribute('aria-label', 'Reproductor ampliado: ' + track.name);
         const list = $('expanded-tracklist'); list.replaceChildren();
+        const section = list.parentElement;
+        section.querySelector('.set-notes')?.remove();
+        appendSetNotes(section, track.notes);
+
         $('expanded-tracklist-empty').hidden = Boolean(track.tracklist?.length);
         for (const line of track.tracklist || []) { const item = el('li'); appendTracklistLine(item, line); list.append(item); }
         $('expanded-like').dataset.likeId = track.id || '';
@@ -712,6 +732,7 @@
         $('edit-title').value = editorTrack.name; $('edit-date').value = editorTrack.date || '';
         $('edit-slug').value = editorTrack.slug || '';
         $('edit-tags').value = (editorTrack.tags || []).join(', ');
+        $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
         $('edit-animation-poster').value = ''; $('edit-animation-video').value = '';
         $('edit-animation-poster-default').checked = !editorTrack.animationPosterKey;
@@ -738,7 +759,7 @@
             $('edit-status').textContent = 'Guardando…';
             const tags = [...new Set($('edit-tags').value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean))];
             const slug = $('edit-slug').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-            await request('/admin/sets/' + editorTrack.id, { method: 'PUT', body: JSON.stringify({ title: $('edit-title').value, slug, date: $('edit-date').value, tags, sortOrder: editorTrack.sortOrder, tracklist: $('edit-tracklist').value.split('\n').map(line => line.trim()).filter(Boolean), animationPosterKey, animationVideoKey, published: $('edit-published').checked, version: editorTrack.version, peaks: editorTrack.peaks }) });
+            await request('/admin/sets/' + editorTrack.id, { method: 'PUT', body: JSON.stringify({ title: $('edit-title').value, slug, date: $('edit-date').value, tags, sortOrder: editorTrack.sortOrder, notes: $('edit-notes').value.trim(), tracklist: $('edit-tracklist').value.split('\n').map(line => line.trim()).filter(Boolean), animationPosterKey, animationVideoKey, published: $('edit-published').checked, version: editorTrack.version, peaks: editorTrack.peaks }) });
             $('edit-dialog').close(); await loadCatalogue(); await loadAdmin(); showMessage('Set guardado.');
         } catch (error) { $('edit-status').textContent = error.message; }
         finally { button.disabled = false; }
@@ -987,7 +1008,10 @@
         const moderationDialog = makeDialog('moderation-dialog', 'Moderar comentarios'); const moderationList = el('div', 'moderation-list'); moderationList.id = 'moderation-list'; moderationDialog.append(moderationList);
         const analyticsDialog = makeDialog('analytics-dialog', 'Estadísticas'); const analyticsContent = el('div', 'analytics-content'); analyticsContent.id = 'analytics-content'; analyticsDialog.append(analyticsContent);
         const editor = makeDialog('edit-dialog', 'Editar set'); const form = el('form', 'set-form');
-        form.innerHTML = '<label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><label for="edit-date">Fecha</label><input id="edit-date" type="date"><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="12"></textarea><fieldset class="set-media-editor"><legend>Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset><p class="audio-reference" id="edit-audio"></p><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar</button>';
+        form.innerHTML = '<label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><label for="edit-date">Fecha</label><input id="edit-date" type="date"><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+            + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
+            + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
+            + '<fieldset class="set-media-editor"><legend>Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset><p class="audio-reference" id="edit-audio"></p><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar</button>';
         for (const kind of ['poster', 'video']) {
             const file = form.querySelector(`#edit-animation-${kind}`), useDefault = form.querySelector(`#edit-animation-${kind}-default`), state = form.querySelector(`#edit-animation-${kind}-state`);
             file.addEventListener('change', () => { if (file.files.length) { useDefault.checked = false; state.textContent = 'Nuevo archivo seleccionado'; } });
@@ -996,6 +1020,24 @@
                 else state.textContent = editorTrack?.[kind === 'poster' ? 'animationPosterKey' : 'animationVideoKey'] ? `${kind === 'poster' ? 'Imagen' : 'Video'} personalizado actual` : 'Elegí un archivo para personalizar';
             });
         }
+        form.querySelector('#insert-contact').addEventListener('click', () => {
+            const field = $('edit-notes');
+            const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'info@ncc.ar';
+            const contact = [
+                'Booking & contact · ' + email,
+                ...['Instagram', 'SoundCloud'].map(name => document.querySelector('.social-btn[aria-label="' + name + '"]')?.href).filter(Boolean)
+            ].join('\n');
+            if (!field.value.includes(contact)) {
+                const next = [field.value.trimEnd(), contact].filter(Boolean).join('\n\n');
+                if (next.length > field.maxLength) {
+                    $('edit-status').textContent = 'El contacto supera el límite de 4000 caracteres. Acortá el texto.';
+                    return;
+                }
+                field.value = next;
+            }
+            $('edit-status').textContent = '';
+            field.focus();
+        });
         form.addEventListener('submit', saveSet); editor.append(form);
         $('admin-entry').addEventListener('click', async () => {
             if (admin) { navigate('/#control'); return; }

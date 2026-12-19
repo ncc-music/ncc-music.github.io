@@ -43,7 +43,7 @@ function parseList(value) {
 }
 async function ensureSetOrganisation(env) {
     if (!env.SITE_DB || setOrganisationReady.has(env.SITE_DB)) return;
-    for (const [column, definition] of [['tags', "TEXT NOT NULL DEFAULT '[]'"], ['sort_order', 'INTEGER'], ['animation_poster_key', "TEXT NOT NULL DEFAULT ''"], ['animation_video_key', "TEXT NOT NULL DEFAULT ''"]]) {
+    for (const [column, definition] of [['notes', "TEXT NOT NULL DEFAULT ''"], ['tags', "TEXT NOT NULL DEFAULT '[]'"], ['sort_order', 'INTEGER'], ['animation_poster_key', "TEXT NOT NULL DEFAULT ''"], ['animation_video_key', "TEXT NOT NULL DEFAULT ''"]]) {
         try { await env.SITE_DB.prepare(`SELECT ${column} FROM sets LIMIT 0`).all(); }
         catch {
             try { await env.SITE_DB.prepare(`ALTER TABLE sets ADD COLUMN ${column} ${definition}`).run(); }
@@ -83,7 +83,7 @@ async function catalogue(env, origin, includeDrafts = false) {
         return {
             id, key: object.key, name, artist: object.customMetadata?.artist || 'Nicolás Cardú',
             slug: '', legacySlug, slugPriority: object.uploaded?.toISOString?.() || saved?.updated_at || '',
-            date: saved?.date || '', tracklist: saved ? parseList(saved.tracklist) : [], tags: saved ? parseList(saved.tags) : [],
+            date: saved?.date || '', notes: saved?.notes || '', tracklist: saved ? parseList(saved.tracklist) : [], tags: saved ? parseList(saved.tags) : [],
             sortOrder: Number.isSafeInteger(saved?.sort_order) ? saved.sort_order : null, uploaded: object.uploaded?.toISOString?.() || '',
             published: saved ? Boolean(saved.published) : true, version: saved?.version || 0,
             peaks: saved?.peaks ? JSON.parse(saved.peaks) : null,
@@ -98,7 +98,7 @@ async function catalogue(env, origin, includeDrafts = false) {
     // Keep published tracklists searchable after an audio object is retired from R2.
     const archivedTracks = rows.filter(row => !activeKeys.has(row.audio_key)).map(row => ({
         id: row.id, key: row.audio_key, name: row.title, artist: 'Nicolás Cardú', slug: '', legacySlug: row.slug, slugPriority: row.updated_at || '',
-        date: row.date || '', tracklist: parseList(row.tracklist), tags: parseList(row.tags),
+        date: row.date || '', notes: row.notes || '', tracklist: parseList(row.tracklist), tags: parseList(row.tags),
         sortOrder: Number.isSafeInteger(row.sort_order) ? row.sort_order : null, uploaded: '', published: Boolean(row.published),
         version: row.version || 0, peaks: row.peaks ? JSON.parse(row.peaks) : null,
         animationPosterKey: row.animation_poster_key || '', animationVideoKey: row.animation_video_key || '',
@@ -168,6 +168,7 @@ function validSetInput(value) {
     return typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 240
         && validPublicSlug(value.slug)
         && typeof value.date === 'string' && (value.date === '' || /^\d{4}-\d{2}-\d{2}$/.test(value.date) && new Date(value.date).toISOString().slice(0, 10) === value.date)
+        && (value.notes === undefined || typeof value.notes === 'string' && value.notes.length <= 4000)
         && Array.isArray(value.tracklist) && value.tracklist.length <= 500 && value.tracklist.every(line => typeof line === 'string' && line.length <= 1000)
         && (value.tags === undefined || Array.isArray(value.tags) && value.tags.length <= 12 && value.tags.every(tag => typeof tag === 'string' && tag.trim().length > 0 && tag.trim().length <= 32))
         && (value.sortOrder === undefined || value.sortOrder === null || Number.isSafeInteger(value.sortOrder) && value.sortOrder >= 0 && value.sortOrder <= 100000)
@@ -335,6 +336,7 @@ async function handleSetService(request, env) {
             const slugOwner = (await catalogue(env, url.origin, true)).find(item => item.id !== id && (item.slug === input.slug || item.legacySlug === input.slug));
             const aliasOwner = (await env.SITE_DB.prepare('SELECT set_id FROM set_slug_aliases WHERE slug = ?').bind(input.slug).all()).results[0];
             if (slugOwner || aliasOwner && aliasOwner.set_id !== id) return reply({ error: 'Ese enlace ya está usado por otro set.' }, 409);
+            const notes = (input.notes ?? track.notes).trim();
             const peaks = input.peaks === undefined ? track.peaks : input.peaks;
             const tags = input.tags === undefined ? track.tags : [...new Set(input.tags.map(tag => tag.trim()))];
             const sortOrder = input.sortOrder === undefined ? track.sortOrder : input.sortOrder;
@@ -343,11 +345,11 @@ async function handleSetService(request, env) {
             if ((animationPosterKey && animationPosterKey !== `__site/set-media/${id}/poster.png`) || (animationVideoKey && animationVideoKey !== `__site/set-media/${id}/animation.mp4`)) return reply({ error: 'Los archivos visuales no corresponden a este set.' }, 400);
             let result;
             if (input.version === 0) {
-                result = await env.SITE_DB.prepare('INSERT OR IGNORE INTO sets (id, audio_key, slug, title, date, tracklist, tags, sort_order, animation_poster_key, animation_video_key, published, peaks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                    .bind(id, track.key, input.slug, input.title.trim(), input.date, JSON.stringify(input.tracklist), JSON.stringify(tags), sortOrder, animationPosterKey, animationVideoKey, Number(input.published), peaks ? JSON.stringify(peaks) : null).run();
+                result = await env.SITE_DB.prepare('INSERT OR IGNORE INTO sets (id, audio_key, slug, title, date, tracklist, notes, tags, sort_order, animation_poster_key, animation_video_key, published, peaks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                    .bind(id, track.key, input.slug, input.title.trim(), input.date, JSON.stringify(input.tracklist), notes, JSON.stringify(tags), sortOrder, animationPosterKey, animationVideoKey, Number(input.published), peaks ? JSON.stringify(peaks) : null).run();
             } else {
-                result = await env.SITE_DB.prepare("UPDATE sets SET slug = ?, title = ?, date = ?, tracklist = ?, tags = ?, sort_order = ?, animation_poster_key = ?, animation_video_key = ?, published = ?, peaks = ?, version = version + 1, updated_at = datetime('now') WHERE id = ? AND version = ?")
-                    .bind(input.slug, input.title.trim(), input.date, JSON.stringify(input.tracklist), JSON.stringify(tags), sortOrder, animationPosterKey, animationVideoKey, Number(input.published), peaks ? JSON.stringify(peaks) : null, id, input.version).run();
+                result = await env.SITE_DB.prepare("UPDATE sets SET slug = ?, title = ?, date = ?, tracklist = ?, notes = ?, tags = ?, sort_order = ?, animation_poster_key = ?, animation_video_key = ?, published = ?, peaks = ?, version = version + 1, updated_at = datetime('now') WHERE id = ? AND version = ?")
+                    .bind(input.slug, input.title.trim(), input.date, JSON.stringify(input.tracklist), notes, JSON.stringify(tags), sortOrder, animationPosterKey, animationVideoKey, Number(input.published), peaks ? JSON.stringify(peaks) : null, id, input.version).run();
             }
             if (result.meta.changes !== 1) return reply({ error: 'El set cambió en otra ventana. Volvé a abrirlo antes de guardar.' }, 409);
             const aliases = [...new Set([track.slug, track.legacySlug])].filter(slug => slug && slug !== input.slug);
