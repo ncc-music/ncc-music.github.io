@@ -52,6 +52,19 @@ async function ensureSetOrganisation(env) {
     }
     await env.SITE_DB.prepare('CREATE TABLE IF NOT EXISTS set_slug_aliases (slug TEXT PRIMARY KEY, set_id TEXT NOT NULL)').run();
     await env.SITE_DB.prepare('CREATE INDEX IF NOT EXISTS set_slug_aliases_set_id ON set_slug_aliases (set_id)').run();
+    await env.SITE_DB.prepare(`CREATE TABLE IF NOT EXISTS set_audio_revisions (
+        revision TEXT PRIMARY KEY,
+        set_id TEXT NOT NULL,
+        audio_key TEXT NOT NULL,
+        original_version TEXT NOT NULL,
+        upload_id TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        duration REAL NOT NULL,
+        peaks TEXT,
+        parts TEXT NOT NULL DEFAULT '{}',
+        created TEXT NOT NULL DEFAULT (datetime('now')),
+        finishing TEXT
+    );`).run();
     setOrganisationReady.add(env.SITE_DB);
 }
 function compareCatalogueTracks(a, b) {
@@ -74,24 +87,31 @@ async function catalogue(env, origin, includeDrafts = false) {
     const groups = await Promise.all(COLLECTIONS.map(prefix => listAllAudioObjects(bucket, prefix)));
     const base = (env.R2_PUBLIC_URL || R2_PUBLIC_URL).replace(/\/$/, '');
     const objects = groups.flat();
+    const revisions = env.SITE_DB && objects.some(object => object.customMetadata?.nccaudiorevision)
+        ? (await env.SITE_DB.prepare('SELECT revision, duration, peaks FROM set_audio_revisions WHERE finishing IS NOT NULL').all()).results : [];
+    const audioData = new Map(revisions.map(row => [row.revision, row]));
     const activeKeys = new Set(objects.map(object => object.key));
     const activeTracks = await Promise.all(objects.map(async object => {
         const saved = metadata.get(object.key);
+        const audioRevision = object.customMetadata?.nccaudiorevision || '';
+        const audio = audioRevision ? audioData.get(audioRevision) : saved;
+        const suffix = audioRevision ? '?v=' + encodeURIComponent(audioRevision) : '';
+        const uploaded = object.customMetadata?.nccuploaded ?? object.uploaded?.toISOString?.() ?? '';
         const id = saved?.id || await stableId(object.key);
         const name = saved?.title || object.customMetadata?.title || titleFromKey(object.key);
         const legacySlug = saved?.slug || `${slugify(titleFromKey(object.key))}-${id.slice(0, 8)}`;
         return {
             id, key: object.key, name, artist: object.customMetadata?.artist || 'Nicolás Cardú',
-            slug: '', legacySlug, slugPriority: object.uploaded?.toISOString?.() || saved?.updated_at || '',
+            slug: '', legacySlug, slugPriority: uploaded || saved?.updated_at || '',
             date: saved?.date || '', notes: saved?.notes || '', tracklist: saved ? parseList(saved.tracklist) : [], tags: saved ? parseList(saved.tags) : [],
-            sortOrder: Number.isSafeInteger(saved?.sort_order) ? saved.sort_order : null, uploaded: object.uploaded?.toISOString?.() || '',
+            sortOrder: Number.isSafeInteger(saved?.sort_order) ? saved.sort_order : null, uploaded,
             published: saved ? Boolean(saved.published) : true, version: saved?.version || 0,
-            peaks: saved?.peaks ? JSON.parse(saved.peaks) : null,
+            audioRevision, duration: audio?.duration, peaks: audio?.peaks ? JSON.parse(audio.peaks) : null,
             animationPosterKey: saved?.animation_poster_key || '', animationVideoKey: saved?.animation_video_key || '',
             animationPosterUrl: saved?.animation_poster_key ? `${base}/${encodePath(saved.animation_poster_key)}?v=${saved.version || 1}` : '',
             animationVideoUrl: saved?.animation_video_key ? `${base}/${encodePath(saved.animation_video_key)}?v=${saved.version || 1}` : '',
             likes: env.SITE_DB ? likes.get(id) || 0 : null,
-            url: `${base}/${encodePath(object.key)}`, waveformUrl: `${origin}/api/audio/${encodePath(object.key)}`,
+            url: `${base}/${encodePath(object.key)}${suffix}`, waveformUrl: `${origin}/api/audio/${encodePath(object.key)}${suffix}`,
             size: object.size, contentType: object.httpMetadata?.contentType || contentTypeFromKey(object.key), available: true
         };
     }));
@@ -163,6 +183,112 @@ async function readSmallJSON(request) {
     const body = new Uint8Array(total); let offset = 0;
     for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.length; }
     return JSON.parse(new TextDecoder().decode(body));
+}
+function validPeaks(peaks) {
+    return peaks === undefined || peaks === null || Array.isArray(peaks) && peaks.length >= 50 && peaks.length <= 2000 && peaks.every(p => Number.isFinite(p) && p >= 0 && p <= 1);
+}
+const AUDIO_PART_SIZE = 8 * 1024 * 1024;
+function validAudioHeader(bytes, key) {
+    const tag = String.fromCharCode(...bytes.subarray(0, 12));
+    const sync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0;
+    switch (key.split('.').pop().toLowerCase()) {
+        case 'flac': return tag.startsWith('fLaC');
+        case 'wav': return /^(RIFF|RF64|BW64)/.test(tag) && tag.slice(8) === 'WAVE';
+        case 'ogg': return tag.startsWith('OggS');
+        case 'm4a': return tag.slice(4, 8) === 'ftyp';
+        case 'mp3': return tag.startsWith('ID3') || sync && (bytes[1] & 6) === 2;
+        case 'aac': return tag.startsWith('ID3') || sync && (bytes[1] & 0xf6) === 0xf0;
+        default: return false;
+    }
+}
+async function replaceSetAudio(request, env, reply, match) {
+    const [, id, revision, part] = match;
+    if (!writeOriginAllowed(request, env)) return reply({ error: 'Origin not allowed' }, 403);
+    const db = env.SITE_DB, bucket = env.MY_BUCKET || env.MUSIC_BUCKET;
+    if (!bucket) return reply({ error: 'Almacenamiento no disponible.' }, 503);
+    await ensureSetOrganisation(env);
+    const conflict = () => reply({ error: 'El audio cambió o la carga venció. Volvé a abrir la ficha.' }, 409);
+    if (!revision && request.method === 'POST') {
+        let input;
+        try { input = await readSmallJSON(request); } catch { return reply({ error: 'Datos inválidos.' }, 400); }
+        const track = (await catalogue(env, new URL(request.url).origin, true)).find(item => item.id === id);
+        if (!track?.available) return reply({ error: 'Audio no encontrado.' }, 404);
+        const ext = track.key.split('.').pop().toLowerCase();
+        if (input?.format !== ext || !Number.isSafeInteger(input.size) || input.size < 44 || input.size > 10000 * AUDIO_PART_SIZE
+            || !Number.isFinite(input.duration) || input.duration <= 0 || !validPeaks(input.peaks) || (ext === 'flac' && !input.peaks)) {
+            return reply({ error: 'Revisá el formato y la duración del audio.' }, 400);
+        }
+        const original = await bucket.head(track.key);
+        if (!original || (original.customMetadata?.nccaudiorevision || '') !== input.previous) return conflict();
+        const token = crypto.randomUUID();
+        const upload = await bucket.createMultipartUpload(track.key, {
+            httpMetadata: { ...original.httpMetadata, contentType: contentTypeFromKey(track.key) },
+            customMetadata: { ...original.customMetadata, nccuploaded: track.uploaded, nccaudiorevision: token }
+        });
+        try {
+            await db.batch([
+                db.prepare("DELETE FROM set_audio_revisions WHERE finishing IS NULL AND created < datetime('now', '-7 days')"),
+                db.prepare('INSERT INTO set_audio_revisions (revision,set_id,audio_key,original_version,upload_id,size,duration,peaks) VALUES (?,?,?,?,?,?,?,?)')
+                    .bind(token, id, track.key, original.version, upload.uploadId, input.size, input.duration, JSON.stringify(input.peaks ?? null))
+            ]);
+        } catch (error) { await upload.abort().catch(() => {}); throw error; }
+        return reply({ revision: token, partSize: AUDIO_PART_SIZE });
+    }
+    if (!revision) return reply({ error: 'Método no permitido.' }, 405);
+    const row = (await db.prepare('SELECT * FROM set_audio_revisions WHERE revision = ? AND set_id = ?').bind(revision, id).all()).results[0];
+    if (!row || row.finishing) return conflict();
+    const upload = bucket.resumeMultipartUpload(row.audio_key, row.upload_id);
+    const count = Math.ceil(row.size / AUDIO_PART_SIZE);
+    if (part && request.method === 'PUT') {
+        const number = Number(part);
+        const length = Math.min(AUDIO_PART_SIZE, row.size - (number - 1) * AUDIO_PART_SIZE);
+        if (number < 1 || number > count || !request.body || Number(request.headers.get('Content-Length')) !== length) {
+            return reply({ error: 'Tamaño de bloque incorrecto.' }, 400);
+        }
+        // Keep at most one bounded part in memory. R2 verifies its ETag again at completion.
+        const bytes = new Uint8Array(await request.arrayBuffer());
+        if (bytes.length !== length || number === 1 && !validAudioHeader(bytes, row.audio_key)) {
+            return reply({ error: 'El archivo está incompleto o no coincide con el formato original.' }, 400);
+        }
+        const { etag } = await upload.uploadPart(number, bytes);
+        const saved = await db.prepare("UPDATE set_audio_revisions SET parts = json_set(parts, ?, ?) WHERE revision = ? AND finishing IS NULL")
+            .bind(`$."${number}"`, etag, revision).run();
+        return saved.meta.changes ? reply({ received: number }) : conflict();
+    }
+    if (!part && request.method === 'DELETE') {
+        const deleted = await db.prepare('DELETE FROM set_audio_revisions WHERE revision = ? AND finishing IS NULL').bind(revision).run();
+        if (!deleted.meta.changes) return conflict();
+        await upload.abort();
+        return reply({ cancelled: true });
+    }
+    if (part || request.method !== 'POST') return reply({ error: 'Método no permitido.' }, 405);
+    const etags = JSON.parse(row.parts);
+    const parts = Array.from({ length: count }, (_, i) => ({ partNumber: i + 1, etag: etags[i + 1] }));
+    if (parts.some(item => !item.etag)) return reply({ error: 'Faltan bloques del audio.' }, 409);
+    // Stage the waveform before the atomic R2 swap. Only the revision on the visible object is read.
+    const claim = await db.prepare(`UPDATE set_audio_revisions SET finishing = datetime('now')
+        WHERE revision = ? AND finishing IS NULL AND NOT EXISTS (
+            SELECT 1 FROM set_audio_revisions WHERE set_id = ? AND original_version = ? AND finishing > datetime('now','-5 minutes')
+        )`).bind(revision, id, row.original_version).run();
+    if (!claim.meta.changes) return conflict();
+    const original = await bucket.head(row.audio_key);
+    if (original?.version !== row.original_version) {
+        await upload.abort().catch(() => {});
+        await db.prepare('DELETE FROM set_audio_revisions WHERE revision = ?').bind(revision).run();
+        return conflict();
+    }
+    try {
+        await upload.complete(parts);
+    } catch (error) {
+        // A lost completion response may still mean that the object is already live.
+        if ((await bucket.head(row.audio_key))?.customMetadata?.nccaudiorevision !== revision) {
+            await db.prepare('UPDATE set_audio_revisions SET finishing = NULL WHERE revision = ?').bind(revision).run();
+            throw error;
+        }
+    }
+    const previous = original.customMetadata?.nccaudiorevision;
+    if (previous) await db.prepare('DELETE FROM set_audio_revisions WHERE revision = ? AND set_id = ?').bind(previous, id).run().catch(() => {});
+    return reply({ replaced: true, revision });
 }
 function validSetInput(value) {
     return typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 240
@@ -305,6 +431,8 @@ async function handleSetService(request, env) {
                 await env.SITE_DB.batch([...statements, ...aliasStatements]);
                 return reply({ saved: true });
             }
+            const audioMatch = path.match(/^\/admin\/sets\/([a-f0-9]{20})\/audio(?:\/([a-f0-9-]{36})(?:\/([1-9]\d{0,4}))?)?$/);
+            if (audioMatch) return await replaceSetAudio(request, env, reply, audioMatch);
             const mediaMatch = path.match(/^\/admin\/sets\/([a-f0-9]{20})\/media\/(poster|video)$/);
             if (mediaMatch && request.method === 'PUT') {
                 if (!writeOriginAllowed(request, env)) return reply({ error: 'Origin not allowed' }, 403);

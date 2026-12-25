@@ -16,6 +16,19 @@ CREATE TABLE IF NOT EXISTS sets (
   version INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS set_audio_revisions (
+  revision TEXT PRIMARY KEY,
+  set_id TEXT NOT NULL,
+  audio_key TEXT NOT NULL,
+  original_version TEXT NOT NULL,
+  upload_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  duration REAL NOT NULL,
+  peaks TEXT,
+  parts TEXT NOT NULL DEFAULT '{}',
+  created TEXT NOT NULL DEFAULT (datetime('now')),
+  finishing TEXT
+);
 CREATE TABLE IF NOT EXISTS set_slug_aliases (
   slug TEXT PRIMARY KEY,
   set_id TEXT NOT NULL

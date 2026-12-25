@@ -752,6 +752,17 @@ main { padding-bottom: calc(var(--dock-height) + 64px); }
 .install-dialog { width: min(480px, calc(100% - 24px)); }
 .install-dialog > p { color: var(--text); line-height: 1.65; }
 .install-dialog .install-dialog-note { margin-top: 14px; color: var(--muted); font-size: 14px; }
+#edit-dialog .dialog-heading { margin-bottom: 12px; }
+#audio-replacement { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #ffffff26; }
+#choose-audio { width: 100%; min-height: 48px; margin: 0; gap: 10px; font-size: 16px; font-weight: 700; background: var(--accent); color: #111; border-radius: 8px; }
+#choose-audio:hover:not(:disabled) { background: var(--text); }
+#choose-audio:focus-visible { outline-offset: 3px; }
+#audio-replacement .audio-reference { margin: 8px 0 0; font-size: 13px; }
+#audio-progress { width: 100%; accent-color: var(--accent); }
+#audio-status { overflow-wrap: anywhere; margin: 10px 0 0; color: var(--text); }
+#audio-status:empty { display: none; }
+.audio-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#audio-replacement .audio-actions button { margin: 10px 0 0; }
 .audio-reference { overflow-wrap: anywhere; color: var(--muted); font-size: 14px; margin-block: 12px; }
 .set-dialog .slug-help { margin: -12px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .published-label { display: flex; align-items: center; gap: 10px; }

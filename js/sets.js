@@ -241,7 +241,12 @@
             const playlist = getPlaylistById(playerState.activePlaylistId);
             const index = playlist?.tracks.findIndex(track => track.key === selected?.key) ?? -1;
             if (selected && index >= 0) {
-                playerState.currentTrackIndex = index;
+                if (selected.url !== playlist.tracks[index].url) {
+                    selectTrack(playlist.id, index);
+                    if (nowPlayerOpen && nowPlayerTrack?.key === selected.key) {
+                        nowPlayerTrack = playlist.tracks[index]; renderNowPlayer();
+                    }
+                } else playerState.currentTrackIndex = index;
                 $('track-name').textContent = playlist.tracks[index].name;
                 $('track-artist').textContent = playlist.id === 'radio' ? playlist.tracks[index].artist : 'CARDÚ';
             } else {
@@ -727,6 +732,126 @@
         if (!response.ok) throw new Error(data.error || 'No se pudo subir el archivo.');
         return data;
     }
+    async function sendAudio(path, method, body, signal) {
+        const binary = body instanceof Blob;
+        const response = await fetch(api + path, {
+            method, credentials: 'same-origin', signal,
+            headers: { 'Content-Type': binary ? 'application/octet-stream' : 'application/json' },
+            body: binary ? body : JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data) {
+            const error = new Error(data?.error || 'No se pudo subir el audio. Revisá la conexión y la sesión.');
+            error.retryable = response.status >= 500;
+            throw error;
+        }
+        return data;
+    }
+    async function uploadAudio(track, file, signal, report) {
+        const format = track.format.toLowerCase();
+        if (!file.name.toLowerCase().endsWith('.' + format) || !file.size) throw new Error('Elegí un archivo ' + track.format + ' válido.');
+        const localURL = URL.createObjectURL(file);
+        let duration, peaks = null;
+        try {
+            report('Verificando audio…', 0);
+            duration = await readAudioDuration(localURL);
+            signal.throwIfAborted();
+            const progress = percent => report(`Preparando forma de onda · ${percent}%`, percent);
+            if (format === 'flac') {
+                peaks = await analyzeFLAC({ url: localURL, size: file.size }, signal, progress);
+            } else if (format === 'wav') {
+                peaks = await analyzeWAV(file, signal, progress);
+            } else if (file.size <= 100 * 1024 * 1024 && duration <= 900) {
+                const decoded = await getWaveformAudioContext().decodeAudioData(await file.arrayBuffer());
+                peaks = buildWaveformPeaks(decoded, 1400);
+            }
+        } finally { URL.revokeObjectURL(localURL); }
+        signal.throwIfAborted();
+        const path = '/admin/sets/' + track.id + '/audio';
+        report('Iniciando carga…', 0);
+        const { revision, partSize } = await sendAudio(path, 'POST', {
+            format, size: file.size, previous: track.audioRevision || '', duration, peaks
+        }, signal);
+        if (!revision || !Number.isSafeInteger(partSize) || partSize <= 0) throw new Error('El servidor no pudo iniciar la carga.');
+        const session = path + '/' + revision;
+        let finishing = false;
+        try {
+            for (let start = 0, number = 1; start < file.size; start += partSize, number++) {
+                const chunk = file.slice(start, start + partSize);
+                for (let attempt = 0; ; attempt++) {
+                    signal.throwIfAborted();
+                    try {
+                        await sendAudio(session + '/' + number, 'PUT', chunk, AbortSignal.any([signal, AbortSignal.timeout(600000)]));
+                        break;
+                    } catch (error) {
+                        if (signal.aborted || attempt >= 2 || !(error.retryable || error instanceof TypeError || error.name === 'TimeoutError')) throw error;
+                        report('Reintentando bloque ' + number + '…', 100 * start / file.size);
+                        await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+                    }
+                }
+                const progress = Math.floor(100 * (start + chunk.size) / file.size);
+                report(`Subiendo audio · ${progress}%`, progress);
+            }
+            signal.throwIfAborted();
+            finishing = true;
+            report('Aplicando reemplazo…', 100, true);
+            const result = await sendAudio(session, 'POST', undefined, AbortSignal.timeout(120000));
+            if (result.replaced !== true) throw new Error('No se pudo confirmar el reemplazo.');
+        } catch (error) {
+            if (finishing) {
+                const data = await request('/admin/sets').catch(() => null);
+                if (data?.tracks?.some(item => item.id === track.id && item.audioRevision === revision)) return { audioRevision: revision, duration, peaks };
+                if (!data) throw new Error('No se pudo confirmar el reemplazo. Actualizá el catálogo antes de reintentar.');
+            }
+            await sendAudio(session, 'DELETE', undefined, AbortSignal.timeout(10000)).catch(() => {});
+            throw error;
+        }
+        return { audioRevision: revision, duration, peaks };
+    }
+    function setupAudioReplacement(editor) {
+        const input = $('replacement-file'), choose = $('choose-audio'), replace = $('replace-audio'), cancel = $('cancel-audio');
+        const status = $('audio-status'), progress = $('audio-progress'), close = editor.querySelector('.dialog-close');
+        let controller;
+        function reset() {
+            input.value = ''; replace.hidden = replace.disabled = true; cancel.hidden = true; progress.hidden = true;
+            $('save-set').disabled = false;
+        }
+        choose.addEventListener('click', () => input.click());
+        input.addEventListener('change', () => {
+            const file = input.files[0];
+            const valid = file?.size && file.name.toLowerCase().endsWith('.' + editorTrack.format.toLowerCase());
+            replace.hidden = replace.disabled = !valid; cancel.hidden = !file; $('save-set').disabled = Boolean(file);
+            status.textContent = !file ? '' : valid ? `${file.name} · ${(file.size / 1e6).toFixed(1)} MB. El reemplazo es definitivo. Se conservan la ficha y las estadísticas.` : 'Elegí un archivo ' + editorTrack.format + ' válido.';
+        });
+        cancel.addEventListener('click', () => {
+            if (controller) controller.abort();
+            else { reset(); status.textContent = ''; }
+        });
+        editor.addEventListener('cancel', event => { if (controller) event.preventDefault(); });
+        replace.addEventListener('click', async () => {
+            const track = editorTrack, file = input.files[0];
+            if (!track || track.available === false || !file || controller || !admin) return;
+            controller = new AbortController();
+            input.disabled = choose.disabled = replace.disabled = close.disabled = true;
+            progress.hidden = false;
+            try {
+                const result = await uploadAudio(track, file, controller.signal, (message, value, finishing = false) => {
+                    status.textContent = message; progress.value = value; cancel.disabled = finishing;
+                });
+                Object.assign(track, result, { size: file.size });
+                status.textContent = 'Audio reemplazado. La ficha y las estadísticas se conservaron.';
+                await loadCatalogue();
+                if (!window.NCCStudio) await loadAdmin();
+                reset();
+            } catch (error) {
+                status.textContent = controller.signal.aborted ? 'Carga cancelada.' : error.message;
+                if (controller.signal.aborted) reset();
+                else replace.disabled = false;
+            } finally {
+                controller = null; input.disabled = choose.disabled = close.disabled = cancel.disabled = false; progress.hidden = true;
+            }
+        });
+    }
     function editSet(track) {
         editorTrack = { ...(adminTracks.find(item => item.id === track.id) || track) };
         $('edit-title').value = editorTrack.name; $('edit-date').value = editorTrack.date || '';
@@ -739,11 +864,24 @@
         $('edit-animation-video-default').checked = !editorTrack.animationVideoKey;
         $('edit-animation-poster-state').textContent = editorTrack.animationPosterKey ? 'Imagen personalizada actual' : 'Imagen predeterminada';
         $('edit-animation-video-state').textContent = editorTrack.animationVideoKey ? 'Video personalizado actual' : 'Video predeterminado';
-        $('edit-audio').textContent = editorTrack.key; $('edit-status').textContent = ''; $('edit-dialog').showModal();
+        const editor = $('edit-dialog');
+        const archived = editorTrack.available === false;
+        editorTrack.format ||= editorTrack.key.split('.').pop().toUpperCase();
+        $('choose-audio').disabled = archived;
+        $('replacement-file').accept = '.' + editorTrack.format.toLowerCase();
+        $('replacement-file').disabled = archived;
+        $('replacement-file').value = ''; $('audio-status').textContent = '';
+        $('replace-audio').hidden = $('replace-audio').disabled = true;
+        $('cancel-audio').hidden = $('audio-progress').hidden = true; $('save-set').disabled = false;
+        $('edit-audio').textContent = archived ? 'Set archivado. No hay audio disponible para reemplazar.'
+            : editorTrack.key.split('/').pop() + ' · Elegí otro archivo ' + editorTrack.format + '.';
+        $('edit-status').textContent = '';
+        editor.showModal();
+        editor.scrollTop = 0;
     }
     async function saveSet(event) {
-        event.preventDefault(); if (!editorTrack) return;
-        const button = $('save-set'); button.disabled = true; $('edit-status').textContent = 'Guardando…';
+        event.preventDefault(); if (!editorTrack || $('save-set').disabled) return;
+        const button = $('save-set'); button.disabled = $('choose-audio').disabled = true; $('edit-status').textContent = 'Guardando…';
         try {
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
@@ -768,7 +906,7 @@
             await request('/admin/sets/' + editorTrack.id, { method: 'PUT', body: JSON.stringify({ title: $('edit-title').value, slug, date: $('edit-date').value, tags, sortOrder: editorTrack.sortOrder, notes, tracklist, animationPosterKey, animationVideoKey, published: $('edit-published').checked, version: editorTrack.version, peaks: editorTrack.peaks }) });
             $('edit-dialog').close(); await loadCatalogue(); await loadAdmin(); showMessage('Set guardado.');
         } catch (error) { $('edit-status').textContent = error.message; }
-        finally { button.disabled = false; }
+        finally { button.disabled = false; $('choose-audio').disabled = editorTrack.available === false; }
     }
     async function moveSet(track, direction) {
         if (!admin || reordering || ![-1, 1].includes(direction)) return;
@@ -1013,11 +1151,21 @@
         const status = el('p'); status.id = 'share-status'; status.setAttribute('role', 'status'); sharing.append(status);
         const moderationDialog = makeDialog('moderation-dialog', 'Moderar comentarios'); const moderationList = el('div', 'moderation-list'); moderationList.id = 'moderation-list'; moderationDialog.append(moderationList);
         const analyticsDialog = makeDialog('analytics-dialog', 'Estadísticas'); const analyticsContent = el('div', 'analytics-content'); analyticsContent.id = 'analytics-content'; analyticsDialog.append(analyticsContent);
-        const editor = makeDialog('edit-dialog', 'Editar set'); const form = el('form', 'set-form');
+        const editor = makeDialog('edit-dialog', 'Editar ficha');
+        const replacement = el('section'); replacement.id = 'audio-replacement';
+        replacement.innerHTML = `<button type="button" class="primary-button" id="choose-audio" aria-describedby="edit-audio" autofocus>${icon('wave')}Reemplazar audio</button>
+            <input id="replacement-file" type="file" aria-label="Archivo corregido" hidden>
+            <p class="audio-reference" id="edit-audio"></p>
+            <progress id="audio-progress" aria-label="Progreso del reemplazo" max="100" hidden></progress>
+            <p role="status" id="audio-status"></p>
+            <div class="audio-actions"><button type="button" class="primary-button" id="replace-audio" disabled hidden>Confirmar reemplazo</button>
+            <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
+        editor.append(replacement);
+        const form = el('form', 'set-form');
         form.innerHTML = '<label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><label for="edit-date">Fecha</label><input id="edit-date" type="date"><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
-            + '<fieldset class="set-media-editor"><legend>Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset><p class="audio-reference" id="edit-audio"></p><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar</button>';
+            + '<fieldset class="set-media-editor"><legend>Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar</button>';
         for (const kind of ['poster', 'video']) {
             const file = form.querySelector(`#edit-animation-${kind}`), useDefault = form.querySelector(`#edit-animation-${kind}-default`), state = form.querySelector(`#edit-animation-${kind}-state`);
             file.addEventListener('change', () => { if (file.files.length) { useDefault.checked = false; state.textContent = 'Nuevo archivo seleccionado'; } });
@@ -1044,7 +1192,7 @@
             $('edit-status').textContent = '';
             field.focus();
         });
-        form.addEventListener('submit', saveSet); editor.append(form);
+        form.addEventListener('submit', saveSet); editor.append(form); setupAudioReplacement(editor);
         $('admin-entry').addEventListener('click', async () => {
             if (admin) { navigate('/#control'); return; }
             try { await request('/admin/session'); await loadAdmin(); if (admin) navigate('/#control'); }
