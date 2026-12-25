@@ -77,6 +77,17 @@ async function loadPlaylistSource(source) {
         return { ...source, tracks: [], error: `No pudimos cargar ${source.title}.` };
     }
 }
+// A shared link selects its own audio on first load, without starting playback.
+function selectInitialTrack(first) {
+    const slug = /^\/set\/([^/]+)\/?$/.exec(location.pathname)?.[1];
+    if (slug) {
+        for (const playlist of playerState.playlists) {
+            const index = playlist.tracks.findIndex(track => track.slug === slug && track.available !== false && track.published !== false);
+            if (index !== -1) return selectTrack(playlist.id, index);
+        }
+    }
+    return selectTrack(first.id, 0);
+}
 async function loadCatalogue() {
     $('loading-initial').hidden = false;
     $('loading-initial').textContent = 'Cargando tus sets…';
@@ -92,7 +103,7 @@ async function loadCatalogue() {
     }
     const first = getPlaylistById(playerState.activePlaylistId)?.tracks.length
         ? getPlaylistById(playerState.activePlaylistId) : playerState.playlists.find(p => p.tracks.length);
-    if (!retainedSelection && first) selectTrack(first.id, 0, playerState.radio);
+    if (!retainedSelection && first) selectInitialTrack(first);
     renderCatalogue();
     syncPlaybackUI();
     loadPlaylistDurations();
@@ -310,8 +321,8 @@ function selectTrack(playlistId, index, radio = false) {
     if (!$('waveform-panel').hidden && !window.NCCSets) loadWaveform(track, audio);
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
         navigator.mediaSession.metadata = new MediaMetadata({
-            title: track.name, artist: track.artist, album: playerState.radio ? 'NCC Radio' : track.playlistTitle,
-            artwork: [{ src: new URL(track.cover, location.href).href, type: 'image/jpeg' }]
+            title: track.name, artist: playerState.radio ? track.artist : 'CARDÚ', album: playerState.radio ? 'NCC Radio' : track.playlistTitle,
+            artwork: [{ src: new URL(track.animationPosterUrl || track.cover, location.href).href }]
         });
     }
     return track;
@@ -518,7 +529,13 @@ function initPlayer() {
         if (event.key === 'ArrowLeft') { event.preventDefault(); nextTrack(-1); }
     });
     if ('mediaSession' in navigator) {
-        const handlers = { play: startPlayback, pause: () => audio.pause(), nexttrack: () => nextTrack(), previoustrack: () => nextTrack(-1), seekto: detail => { if (isSeekable(audio)) audio.currentTime = clamp(detail.seekTime, 0, audio.duration); } };
+        const seek = seconds => { if (isSeekable(audio)) audio.currentTime = clamp(seconds, 0, audio.duration); };
+        const handlers = {
+            play: startPlayback, pause: () => audio.pause(), nexttrack: () => nextTrack(), previoustrack: () => nextTrack(-1),
+            seekto: detail => seek(detail.seekTime),
+            seekbackward: detail => seek(audio.currentTime - (detail.seekOffset || 15)),
+            seekforward: detail => seek(audio.currentTime + (detail.seekOffset || 15))
+        };
         for (const [action, handler] of Object.entries(handlers)) try { navigator.mediaSession.setActionHandler(action, handler); } catch { /* Optional device support. */ }
     }
     document.querySelectorAll('[data-manifesto-lang]').forEach(button => {

@@ -1516,3 +1516,21 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
 .set-notes a { color: inherit; text-underline-offset: 3px; }
 .set-notes a:hover { color: #fff; }
 #insert-contact { margin-bottom: 20px; }
+
+/* Direct links to a set */
+.set-player-header { display:grid; grid-template-columns:clamp(88px,15vw,138px) minmax(0,1fr) auto; gap:16px; align-items:center; }
+.set-player-art { padding:0; border:0; background:#000; overflow:hidden; border-radius:6px; }
+.set-player-art img { display:block; width:100%; aspect-ratio:1; object-fit:contain; }
+.set-player-info { display:grid; gap:5px; justify-items:start; }
+.set-player-artist { font-size:12px; letter-spacing:.16em; color:var(--muted); }
+.set-player-open { color:var(--accent); font-size:14px; text-decoration:underline; text-underline-offset:4px; padding:6px 0; }
+.set-player-header .track-action { border-radius:50%; width:44px; background:#ffffff0d; color:var(--text); }
+.share-native { width:100%; min-height:44px; margin:0 0 16px; padding:10px; font-weight:700; background:var(--text); color:#101010; border-radius:6px; }
+@media (max-width:700px) {
+    main:has(#set-detail-section:not([hidden])) .page-heading { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    #set-detail-section .set-card { padding-top:10px; }
+    #set-detail-section .detail-waveform-card { margin-top:14px; }
+    .set-player-header { gap:10px; }
+    .set-player-info h2 { font-size:clamp(17px,5vw,23px); line-height:1.12; }
+    .set-player-open { font-size:13px; }
+}

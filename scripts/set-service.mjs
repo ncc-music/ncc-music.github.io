@@ -611,20 +611,40 @@ async function handleSetPage(request, env) {
     catch { return new Response('Página no disponible', { status: 502 }); }
     if (!response.ok) return new Response('Página no disponible', { status: 502 });
     let html = await response.text();
-    const title = track ? `${track.name} | NCC Music` : 'Set no encontrado | NCC Music';
-    const description = track ? `${track.name}${track.date ? ' · ' + track.date : ''}.${track.tags?.length ? ' ' + track.tags.join(', ') + '.' : ''} Escuchá el set y consultá su tracklist en NCC Music.` : 'Este set no existe o no está publicado.';
-    const socialImage = track?.animationPosterUrl || `${ORIGIN}/assets/player-cover-clean.jpg`;
+    const canonical = track ? `${ORIGIN}/set/${track.slug}` : ORIGIN + url.pathname;
+    const title = track ? `CARDÚ — ${track.name}` : 'Set no encontrado';
+    const tracks = (track?.tracklist || []).filter(line => !line.startsWith('[NCC:notes:v1] '));
+    const format = track?.key.match(/\.(flac|wav|mp3|m4a|aiff)$/i)?.[1].toUpperCase();
+    const details = ['DJ set', track?.duration > 0 && `${Math.max(1, Math.round(track.duration / 60))} min`,
+        tracks.length && `${tracks.length} ${tracks.length === 1 ? 'tema' : 'temas'}`, format,
+        track?.tags?.slice(0, 3).join(' · '), track?.date?.split('-').reverse().join('.')].filter(Boolean);
+    const description = track ? details.join(' · ') + '. Escuchá el set completo en NCC Music.' : 'Este set no existe o no está publicado.';
+    const image = track?.animationPosterUrl || `${ORIGIN}/assets/social/cardu.jpg`;
+    const alt = track?.animationPosterUrl ? 'Portada de ' + title : 'CARDÚ · NCC.AR — Calavera y onda de audio';
     const structuredData = track ? JSON.stringify({
-        '@context': 'https://schema.org', '@type': 'MusicPlaylist', name: track.name, url: `${ORIGIN}/set/${track.slug}`,
-        image: socialImage, datePublished: track.date || undefined, numTracks: track.tracklist.length,
+        '@context': 'https://schema.org', '@type': 'MusicPlaylist', name: track.name, url: canonical,
+        image, datePublished: track.date || undefined, numTracks: tracks.length,
         keywords: track.tags?.join(', ') || undefined,
         byArtist: { '@type': 'Person', name: 'Nicolás Cardú', url: ORIGIN },
-        track: track.tracklist.map(name => ({ '@type': 'MusicRecording', name }))
+        track: tracks.map(name => ({ '@type': 'MusicRecording', name }))
     }).replace(/</g, '\\u003c') : '';
-    html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHTML(title)}</title>`);
-    html = html.replace(/<meta (?:name="(?:description|twitter:title|twitter:description|twitter:image|twitter:image:alt)"|property="(?:og:title|og:description|og:url|og:type|og:image(?::[^\"]+)?)")[^>]*>\s*/g, '');
-    html = html.replace(/<link rel="(?:canonical|alternate)"[^>]*>/g, '');
+    // Put the complete card before scripts for crawlers that only read the first bytes.
+    const meta = (key, value) => `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${escapeHTML(value)}">`;
+    const head = [
+        `<title>${escapeHTML(title)} | NCC Music</title>`,
+        `<link rel="canonical" href="${escapeHTML(canonical)}">`, meta('description', description),
+        meta('og:type', track ? 'music.playlist' : 'website'), meta('og:site_name', 'NCC Music'), meta('og:locale', 'es_AR'),
+        meta('og:url', canonical), meta('og:title', title), meta('og:description', description),
+        meta('og:image', image), meta('og:image:secure_url', image), meta('og:image:alt', alt),
+        ...(track?.animationPosterUrl ? [meta('og:image:type', 'image/png')] :
+            [meta('og:image:type', 'image/jpeg'), meta('og:image:width', 1200), meta('og:image:height', 630)]),
+        meta('twitter:card', 'summary_large_image'), meta('twitter:title', title), meta('twitter:description', description),
+        meta('twitter:image', image), meta('twitter:image:alt', alt)
+    ].join('\n        ');
+    html = html.replace(/<meta (?:name="(?:description|twitter:[^"]+)"|property="og:[^"]+")[^>]*>\s*/g, '')
+        .replace(/<link rel="(?:canonical|alternate)"[^>]*>/g, '')
+        .replace(/<title>[^<]*<\/title>/, () => head);
     if (!track) html = html.replace(/<meta name="(?:robots|googlebot)"[^>]*>/g, '');
-    html = html.replace('</head>', `<link rel="canonical" href="${ORIGIN}${escapeHTML(url.pathname)}"><meta name="description" content="${escapeHTML(description)}"><meta property="og:type" content="${track ? 'music.playlist' : 'website'}"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:url" content="${ORIGIN}${escapeHTML(url.pathname)}"><meta property="og:image" content="${escapeHTML(socialImage)}"><meta property="og:image:alt" content="Portada de ${escapeHTML(track?.name || 'NCC Music')}"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="${escapeHTML(socialImage)}"><meta name="twitter:image:alt" content="Portada de ${escapeHTML(track?.name || 'NCC Music')}">${track ? `<script type="application/ld+json">${structuredData}</script>` : '<meta name="robots" content="noindex">'}</head>`);
+    html = html.replace('</head>', () => (track ? `<script type="application/ld+json">${structuredData}</script>` : meta('robots', 'noindex')) + '</head>');
     return new Response(request.method === 'HEAD' ? null : html, { status: track ? 200 : 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

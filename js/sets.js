@@ -251,7 +251,7 @@
                 $('track-artist').textContent = playlist.id === 'radio' ? playlist.tracks[index].artist : 'CARDÚ';
             } else {
                 const first = playlist?.tracks.length ? playlist : playerState.playlists.find(item => item.tracks.length);
-                if (first) selectTrack(first.id, 0);
+                if (first) selectInitialTrack(first);
                 else { audio.pause(); audio.removeAttribute('src'); audio.load(); playerState.isPlaying = false; $('track-name').textContent = 'Elegí un set'; }
             }
             syncPlaybackUI(); loadPlaylistDurations();
@@ -332,7 +332,20 @@
         const card = el('article', 'set-card');
         const heading = el('h2');
         const link = el('a', 'set-title-link', track.name); link.href = '/set/' + track.slug;
-        link.addEventListener('click', event => { event.preventDefault(); openSet(track); }); heading.append(link); card.append(heading);
+        link.addEventListener('click', event => { event.preventDefault(); openSet(track); }); heading.append(link);
+        if (detailed && track.available) {
+            const header = el('div', 'set-player-header');
+            const expand = el('button', 'set-player-art'); expand.type = 'button';
+            expand.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
+            const cover = el('img'); cover.alt = ''; cover.src = track.animationPosterUrl || track.cover || 'assets/player-cover-clean.jpg';
+            expand.append(cover);
+            const info = el('div', 'set-player-info');
+            const full = el('button', 'set-player-open', 'Abrir reproductor'); full.type = 'button';
+            for (const button of [expand, full]) button.addEventListener('click', () => openNowPlayer(button, track));
+            info.append(el('span', 'set-player-artist', 'CARDÚ'), heading, full);
+            header.append(expand, info, action('Compartir ' + track.name, 'share', () => shareSet(track)));
+            card.append(header);
+        } else card.append(heading);
         if (track.date) { const date = el('time', 'set-date', track.date.split('-').reverse().join('.')); date.dateTime = track.date; card.append(date); }
         if (track.tags?.length) card.append(el('p', 'set-tags', track.tags.map(tag => `#${tag}`).join(' ')));
         if (detailed) {
@@ -591,7 +604,7 @@
             $('comment-body').value = ''; $('comment-count').textContent = '0/280'; $('comment-status').textContent = ''; loadCommunity(detailTrack);
         }
         const focus = root.querySelector('.tracklist-focus'); if (focus) requestAnimationFrame(() => focus.scrollIntoView({ block: 'center' }));
-        document.title = detailTrack.name + ' | NCC Music'; syncSocial();
+        document.title = 'CARDÚ — ' + detailTrack.name + ' | NCC Music'; syncSocial();
     };
     function makeDialog(id, title) {
         const dialog = el('dialog', 'set-dialog'); dialog.id = id;
@@ -613,7 +626,7 @@
     };
     const sharePlatformSVG = Object.fromEntries(Object.entries(rawSharePlatformSVG).map(([platform, markup]) => [platform, shieldSafeShareSVG(markup)]));
     function renderSharePreview(track) {
-        $('share-preview-cover').src = track.cover || 'assets/player-cover-clean.jpg';
+        $('share-preview-cover').src = track.animationPosterUrl || track.cover || 'assets/player-cover-clean.jpg';
         $('share-preview-title').textContent = track.name;
         $('share-preview-meta').textContent = ['CΔRDÚ', track.date ? track.date.split('-').reverse().join('.') : '', track.playlistTitle || 'DJ MIXES'].filter(Boolean).join(' · ');
         const waveform = $('share-preview-waveform'); waveform.replaceChildren();
@@ -628,7 +641,7 @@
         $('share-preview-waveform').hidden = false;
         $('share-preview-cover').classList.remove('manifesto-share-skull');
         renderSharePreview(track);
-        openShareDestinations({ title: track.name, text: track.name, url: setURL(track) }, track);
+        openShareDestinations({ title: 'CARDÚ — ' + track.name, url: setURL(track) }, track);
     }
     function shareManifesto() {
         const spanish = !$('manifesto-es').hidden;
@@ -682,11 +695,24 @@
     }
     function openShareDestinations(data, track) {
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
+        dialog.querySelector('.share-native')?.remove();
+        if (track && typeof navigator.share === 'function') {
+            const native = el('button', 'share-native', 'Compartir enlace…'); native.type = 'button';
+            native.addEventListener('click', async () => {
+                try {
+                    await navigator.share({ title: data.title, url: data.url });
+                    recordAnalytics('share', track, 'native', false);
+                } catch (error) {
+                    if (error.name !== 'AbortError') $('share-status').textContent = 'Usá Copiar para compartir el enlace.';
+                }
+            });
+            destinations.before(native);
+        }
         for (const platform of [
             { id: 'twitter', name: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(data.title) + '&url=' + encodeURIComponent(data.url) },
             { id: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(data.url) },
             { id: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/' },
-            { id: 'whatsapp', name: 'WhatsApp', url: 'https://wa.me/?text=' + encodeURIComponent(data.title + ' ' + data.url) },
+            { id: 'whatsapp', name: 'WhatsApp', url: 'https://wa.me/?text=' + encodeURIComponent(track ? data.url : data.title + ' ' + data.url) },
             { id: 'telegram', name: 'Telegram', url: 'https://t.me/share/url?url=' + encodeURIComponent(data.url) + '&text=' + encodeURIComponent(data.title) }
         ]) {
             const link = el('button', 'destination-choice'); link.type = 'button'; link.setAttribute('aria-label', `Compartir en ${platform.name}`);

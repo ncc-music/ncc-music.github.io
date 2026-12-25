@@ -219,7 +219,7 @@ test('signed admin saves validate JWT, preserve every old slug and reject stale 
     } finally { globalThis.fetch = originalFetch; }
 });
 
-test('shared pages include the original skull and escaped set metadata without JavaScript', async () => {
+test('shared pages include the wide CARDÚ card and escaped set metadata without JavaScript', async () => {
     const environment = env(), [track] = await tracks(environment);
     await environment.SITE_DB.prepare('INSERT INTO sets (id,audio_key,slug,title) VALUES (?,?,?,?)').bind(track.id, track.key, track.legacySlug, 'Set <special> "NCC"').run();
     const originalFetch = globalThis.fetch;
@@ -228,10 +228,16 @@ test('shared pages include the original skull and escaped set metadata without J
         const response = await worker.fetch(new Request('https://ncc.ar/set/' + track.slug), environment);
         assert.equal(response.status, 200);
         const html = await response.text();
-        assert.match(html, /property="og:image" content="https:\/\/ncc.ar\/assets\/player-cover-clean.jpg"/);
-        assert.match(html, /name="twitter:image" content="https:\/\/ncc.ar\/assets\/player-cover-clean.jpg"/);
+        assert.match(html, /property="og:image" content="https:\/\/ncc.ar\/assets\/social\/cardu.jpg"/);
+        assert.match(html, /name="twitter:image" content="https:\/\/ncc.ar\/assets\/social\/cardu.jpg"/);
         assert.match(html, /Set &lt;special&gt; &quot;NCC&quot;/);
         assert.match(html, /"@type":"MusicPlaylist"/);
+        assert.match(html, /property="og:image:width" content="1200"/);
+        assert.match(html, /property="og:image:height" content="630"/);
+        assert.match(html, /name="twitter:card" content="summary_large_image"/);
+        for (const key of ['og:title', 'og:url', 'og:image', 'og:description', 'twitter:card', 'twitter:image']) {
+            assert.equal(html.split('="' + key + '"').length, 2);
+        }
         assert.match(html, /"byArtist":\{"@type":"Person","name":"Nicolás Cardú"/);
         assert.ok(html.includes('rel="canonical" href="https://ncc.ar/set/' + track.slug + '"'));
         const legacy = await worker.fetch(new Request('https://ncc.ar/set/' + track.legacySlug), environment);
@@ -254,4 +260,21 @@ test('dynamic sitemap lists every published short set URL', async () => {
     const xml = await response.text();
     for (const track of current) assert.ok(xml.includes(`<loc>https://ncc.ar/set/${track.slug}</loc>`));
     assert.doesNotMatch(xml, /ncc-records-/);
+});
+
+test('shared set uses its own poster, skips legacy notes and escapes replacement tokens', async t => {
+    const environment = env(), [track] = await tracks(environment);
+    await environment.SITE_DB.prepare('INSERT INTO sets (id,audio_key,slug,title,tracklist,animation_poster_key) VALUES (?,?,?,?,?,?)')
+        .bind(track.id, track.key, track.legacySlug, 'Mix $& <NCC>', JSON.stringify(['Track one', '[NCC:notes:v1] contact']), '__site/set-media/' + track.id + '/poster.png').run();
+    t.mock.method(globalThis, 'fetch', async () => new Response(readFileSync('index.html', 'utf8')));
+    const response = await worker.fetch(new Request('https://ncc.ar/set/' + track.slug + '/?source=test'), environment);
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.ok(html.includes('property="og:url" content="https://ncc.ar/set/' + track.slug + '"'));
+    assert.ok(html.includes('property="og:title" content="CARDÚ — Mix $&amp; &lt;NCC&gt;"'));
+    assert.match(html, /property="og:image" content="https:[^"]+poster\.png\?v=/);
+    assert.match(html, /property="og:image:type" content="image\/png"/);
+    assert.doesNotMatch(html, /property="og:image:width"|\[NCC:notes:v1\]/);
+    assert.match(html, /1 tema · FLAC/);
+    assert.match(html, /"numTracks":1/);
 });
