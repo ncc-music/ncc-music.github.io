@@ -1523,7 +1523,7 @@ main:has(#manifesto-section:not([hidden])) .page-heading { margin:0; min-height:
 .set-player-art img { display:block; width:100%; aspect-ratio:1; object-fit:contain; }
 .set-player-info { display:grid; gap:5px; justify-items:start; }
 .set-player-artist { font-size:12px; letter-spacing:.16em; color:var(--muted); }
-.set-player-open { color:var(--accent); font-size:14px; text-decoration:underline; text-underline-offset:4px; padding:6px 0; }
+.set-player-open { background:transparent; color:var(--accent); font-size:14px; text-decoration:underline; text-underline-offset:4px; padding:6px 0; }
 .set-player-header .track-action { border-radius:50%; width:44px; background:#ffffff0d; color:var(--text); }
 .share-native { width:100%; min-height:44px; margin:0 0 16px; padding:10px; font-weight:700; background:var(--text); color:#101010; border-radius:6px; }
 @media (max-width:700px) {

@@ -626,9 +626,9 @@
     };
     const sharePlatformSVG = Object.fromEntries(Object.entries(rawSharePlatformSVG).map(([platform, markup]) => [platform, shieldSafeShareSVG(markup)]));
     function renderSharePreview(track) {
-        $('share-preview-cover').src = track.animationPosterUrl || track.cover || 'assets/player-cover-clean.jpg';
+        $('share-preview-cover').src = track.animationPosterUrl || 'https://ncc.ar/assets/social/cardu.jpg';
         $('share-preview-title').textContent = track.name;
-        $('share-preview-meta').textContent = ['CΔRDÚ', track.date ? track.date.split('-').reverse().join('.') : '', track.playlistTitle || 'DJ MIXES'].filter(Boolean).join(' · ');
+        $('share-preview-meta').textContent = ['CARDÚ', track.duration > 0 ? formatTrackDuration(track.duration) : '', track.date ? track.date.split('-').reverse().join('.') : 'NCC.AR'].filter(Boolean).join(' · ');
         const waveform = $('share-preview-waveform'); waveform.replaceChildren();
         const peaks = Array.isArray(track.peaks) && track.peaks.length ? track.peaks : Array.from({ length: 44 }, (_, index) => .22 + Math.abs(Math.sin(index * .71)) * .58);
         const step = Math.max(1, Math.floor(peaks.length / 44));
