@@ -337,7 +337,7 @@
             const header = el('div', 'set-player-header');
             const expand = el('button', 'set-player-art'); expand.type = 'button';
             expand.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
-            const cover = el('img'); cover.alt = ''; cover.src = track.animationPosterUrl || track.cover || 'assets/player-cover-clean.jpg';
+            const cover = el('img'); cover.alt = ''; cover.src = track.animationPosterUrl || track.cover || 'assets/social/calavera-metalica.webp';
             expand.append(cover);
             const info = el('div', 'set-player-info');
             const full = el('button', 'set-player-open', 'Abrir reproductor'); full.type = 'button';
@@ -487,7 +487,7 @@
         const track = nowPlayerTrack || currentTrack(); if (!track || !nowPlayerOpen) return;
         nowPlayerTrackKey = track.key;
         const poster = $('expanded-skull-poster'), animation = $('expanded-skull-video');
-        const posterSource = track.animationPosterUrl || 'assets/skull-pieces.webp?v=20260923';
+        const posterSource = track.animationPosterUrl || 'assets/social/calavera-metalica.webp';
         const isRawCut = /\braw[\s_-]*cut\b/i.test(track.name || '');
         const animationSource = isRawCut ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
         if (poster.getAttribute('src') !== posterSource) poster.src = posterSource;
@@ -626,7 +626,7 @@
     };
     const sharePlatformSVG = Object.fromEntries(Object.entries(rawSharePlatformSVG).map(([platform, markup]) => [platform, shieldSafeShareSVG(markup)]));
     function renderSharePreview(track) {
-        $('share-preview-cover').src = track.animationPosterUrl || 'https://ncc.ar/assets/social/cardu.jpg';
+        $('share-preview-cover').src = track.animationPosterUrl || 'assets/social/calavera-metalica.webp';
         $('share-preview-title').textContent = track.name;
         $('share-preview-meta').textContent = ['CARDÚ', track.duration > 0 ? formatTrackDuration(track.duration) : '', track.date ? track.date.split('-').reverse().join('.') : 'NCC.AR'].filter(Boolean).join(' · ');
         const waveform = $('share-preview-waveform'); waveform.replaceChildren();

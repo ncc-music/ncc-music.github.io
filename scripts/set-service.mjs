@@ -620,7 +620,7 @@ async function handleSetPage(request, env) {
         track?.tags?.slice(0, 3).join(' · '), track?.date?.split('-').reverse().join('.')].filter(Boolean);
     const description = track ? details.join(' · ') + '. Escuchá el set completo en NCC Music.' : 'Este set no existe o no está publicado.';
     const image = track?.animationPosterUrl || `${ORIGIN}/assets/social/cardu.jpg`;
-    const alt = track?.animationPosterUrl ? 'Portada de ' + title : 'CARDÚ · NCC.AR — Calavera y onda de audio';
+    const alt = track?.animationPosterUrl ? 'Portada de ' + title : 'CARDÚ · NCC.AR — Calavera metálica mostaza';
     const structuredData = track ? JSON.stringify({
         '@context': 'https://schema.org', '@type': 'MusicPlaylist', name: track.name, url: canonical,
         image, datePublished: track.date || undefined, numTracks: tracks.length,

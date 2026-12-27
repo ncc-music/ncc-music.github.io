@@ -36,11 +36,11 @@ test('the service worker keeps media and private APIs out of runtime storage', a
 test('heavy visual assets use compact modern formats', async () => {
     const [html, css, hero, skull, logo, font] = await Promise.all([
         read('index.html'), read('styles.css'), stat(new URL('../assets/mixed-by-single-line.webp', import.meta.url)),
-        stat(new URL('../assets/skull-pieces.webp', import.meta.url)), stat(new URL('../assets/cardu-skull-mustard.webp', import.meta.url)),
+        stat(new URL('../assets/social/calavera-metalica.webp', import.meta.url)), stat(new URL('../assets/cardu-skull-mustard.webp', import.meta.url)),
         stat(new URL('../assets/fonts/RoadRage-Regular.woff2', import.meta.url))
     ]);
     assert.match(html, /mixed-by-single-line\.webp/);
-    assert.match(html, /skull-pieces\.webp/);
+    assert.match(html, /calavera-metalica\.webp/);
     assert.match(html, /cardu-skull-mustard\.webp/);
     assert.match(css, /RoadRage-Regular\.woff2/);
     assert.ok(hero.size < 200000 && skull.size < 200000 && logo.size < 100000 && font.size < 120000);
