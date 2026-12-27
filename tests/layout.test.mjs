@@ -302,9 +302,11 @@ test('selecting another set while audio plays previews it in expanded player ins
     assert.doesNotMatch(activeRows, /Abrir ficha/);
 });
 
-test('desktop mini player gives the set title more room without changing mobile', async () => {
+test('desktop mini player centers controls independently of the title and preserves mobile', async () => {
     const css = await read('styles.css');
-    assert.match(css, /@media \(min-width: 761px\) \{[^]*?\.player-dock \{[^}]*padding-left: 12px;[^}]*padding-right: 20px;[^}]*\}[^]*?\.player-dock \.now-playing \{[^}]*gap: 11px;/);
+    assert.match(css, /@media \(min-width: 761px\) \{\s*\.player-dock \{\s*padding-inline: 16px;\s*grid-template-columns: minmax\(0,1fr\) minmax\(240px,1\.6fr\) minmax\(0,1fr\);/);
+    assert.match(css, /grid-template-columns: minmax\(0,1fr\) minmax\(240px,1\.25fr\) minmax\(0,1fr\);/);
+    assert.match(css, /\.player-dock \.progress-control > span \{ flex: 0 0 40px;/);
     assert.match(css, /@media \(max-width: 760px\) \{[^]*?\.player-dock \{[^}]*padding: 8px 10px max\(8px, env\(safe-area-inset-bottom\)\);/);
 });
 

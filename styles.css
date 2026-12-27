@@ -817,11 +817,25 @@ main { padding-bottom: calc(var(--dock-height) + 64px); }
 .detail-waveform p { font-size: 12px; color: var(--muted); }
 .destination-choice { text-align: center; }
 
-/* Desktop: bring the artwork and title closer to the edge without shifting the dock. */
+/* Equal side columns keep playback centered as titles and like counts change. */
 @media (min-width: 761px) {
-    .player-dock { padding-left: 12px; padding-right: 20px; }
+    .player-dock {
+        padding-inline: 16px;
+        grid-template-columns: minmax(0,1fr) minmax(240px,1.6fr) minmax(0,1fr);
+    }
     .player-dock .now-playing { gap: 11px; }
-    .player-dock .now-info { flex: 1 1 auto; }
+    .player-dock .expand-player { margin-left: 0; flex-shrink: 0; }
+    .player-dock #track-name {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+        white-space: normal; overflow-wrap: anywhere; line-height: 1.25;
+    }
+    .player-dock .progress-control > span { flex: 0 0 40px; }
+    .player-dock .progress-control input { min-width: 0; }
+}
+@media (min-width: 761px) and (max-width: 920px) {
+    .player-dock { grid-template-columns: minmax(0,1fr) minmax(240px,1.25fr) minmax(0,1fr); }
+    .player-dock .now-cover { width: 54px; height: 54px; }
+    .player-dock .expand-player { width: 32px; }
 }
 
 /* Tracklists remains the archive name and adds a compact, searchable index. */
