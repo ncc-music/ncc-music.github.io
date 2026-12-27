@@ -100,7 +100,9 @@ html[data-skin="youtube"] { --accent:#ff675e; --bg:#101011; --surface:#212121; -
 .skin-searchbox .icon { color:var(--muted); width:18px; height:18px; }
 .skin-search { border:0; min-width:0; width:100%; font:inherit; font-size:15px; padding:0; background:transparent; outline:none; color:var(--text); }
 .skin-search::placeholder { color:#a2a2a5; }
-.skin-searchbox:focus-within, .skin-order:hover { border-color:var(--accent); }
+.skin-order:hover { border-color:var(--accent); }
+.skin-searchbox:focus-within { border-color:var(--accent); outline:1px solid var(--accent); }
+.skin-searchbox input:focus-visible { outline:none; }
 .skin-order { cursor:pointer; font-family:inherit; font-size:14px; }
 .skin-order option { background:var(--surface); }
 :is([data-skin="soundcloud"],[data-skin="youtube"]) #favorites-filter:is(:hover,[aria-pressed="true"]) { border-color:var(--accent); color:var(--accent); }

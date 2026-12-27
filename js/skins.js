@@ -241,6 +241,7 @@
         return { bar, slider, elapsed };
     }
     const dates = new Intl.DateTimeFormat('es-AR', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+    const setDate = track => Date.parse(track.date || track.uploaded);
     function entry({track, index, playlist}, grid) {
         const row = node('article', 'skin-entry');
         const open = () => window.NCCSets.open(track);
@@ -270,7 +271,7 @@
         };
         art.onclick = grid ? () => window.NCCSets.expand(art, track) : open;
         if (grid) art.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
-        const stamp = Date.parse(track.date || track.uploaded);
+        const stamp = setDate(track);
         const credit = node('span', 'skin-credit');
         credit.append(node('span', '', 'CARDÚ'));
         if (Number.isFinite(stamp)) {
@@ -298,8 +299,17 @@
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
             const ordered = [...items];
-            if (order.value === 'oldest') ordered.reverse();
-            if (order.value === 'title') ordered.sort((a, b) => a.track.name.localeCompare(b.track.name, 'es', { numeric:true }));
+            if (order.value === 'title') {
+                ordered.sort((a, b) => a.track.name.localeCompare(b.track.name, 'es', { numeric:true }));
+            } else {
+                const direction = order.value === 'oldest' ? 1 : -1;
+                ordered.sort((a, b) => {
+                    const left = setDate(a.track), right = setDate(b.track);
+                    if (!Number.isFinite(left)) return Number.isFinite(right) ? 1 : 0;
+                    if (!Number.isFinite(right)) return -1;
+                    return direction * (left - right);
+                });
+            }
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
             tracksByKey.clear(); active = null;
