@@ -10,13 +10,55 @@
         if (text != null) element.textContent = text;
         return element;
     };
-    const control = node('label', 'skin-control');
-    control.innerHTML = icon('grid') + '<span>Skin</span>';
-    const select = node('select', 'skin-select');
-    select.setAttribute('aria-label', 'Cambiar skin');
-    for (const [value, label] of Object.entries(themes)) select.add(new Option(label, value));
-    control.append(select);
-    header.querySelector('.brand').after(control);
+    const control = node('details', 'skin-control');
+    const trigger = node('summary', 'nav-link skin-trigger', '[SKIN]');
+    const choices = node('div', 'skin-choices');
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', 'Cambiar skin');
+    const layouts = {
+        original: ['grid', 'Original'],
+        soundcloud: ['wave', 'Ondas'],
+        youtube: ['play', 'Galería']
+    };
+    for (const [value, label] of Object.entries(themes)) {
+        const option = node('button', 'skin-choice');
+        option.type = 'button';
+        option.dataset.layout = value;
+        option.innerHTML = icon(layouts[value][0]);
+        option.append(node('strong', '', label), node('span', '', layouts[value][1]));
+        option.addEventListener('click', () => {
+            control.open = false;
+            trigger.focus({ preventScroll:true });
+            if (value === root.dataset.skin) return;
+            apply(value);
+            try { localStorage.setItem(key, value); } catch { /* Session only. */ }
+            renderCatalogue();
+        });
+        choices.append(option);
+    }
+    control.append(trigger, choices);
+    header.querySelector('.rabbit-link').before(control);
+    document.addEventListener('pointerdown', event => {
+        if (control.open && !control.contains(event.target)) control.open = false;
+    });
+    control.addEventListener('focusout', event => {
+        if (event.relatedTarget && !control.contains(event.relatedTarget)) control.open = false;
+    });
+    control.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && control.open) {
+            event.preventDefault();
+            control.open = false;
+            trigger.focus();
+        }
+        if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+        event.preventDefault();
+        control.open = true;
+        const options = Array.from(choices.children);
+        const index = options.indexOf(document.activeElement);
+        const next = index < 0 ? options.find(button => button.getAttribute('aria-pressed') === 'true')
+            : options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length];
+        next.focus();
+    });
     const root = document.documentElement;
     const section = $('sets-section');
     const profile = node('div', 'skin-profile');
@@ -25,14 +67,24 @@
     const genre = node('span', '');
     const avatar = node('img', 'skin-avatar');
     avatar.src = '/assets/social/calavera-metalica.webp'; avatar.alt = '';
-    info.append(artist, genre, node('small', '', 'Buenos Aires, Argentina'));
+    const locationLabel = node('small', 'skin-city', 'Buenos Aires, Argentina');
+    info.append(artist, genre, locationLabel);
     profile.append(avatar, info);
-    const tools = node('div', 'skin-tools');
-    const heading = node('h2', '');
+    section.prepend(profile);
+
+    const countLabel = $('playlist-count').nextSibling;
+    const searchBox = node('label', 'skin-searchbox');
+    searchBox.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
     const search = node('input', 'skin-search');
-    search.type = 'search'; search.placeholder = 'Buscar sets'; search.setAttribute('aria-label', 'Buscar sets');
-    tools.append(heading, search);
-    section.prepend(profile, tools);
+    search.type = 'search'; search.placeholder = 'Buscar sets o temas'; search.setAttribute('aria-label', search.placeholder);
+    searchBox.append(search);
+    const order = node('select', 'skin-order');
+    order.setAttribute('aria-label', 'Ordenar sets');
+    for (const [id, label] of [['recent','Recientes'],['oldest','Más antiguos'],['title','A – Z']]) {
+        order.add(new Option(label, id));
+    }
+    order.addEventListener('change', () => renderCatalogue());
+    $('favorites-filter').before(searchBox, order);
     const updateArtist = () => {
         artist.textContent = $('techno-title').textContent;
         genre.textContent = $('techno-title').parentElement.querySelector('.collection-genres').textContent.replace(/[\[\]]/g, '');
@@ -43,46 +95,50 @@
     let active, pending;
     function apply(value) {
         const theme = Object.hasOwn(themes, value) ? value : 'original';
-        root.dataset.skin = select.value = theme;
+        root.dataset.skin = theme;
+        countLabel.textContent = ' sets';
         const original = theme === 'original';
-        profile.hidden = tools.hidden = original;
-        control.title = 'Skin · ' + themes[theme];
+        profile.hidden = searchBox.hidden = order.hidden = original;
+        trigger.title = 'Skin · ' + themes[theme];
+        for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
         if (theme === 'soundcloud') {
             const video = $('expanded-skull-video');
             video.pause();
             if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
             document.querySelectorAll('.latest-set-video').forEach(item => item.pause());
         }
-        heading.textContent = theme === 'soundcloud' ? 'Sets recientes' : 'Todos los sets';
-        search.value = '';
+        if (original) {
+            search.value = '';
+            order.value = 'recent';
+        }
         waveObserver.disconnect();
         tracksByKey.clear();
         active = null;
     }
     let initial;
     try { initial = localStorage.getItem(key); } catch { /* Private browsing. */ }
-    select.addEventListener('change', () => {
-        apply(select.value);
-        try { localStorage.setItem(key, select.value); } catch { /* Keep this session's choice. */ }
-        renderCatalogue();
-    });
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const empty = node('p', 'empty-state', 'No hay sets para esa búsqueda.');
     function filter() {
+        if (!empty.isConnected) return;
         const term = normalize(search.value);
         let count = 0;
         for (const { row, keywords } of tracksByKey.values()) {
             row.hidden = !keywords.includes(term);
             if (!row.hidden) count++;
         }
+        $('playlist-count').textContent = count;
+        countLabel.textContent = count === 1 ? ' set' : ' sets';
         empty.hidden = count !== 0;
     }
     search.addEventListener('input', filter);
     const player = $('audio-player');
     function progress() {
-        if (!active?.slider || !isSeekable(player)) return;
-        active.slider.value = Math.round(player.currentTime / player.duration * 10000);
-        active.slider.parentElement.style.setProperty('--played', active.slider.value / 100 + '%');
+        if (!active || !isSeekable(player)) return;
+        const fraction = player.currentTime / player.duration;
+        active.row.style.setProperty('--played', (fraction * 100) + '%');
+        if (!active.slider) return;
+        active.slider.value = Math.round(fraction * 10000);
         active.elapsed.textContent = formatTime(player.currentTime);
         active.slider.setAttribute('aria-valuetext', active.elapsed.textContent + ' de ' + formatTime(player.duration));
     }
@@ -94,19 +150,20 @@
     function sync() {
         const next = tracksByKey.get(currentTrack()?.key);
         if (active && active !== next) {
-            active.row.classList.remove('selected');
+            active.row.classList.remove('selected', 'playing');
+            active.row.style.removeProperty('--played');
             active.play.innerHTML = icon('play');
             active.play.setAttribute('aria-label', 'Reproducir ' + active.track.name);
             if (active.slider) {
                 active.slider.value = 0;
                 active.elapsed.textContent = '0:00';
                 active.slider.removeAttribute('aria-valuetext');
-                active.slider.parentElement.style.setProperty('--played', '0%');
             }
         }
         active = next;
         if (!active) return;
         active.row.classList.add('selected');
+        active.row.classList.toggle('playing', playerState.isPlaying);
         active.play.innerHTML = icon(playerState.isPlaying ? 'pause' : 'play');
         active.play.setAttribute('aria-label', (playerState.isPlaying ? 'Pausar ' : 'Reproducir ') + active.track.name);
         progress();
@@ -192,7 +249,15 @@
         const image = node('img', '');
         image.loading = 'lazy'; image.alt = ''; image.src = track.animationPosterUrl || track.cover;
         art.append(image);
-        if (grid && !track.animationPosterUrl) art.append(node('span', 'skin-print', track.name));
+        // Keep the same artwork when the listener searches, reorders or filters.
+        if (!track.animationPosterUrl) {
+            row.dataset.tone = String(index % 5);
+            if (grid) {
+                const print = node('span', 'skin-print', track.name);
+                print.classList.toggle('long', track.name.length > 23);
+                art.append(node('span', 'skin-byline', 'CARDÚ'), print);
+            }
+        }
         const title = node('button', 'skin-title', track.name);
         title.type = 'button'; title.onclick = open;
         const play = node('button', 'skin-play');
@@ -206,12 +271,19 @@
         art.onclick = grid ? () => window.NCCSets.expand(art, track) : open;
         if (grid) art.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
         const stamp = Date.parse(track.date || track.uploaded);
-        const credit = node('span', 'skin-credit', ['CARDÚ', Number.isFinite(stamp) && dates.format(stamp)].filter(Boolean).join(' · '));
+        const credit = node('span', 'skin-credit');
+        credit.append(node('span', '', 'CARDÚ'));
+        if (Number.isFinite(stamp)) {
+            const date = node('time', '', dates.format(stamp));
+            date.dateTime = new Date(stamp).toISOString();
+            credit.append(date);
+        }
         const duration = node('span', 'skin-duration', formatTrackDuration(track.duration));
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         const actions = createTrackActions(track);
         const list = node('button','skin-list','Tracklist');
         list.type = 'button'; list.onclick = open;
+        if (track.tracklist?.length) list.append(node('span', '', track.tracklist.length));
         actions.append(list);
         const wave = grid ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
@@ -223,12 +295,15 @@
     window.NCCSkins = {
         sync,
         render(container, items) {
-            if (select.value === 'original' || playerState.filter === 'radio') return false;
-            const grid = select.value === 'youtube';
+            if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
+            const grid = root.dataset.skin === 'youtube';
+            const ordered = [...items];
+            if (order.value === 'oldest') ordered.reverse();
+            if (order.value === 'title') ordered.sort((a, b) => a.track.name.localeCompare(b.track.name, 'es', { numeric:true }));
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
             tracksByKey.clear(); active = null;
-            for (const item of items) feed.append(entry(item, grid));
+            for (const item of ordered) feed.append(entry(item, grid));
             container.append(feed, empty);
             filter(); sync();
             return true;
