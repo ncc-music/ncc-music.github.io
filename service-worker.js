@@ -1,10 +1,12 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v96`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v97`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261227social',
+    '/skins.css?v=20261227a',
+    '/js/skins.js?v=20261227a',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -16,7 +18,7 @@ const APP_SHELL = [
     '/assets/mixed-by-single-line.webp?v=20260923',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20261225audio2',
-    '/js/gdrive-player.js?v=20261227metal',
+    '/js/gdrive-player.js?v=20261227skins',
     '/js/detail-waveform.js?v=20260924commenthover',
     '/js/tracklist-search.js?v=20260921b',
     '/js/sets.js?v=20261227metal',

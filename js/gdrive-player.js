@@ -200,6 +200,7 @@ function renderCatalogue() {
         }
         return;
     }
+    if (window.NCCSkins?.render(root, tracks)) return;
     renderLatestSets(root, tracks);
     const list = document.createElement('ol'); list.className = 'track-list';
     tracks.forEach(({ track, index, playlist }, order) => {
@@ -246,6 +247,7 @@ function renderCatalogue() {
     root.append(list); syncActiveRows();
 }
 function syncActiveRows() {
+    window.NCCSkins?.sync();
     document.querySelectorAll('.latest-set-play').forEach(button => {
         const playing = button.dataset.latestPlaylist === playerState.activePlaylistId && Number(button.dataset.latestIndex) === playerState.currentTrackIndex && playerState.isPlaying;
         const video = button.parentElement.querySelector('.latest-set-video');
