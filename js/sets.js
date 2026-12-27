@@ -492,7 +492,7 @@
         const animationSource = isRawCut ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
         if (poster.getAttribute('src') !== posterSource) poster.src = posterSource;
         animation.poster = posterSource;
-        if (animation.getAttribute('src') !== animationSource) { animation.src = animationSource; animation.load(); }
+        if (document.documentElement.dataset.skin !== 'soundcloud' && animation.getAttribute('src') !== animationSource) { animation.src = animationSource; animation.load(); }
         moveCommunity($('now-player-community-slot'));
         setCommunityExpanded(false);
         $('now-player').setAttribute('aria-label', 'Reproductor ampliado: ' + track.name);
@@ -521,7 +521,7 @@
         $('expanded-like').disabled = !track.id || pendingLikes.has(track.id);
         $('expanded-like').querySelector('.like-count').textContent = track.likes ?? '—';
         const animation = $('expanded-skull-video'), poster = $('expanded-skull-poster');
-        const animate = active && playerState.isPlaying && !playerState.isBuffering && !audio.paused;
+        const animate = document.documentElement.dataset.skin !== 'soundcloud' && active && playerState.isPlaying && !playerState.isBuffering && !audio.paused;
         animation.hidden = !animate; poster.hidden = animate;
         const mediaToggle = $('expanded-skull-toggle');
         mediaToggle.setAttribute('aria-pressed', String(animate));
@@ -531,7 +531,7 @@
         if (animate && animation.paused && !animation.dataset.starting) {
             animation.dataset.starting = '1';
             animation.play().catch(() => {
-                if (animation.getAttribute('src') !== 'assets/skull-pieces.mp4') { animation.src = 'assets/skull-pieces.mp4'; animation.load(); }
+                if (document.documentElement.dataset.skin !== 'soundcloud' && animation.getAttribute('src') !== 'assets/skull-pieces.mp4') { animation.src = 'assets/skull-pieces.mp4'; animation.load(); }
                 animation.hidden = true; poster.hidden = false;
             }).finally(() => { delete animation.dataset.starting; });
         }
