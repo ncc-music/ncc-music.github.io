@@ -105,6 +105,10 @@
         ["Exportar MP4 · 20 s","Export MP4 · 20 s","MP4を書き出す · 20秒"],
         ["Recortar video · 20 s","Create clip · 20 s","動画を切り出す · 20秒"],
         ["Vista previa de la historia","Story preview","ストーリーのプレビュー"],
+        ["Animación","Animation","アニメーション"],
+        ["Compartir solo el enlace en Facebook","Share just the link on Facebook","Facebookでリンクのみを共有"],
+        ["Guardá el video y subilo a Instagram o Facebook.","Save the video and upload it to Instagram or Facebook.","動画を保存し、InstagramまたはFacebookに投稿してください。"],
+        ["Compartí el video con Instagram o Facebook. Si la app no aparece, descargalo.","Share the video to Instagram or Facebook. If the app isn’t listed, download it.","InstagramまたはFacebookで動画を共有してください。アプリが表示されない場合は動画を保存してください。"],
         ["Elegí el inicio. El recorte dura 20 segundos.","Choose a start time for your 20-second clip.","開始位置を選ぶと20秒間の動画になります。"],
         ["Inicio del recorte en segundos","Clip start in seconds","開始位置（秒）"],
         ["Retroceder un segundo","Back one second","1秒戻す"],
@@ -235,7 +239,7 @@
         '.dock-queue-head strong','.player-options label','.player-options span','.empty-state','.empty-tracklist','.load-status','.sr-only',
         '.archive-month','.tracklist-record-date','.tracklist-record-meta','.tracklist-search-status',
         '.destination-label','.share-section-label','#share-dialog h2','#share-status','#share-status a',
-        '.ig-save','.ig-note','.ig-tip','.waveform-comment-more','[role="status"]','#player-mode',
+        '.ig-facebook','.ig-save','.ig-note','.ig-tip','.waveform-comment-more','[role="status"]','#player-mode',
         '#expanded-tracklist-empty','#install-dialog h2','#install-dialog p','#player-message',
         '.expanded-waveform-heading time','#comment-list time','.waveform-status','#comment-status'
     ].join(',');

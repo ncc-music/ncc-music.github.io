@@ -791,9 +791,9 @@
         dialog.querySelector('.share-native')?.remove();
         dialog.querySelector('.ig-shortcut')?.remove();
         const canClip = track?.url && track.available !== false && window.NCCInstagram;
-        function editClip() {
+        function editClip(platform = 'Instagram', facebookURL) {
             window.NCCInstagram.open({
-                dialog, track, url:data.url, player:audio, copy:copyShareURL,
+                dialog, track, url:data.url, player:audio, copy:copyShareURL, platform, facebookURL,
                 position:currentTrack()?.key === track.key ? audio.currentTime : 0
             });
         }
@@ -801,7 +801,7 @@
             const mp4 = window.NCCInstagram.recordingType().startsWith('video/mp4');
             const clip = el('button','ig-shortcut',mp4 ? 'Exportar MP4 · 20 s' : 'Recortar video · 20 s');
             clip.type = 'button';
-            clip.addEventListener('click',editClip);
+            clip.addEventListener('click', () => editClip('Instagram / Facebook'));
             destinations.after(clip);
         }
         if (track && typeof navigator.share === 'function') {
@@ -829,6 +829,10 @@
             link.append(icon, el('span', 'destination-label', platform.name));
             link.addEventListener('click', () => {
                 recordAnalytics('share', track, platform.id, false);
+                if (platform.id === 'facebook' && canClip) {
+                    editClip(platform.name, platform.url);
+                    return;
+                }
                 if (platform.id !== 'instagram') {
                     window.open(platform.url, '_blank', 'noopener,noreferrer');
                     return;
