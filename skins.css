@@ -907,10 +907,11 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 [data-layout="nns"] .latest-all-heading { scroll-margin-top:12px; margin:0; }
 @media (max-width:900px) {
     [data-layout="nns"] .nns-signature { left:54%; width:20%; }
+    [data-layout="nns"] .skin-profile::after { right:51px; }
 }
 @media (max-width:700px) {
-    [data-layout="nns"] .nns-signature { left:51%; width:22%; }
-    [data-layout="nns"] .skin-profile::after { left:calc(76% - 32px); right:32px; }
+    [data-layout="nns"] .nns-signature { left:51%; width:20%; }
+    [data-layout="nns"] .skin-profile::after { left:calc(76% - 28px); right:42px; }
     [data-layout="nns"] .skin-profile > .sc-formats { right:7px; bottom:7px; padding:2px 4px; }
     [data-layout="nns"] .nns-flac::before { width:44px; }
     [data-layout="nns"] .latest-sets-rail { grid-auto-columns:clamp(155px,calc((100% - 10px)/2),184px); scrollbar-width:none; }
