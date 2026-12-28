@@ -830,6 +830,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .ig-transfer img { background:white; image-rendering:pixelated; max-width:100%; height:auto; }
 .ig-clip .ig-copy-clip { font-size:13px; min-height:32px; }
 .ig-clip .ig-save { min-height:34px; font-size:13px; }
+.ig-clip .ig-open { color:var(--clip-green); border-color:#b4da8870; }
 @media (pointer:coarse) and (max-width:900px) {
     .ig-clip .ig-phone, .ig-clip .ig-transfer { display:none; }
 }
@@ -868,7 +869,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     :lang(ja) .sc-stat { font-size:10px; }
 }
 
-/* NNS adds the NCC signature and latest releases to the SC catalogue. */
+/* NNS profile and catalogue. */
 .nns-signature, [data-layout="nns"] :is(.sc-tagline,.skin-avatar) { display:none; }
 [data-layout="nns"] .skin-info { justify-items:start; text-align:left; }
 @media (min-width:701px) {
@@ -903,46 +904,6 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 }
 /* Keep the skull between the signature and the format badge. */
 [data-layout="nns"] .skin-profile::after { inset:-27% 39px -27% calc(78% - 39px); }
-[data-layout="nns"] #playlist > .latest-sets { margin:0; padding:7px 0 10px; border-top:1px solid var(--line); }
-[data-layout="nns"] .latest-sets-heading { margin:0 0 5px; }
-[data-layout="nns"] :is(.latest-sets-heading h2,.latest-all-heading) { font-size:12px; }
-[data-layout="nns"] .latest-sets-rail {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row;
-    gap:10px; min-width:0; padding:0; overflow:visible;
-}
-[data-layout="nns"] .latest-set-card {
-    display:grid; grid-template-columns:44px minmax(0,1fr); grid-template-rows:auto auto;
-    gap:1px 7px; align-content:center; align-items:center; position:relative;
-}
-[data-layout="nns"] .latest-set-art {
-    grid-row:1 / 3; width:44px; height:44px; border-radius:50%; border:none; overflow:visible;
-}
-[data-layout="nns"] .latest-set-art :is(img,video) {
-    border-radius:50%; object-fit:cover; background:#060706; border:1px solid #ffffff26;
-}
-[data-layout="nns"] .latest-set-art .latest-set-play {
-    inset:0; width:44px; height:44px; place-items:end; padding:0; color:#090a0b;
-}
-[data-layout="nns"] .latest-set-art .latest-set-play::before {
-    inset:auto -1px -1px auto; width:18px; height:18px; background:var(--accent);
-    border-radius:50%; mask:none; box-shadow:0 0 0 2px #101010;
-}
-[data-layout="nns"] .latest-set-art .latest-set-play::after { content:none; }
-[data-layout="nns"] .latest-set-art .latest-set-play .icon { width:12px; height:12px; margin:0 1px 2px 0; }
-[data-layout="nns"] .latest-set-play .track-vu { width:10px; height:9px; gap:1px; margin:0 3px 4px 0; }
-[data-layout="nns"] .latest-set-art:has(.is-playing) { box-shadow:inset 0 0 0 1px var(--accent); }
-[data-layout="nns"] .latest-set-art:is(:hover,:focus-within) .latest-set-play::before { background:white; }
-[data-layout="nns"] .latest-set-card .latest-set-title {
-    display:block; min-height:0; min-width:0; white-space:normal; overflow-wrap:anywhere;
-    font-size:13px; line-height:1.25; text-decoration:none; align-self:end;
-}
-[data-layout="nns"] .latest-set-title::after { content:""; position:absolute; inset:0 0 0 51px; }
-[data-layout="nns"] .latest-set-title:is(:hover,:focus-visible) { color:var(--accent); }
-[data-layout="nns"] .latest-set-card :is(.latest-set-actions,.latest-set-date),
-[data-layout="nns"] .nns-searching :is(.latest-sets,.latest-all-heading) { display:none; }
-[data-layout="nns"] .latest-set-card .latest-set-meta { min-height:0; margin:0; align-self:start; }
-[data-layout="nns"] .latest-set-card .latest-set-duration { font-size:11px; color:var(--accent); }
-[data-layout="nns"] .latest-all-heading { scroll-margin-top:12px; margin:0; }
 @media (max-width:900px) {
     [data-layout="nns"] .nns-signature { width:27%; }
     [data-layout="nns"] .skin-profile::after { right:51px; }
@@ -953,8 +914,6 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] .skin-profile::after { left:calc(76% - 28px); right:42px; }
     [data-layout="nns"] .skin-profile > .sc-formats { right:7px; bottom:7px; padding:2px 4px; }
     [data-layout="nns"] .nns-flac::before { width:44px; }
-    [data-layout="nns"] .latest-set-card .latest-set-title { font-size:11px; }
-    [data-layout="nns"] .latest-sets-rail { gap:8px; }
 }
 @media (max-width:540px) {
     [data-layout="nns"] .skin-profile::before {
@@ -968,6 +927,8 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 [data-layout="nns"] .skin-feed .skin-art { --ink:var(--accent); }
 [data-layout="nns"] .skin-entry.selected { --wave-rest:#ccd1c8; background:linear-gradient(90deg,#a2ef550c,transparent); }
 [data-layout="nns"] .skin-credit span { color:var(--accent); }
+[data-layout="nns"] .skin-credit:has(.nns-energy) { flex-wrap:wrap; gap:3px 9px; justify-content:flex-start; }
+[data-layout="nns"] .nns-energy { font-size:11px; letter-spacing:.045em; color:#e0e5dc; }
 [data-layout="nns"] .skin-wave { height:52px; }
 [data-layout="nns"] .skin-feed .skin-play { width:40px; height:40px; }
 [data-layout="nns"] .skin-feed .skin-play .icon { width:19px; height:19px; }
@@ -975,15 +936,15 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] .skin-feed .skin-entry {
         grid-template-columns:106px 40px minmax(0,1fr) auto;
         grid-template-areas:"art play credit actions" "art play title actions" "art wave wave wave";
-        gap:2px 14px; padding:14px 0;
+        gap:5px 14px; padding:22px 0;
     }
     [data-layout="nns"] .skin-feed .skin-credit { justify-content:start; font-size:12px; gap:12px; }
     [data-layout="nns"] .skin-feed .skin-title { font-size:19px; }
     [data-layout="nns"] .skin-list { margin-left:6px; }
 }
 @media (max-width:700px), (min-width:961px) and (max-width:1100px) {
-    [data-layout="nns"] .skin-feed .skin-entry { padding:12px 0 6px; }
-    [data-layout="nns"] .skin-wave { margin:4px 0 0; }
+    [data-layout="nns"] .skin-feed .skin-entry { padding:18px 0 13px; row-gap:5px; }
+    [data-layout="nns"] .skin-wave { margin:7px 0 0; }
 }
 
 /* NNS timed comments use the existing submit button. */

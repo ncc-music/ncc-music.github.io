@@ -111,9 +111,8 @@ async function loadCatalogue() {
 function latestSetDate(track) { return Date.parse(track.uploaded) || Date.parse(track.date) || 0; }
 function renderLatestSets(root, tracks) {
     if (playerState.filter === 'radio' || playerState.favoritesOnly || !tracks.length) return;
-    const compact = document.documentElement?.dataset?.layout === 'nns';
     const latest = tracks.filter(({track}) => track.available && track.published !== false)
-        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0, compact ? 2 : 5);
+        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0,5);
     if (!latest.length) return;
     const section = document.createElement('section');
     section.className = 'latest-sets';
@@ -157,15 +156,8 @@ function renderLatestSets(root, tracks) {
         duration.textContent = formatTrackDuration(track.duration);
         const meta = document.createElement('div'); meta.className = 'latest-set-meta';
         meta.append(date,duration);
-        if (compact) {
-            // One large play target on the thumbnail. The title opens the set.
-            coverLink.replaceWith(img);
-            title.title = track.name;
-            card.append(art,title,meta);
-        } else {
-            const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
-            card.append(art,title,meta,actions);
-        }
+        const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
+        card.append(art,title,meta,actions);
         rail.append(card);
     });
     section.append(header,rail);

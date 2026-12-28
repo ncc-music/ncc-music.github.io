@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v136`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v137`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261228cover',
-    '/skins.css?v=20261228igshare',
-    '/js/sc-language.js?v=20261228igshare',
-    '/js/skins.js?v=20261228ink',
+    '/skins.css?v=20261228feed',
+    '/js/sc-language.js?v=20261228feed',
+    '/js/skins.js?v=20261228feed',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -21,10 +21,10 @@ const APP_SHELL = [
     '/assets/nns-flac.svg?v=2',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20261225audio2',
-    '/js/gdrive-player.js?v=20261228pair',
+    '/js/gdrive-player.js?v=20261228feed',
     '/js/detail-waveform.js?v=20261228emoji',
     '/js/tracklist-search.js?v=20260921b',
-    '/js/instagram-clip.js?v=20261228igqr',
+    '/js/instagram-clip.js?v=20261228feed',
     '/js/sets.js?v=20261228igshare',
     '/js/content.js?v=20261216sections',
     '/js/visits.js?v=20260914',

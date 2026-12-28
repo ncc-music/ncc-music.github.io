@@ -292,6 +292,7 @@
     for (const [id, label] of [['recent','Recientes'],['oldest','Más antiguos'],['title','A – Z']]) {
         order.add(new Option(label, id));
     }
+    const energyOption = new Option('Intensidad', 'energy');
     order.addEventListener('change', () => renderCatalogue());
     $('favorites-filter').before(searchBox, order);
     const updateArtist = () => {
@@ -374,7 +375,6 @@
     function filter() {
         if (!empty.isConnected) return;
         const term = normalize(search.value);
-        section.classList.toggle('nns-searching', Boolean(term));
         let count = 0;
         for (const { row, keywords } of tracksByKey.values()) {
             row.hidden = !keywords.includes(term);
@@ -502,6 +502,24 @@
     }
     const dates = new Intl.DateTimeFormat('es-AR', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
     const setDate = track => Date.parse(track.date || track.uploaded);
+    // Energy is curated in the existing tag editor, never guessed from BPM or titles.
+    const energyLabels = ['CHILL', 'AFTER CHILL', 'SOFT', 'WARM UP', 'MAIN', 'AFTER HARD', 'PEAK TIME'];
+    function energyIndex(track) {
+        for (const tag of track.tags || []) {
+            const label = tag.toUpperCase().replace(/[\[\]\s_-]/g,'');
+            const index = energyLabels.findIndex(text => text.replaceAll(' ', '') === label);
+            if (index >= 0) return index;
+        }
+        return energyLabels.length;
+    }
+    function updateEnergyOption(items) {
+        const enabled = root.dataset.layout === 'nns' && items.some(({track}) => energyIndex(track) < energyLabels.length);
+        if (enabled && !energyOption.parentElement) order.add(energyOption, 1);
+        if (!enabled && energyOption.parentElement) {
+            if (order.value === 'energy') order.value = 'recent';
+            energyOption.remove();
+        }
+    }
     const englishDates = new Intl.DateTimeFormat('en-US', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
     function entry({track, index, playlist}, grid) {
         const row = node('article', 'skin-entry');
@@ -535,6 +553,10 @@
         const stamp = setDate(track);
         const credit = node('span', 'skin-credit');
         credit.append(node('span', '', 'CARDÚ'));
+        if (root.dataset.layout === 'nns') {
+            const label = energyLabels[energyIndex(track)];
+            if (label) credit.append(node('b', 'nns-energy', '[' + label + ']'));
+        }
         if (Number.isFinite(stamp)) {
             const date = node('time', '', (grid ? dates : englishDates).format(stamp));
             date.dateTime = new Date(stamp).toISOString();
@@ -560,6 +582,13 @@
         }
         const direction = order.value === 'oldest' ? 1 : -1;
         return items.sort((a, b) => {
+            if (order.value === 'energy') {
+                const difference = energyIndex(a.track) - energyIndex(b.track);
+                if (difference) return difference;
+            }
+            if (root.dataset.layout === 'nns') {
+                return direction * (latestSetDate(a.track) - latestSetDate(b.track));
+            }
             const left = setDate(a.track), right = setDate(b.track);
             if (!Number.isFinite(left)) return Number.isFinite(right) ? 1 : 0;
             if (!Number.isFinite(right)) return -1;
@@ -701,23 +730,15 @@
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
             if (root.dataset.skin === 'soundcloud') updateProfile();
+            updateEnergyOption(items);
             const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
             tracksByKey.clear(); active = null;
             for (const item of ordered) feed.append(entry(item, grid));
-            if (root.dataset.layout === 'nns' && !playerState.favoritesOnly) {
-                renderLatestSets(container, items);
-                const latest = section.querySelector(':scope > .latest-sets');
-                if (latest) {
-                    container.append(latest, section.querySelector(':scope > .latest-all-heading'));
-                    document.querySelector('#main-content .page-heading').before($('mix-signature'));
-                }
-            }
             container.append(feed, empty);
             filter();
-            if (root.dataset.layout === 'nns') syncActiveRows();
-            else sync();
+            sync();
             return true;
         }
     };

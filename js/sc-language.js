@@ -15,6 +15,7 @@
         ["Buscar sets o temas","Search sets or tracks","セットや曲を検索"],
         ["Ordenar sets","Sort sets","並べ替え"],
         ["Recientes","Newest","新しい順"],
+        ["Intensidad","Energy","強度"],
         ["Más antiguos","Oldest","古い順"],
         ["No hay sets para esa búsqueda.","No sets match your search.","該当するセットはありません。"],
         ["Cargando tus sets…","Loading your sets…","セットを読み込み中…"],
@@ -229,6 +230,8 @@
         ["Colecciones","Collections","コレクション"],
         ["Audio no disponible","Audio unavailable","音声なし"],
         ["Abrir Instagram","Open Instagram","Instagramを開く"],
+        ["En Instagram, elegí Tu historia y seleccioná el video guardado.","In Instagram, choose Your story and select the saved video.","Instagramでストーリーズを開き、保存した動画を選んでください。"],
+        ["En Instagram, creá un reel y seleccioná el video guardado.","In Instagram, create a reel and select the saved video.","Instagramでリールを作成し、保存した動画を選んでください。"],
         ["Compartir desde el teléfono","Share from your phone","スマホから共有"],
         ["Enlace para Instagram","Instagram link","Instagramのリンク"],
         ["LOSSLESS","LOSSLESS","ロスレス"]
@@ -252,7 +255,7 @@
         '.dock-queue-head strong','.player-options label','.player-options span','.empty-state','.empty-tracklist','.load-status','.sr-only',
         '.archive-month','.tracklist-record-date','.tracklist-record-meta','.tracklist-search-status',
         '.destination-label','.share-section-label','#share-dialog h2','#share-status','#share-status a',
-        '.ig-facebook','.ig-save','.ig-note','.ig-tip','.ig-transfer p','.waveform-comment-more','[role="status"]','#player-mode',
+        '.ig-facebook','.ig-save','.ig-open','.ig-note','.ig-tip','.ig-transfer p','.waveform-comment-more','[role="status"]','#player-mode',
         '#expanded-tracklist-empty','#install-dialog h2','#install-dialog p','#player-message',
         '.expanded-waveform-heading time','#comment-list time','.waveform-status','#comment-status'
     ].join(',');

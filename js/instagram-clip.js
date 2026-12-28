@@ -178,6 +178,7 @@
                 <div class="ig-result" hidden>
                     <button type="button" class="ig-share">Compartir video…</button>
                     <a class="ig-save">Descargar video</a>
+                    <a class="ig-open" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Abrir Instagram</a>
                 </div>
                 <button type="button" class="ig-phone" aria-expanded="false" hidden>Continuar en el celular · QR</button>
                 <div class="ig-transfer" hidden>
@@ -196,6 +197,7 @@
         const note = find('.ig-note'), send = find('.ig-share'), save = find('.ig-save');
         const phone = find('.ig-phone'), transfer = find('.ig-transfer'), qrImage = transfer.querySelector('img');
         const instagram = platform === 'Instagram';
+        const openInstagram = find('.ig-open');
         const heading = dialog.querySelector('h2'), oldTitle = heading.textContent;
         heading.textContent = platform;
         const wave = find('.ig-wave');
@@ -276,6 +278,7 @@
                 URL.revokeObjectURL(objectURL);
                 objectURL = null; file = null;
             }
+            openInstagram.hidden = true;
             result.hidden = video.hidden = true;
             canvas.hidden = false;
             generate.hidden = false;
@@ -570,6 +573,16 @@
         }
         preview.onclick = () => runClip(false);
         generate.onclick = () => runClip(true);
+        // A website can share a file via the system picker. Opening Instagram by URL
+        // cannot attach the MP4, so only offer that shortcut after a manual save.
+        save.onclick = () => {
+            if (!instagram || !file) return;
+            openInstagram.hidden = false;
+            note.textContent = format.value === 'story'
+                ? 'En Instagram, elegí Tu historia y seleccioná el video guardado.'
+                : 'En Instagram, creá un reel y seleccioná el video guardado.';
+            dialog.scrollTop = dialog.scrollHeight;
+        };
         send.onclick = async () => {
             if (send.disabled || !file) return;
             video.pause();
