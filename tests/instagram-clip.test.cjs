@@ -6,7 +6,7 @@ const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports) {
     const MediaRecorder = { isTypeSupported:supports };
     const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,'),ctx);
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,hasAacTrack,motionCard,'),ctx);
     return ctx.window.NCCInstagram;
 }
 test('clip intervals stay inside the track, including sets longer than an hour', () => {
@@ -26,4 +26,32 @@ test('MP4 export prefers H.264 and AAC and never relabels WebM', () => {
     assert.equal(setup(type=>type==='video/mp4').recordingType(),'video/mp4');
     assert.match(setup(type=>type.includes('vp8')).recordingType(),/^video\/webm/);
     assert.equal(setup(()=>false).recordingType(),'');
+});
+test('AAC must be in the MP4 sample description, not arbitrary frame data', () => {
+    const {hasAacTrack} = setup(()=>true);
+    function box(type, data) {
+        const b = Buffer.alloc(8+data.length);
+        b.writeUInt32BE(b.length); b.write(type,4); data.copy(b,8);
+        return b;
+    }
+    const track = ['stsd','stbl','minf','mdia','trak','moov'].reduce(
+        (data,type)=>box(type,data), Buffer.concat([Buffer.alloc(8),box('mp4a',Buffer.alloc(28))]));
+    assert.ok(hasAacTrack(track.buffer));
+    assert.equal(hasAacTrack(box('mdat',track).buffer),false);
+    assert.equal(hasAacTrack(track.buffer.slice(0,-1)),false);
+});
+test('animated clips draw valid frames and restore the canvas state', () => {
+    const {motionCard} = setup(()=>true);
+    let depth = 0;
+    const ctx = new Proxy({save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
+        {get(target,key){return target[key] || ((...args) => {
+            for(const value of args) if(typeof value==='number') assert.ok(Number.isFinite(value));
+        })}});
+    for (const style of ['techno','industrial','anime']) {
+        const paint = motionCard({getContext:()=>ctx},{name:'CARDÚ TEST'},null,44,style);
+        paint(0);
+        paint(.5,.8,new Uint8Array(512));
+        paint(1);
+        assert.equal(depth,0);
+    }
 });

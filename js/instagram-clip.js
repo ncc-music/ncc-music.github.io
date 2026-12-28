@@ -374,6 +374,7 @@
             generate.textContent = busy && recording ? 'Cancelar video' : exportLabel;
         }
         function stop(run) {
+            clearTimeout(run.startTimer);
             clearInterval(run.clock);
             clearTimeout(run.timeout);
             source.pause();
@@ -469,22 +470,32 @@
             const rec = operation?.recorder;
             if (rec?.state === 'recording') rec.pause();
         };
-        source.onplaying = () => {
-            const run = operation;
-            if (!run || run.ended || source.seeking) return;
+        function begin(run) {
+            if (!run || operation !== run || run.ended || source.seeking) return;
+            clearTimeout(run.startTimer);
+            // A cold audio device can fire "playing" before the media clock advances.
+            if (run.recorder && !run.clock && (context.state !== 'running' || source.currentTime <= start)) {
+                run.startTimer = setTimeout(() => begin(run), 10);
+                return;
+            }
             try {
                 if (Math.abs(source.currentTime - start) > 0.5 && !run.clock) return cancel('No se pudo ubicar ese momento del audio.');
-                if (run.recorder?.state === 'inactive') run.recorder.start();
+                if (run.recorder?.state === 'inactive') {
+                    paint(0);
+                    run.recorder.start();
+                }
                 else if (run.recorder?.state === 'paused') run.recorder.resume();
                 if (!run.clock) run.clock = setInterval(() => tick(run),40);
                 tick(run);
             } catch { cancel('El navegador no pudo iniciar la grabación.'); }
         };
+        source.onplaying = () => begin(operation);
         source.onended = () => { if (operation) tick(operation); };
         async function runClip(recording) {
             if (operation) { cancel(); return; }
             if (!player.paused) { resumeMain = true; player.pause(); }
             video.pause();
+            paint(0);
             const run = { chunks:[], sound:false };
             operation = run;
             lock(true,recording);

@@ -758,7 +758,13 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .share-dialog.ig-mode .ig-art { align-self:start; position:sticky; top:0; }
 @media(max-width:600px) {
     .share-dialog.ig-mode .ig-art { position:static; width:min(38vw,17dvh); }
-    .share-dialog.ig-mode .ig-tools { gap:6px; }
+    .share-dialog.ig-mode { max-height:94dvh; padding:12px; }
+    .share-dialog.ig-mode .dialog-heading { margin-bottom:10px; padding-bottom:8px; }
+    .share-dialog.ig-mode .ig-tools { gap:5px; }
+    .share-dialog.ig-mode .ig-clip { gap:8px; }
+    .share-dialog.ig-mode .ig-art:has(video[hidden]) { width:min(34vw,14dvh); }
+    .share-dialog.ig-mode .ig-name { font-size:15px; }
+    .share-dialog.ig-mode :is(.ig-copy,.ig-back,.ig-facebook) { padding-block:4px; min-height:32px; }
 }
 .ig-shortcut { margin-top:14px; width:100%; min-height:44px; font-size:14px; font-weight:650; color:#adc98a; border:1px solid #adc98a80; border-radius:6px; background:#adc98a0c; }
 .ig-shortcut:hover { background:#adc98a20; }
