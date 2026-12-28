@@ -260,7 +260,10 @@
                     note.textContent = await copy(link) ? 'Enlace copiado.' : link;
                 }
             }
-            if (!closed && !transfer.hidden) transfer.scrollIntoView({block:'nearest'});
+            if (!closed && !transfer.hidden) {
+                // The dialog is its own scroll container on narrow displays.
+                dialog.scrollTop = dialog.scrollHeight;
+            }
         };
         find('.ig-copy-clip').onclick = async () => {
             const link = phoneLink();
@@ -333,8 +336,10 @@
             if (closed || file) return;
             if (operation) { cue(operation); return; }
             if (!Number.isFinite(source.duration)) return;
+            const restoreTransfer = !transfer.hidden;
             duration = source.duration;
             choose(start);
+            if (restoreTransfer && !phone.hidden) phone.click();
         };
         source.onerror = () => {
             if (closed) return;
@@ -435,7 +440,7 @@
             }
             const primary = send.hidden ? (phone.getClientRects().length ? phone : save) : send;
             primary.focus({preventScroll:true});
-            primary.scrollIntoView({block:'nearest'});
+            dialog.scrollTop = dialog.scrollHeight;
         }
         function prepareAudio() {
             if (!context) {
