@@ -68,6 +68,7 @@
     const formats = node('small', 'sc-formats');
     const setTotal = node('strong', '', '—');
     function updateProfile() {
+        updateComments?.();
         const playlist = getPlaylistById(playerState.filter);
         const tracks = (playlist?.tracks || []).filter(t => t.available !== false && t.published !== false);
         setTotal.textContent = playlist && !playlist.error ? tracks.length.toLocaleString('en-US') : '—';
@@ -106,7 +107,7 @@
     mixMark.className = 'nns-signature';
     profile.append(avatar, info, tagline, mixMark);
     section.prepend(profile);
-    let sidebar;
+    let sidebar, refreshComments, updateComments;
     // NCC profile totals are independent of the dated external SoundCloud activity.
     function buildSoundCloudSidebar() {
         const base = 'https://soundcloud.com';
@@ -123,11 +124,6 @@
                 ['Somniac One', '/somniac_one', 'avatars-JG1JLKx7q5B9DhVG-Uir8HQ', '11.5K', 30],
                 ['IMPVLSIV', '/impvlsivtech', 'avatars-UfcMZ9yzo8ywpjZt-fpPO0Q', '469', 3],
                 ['TÉNÈBRE', '/tenebreaudio', 'avatars-cEyjV0W7zzcgEz61-D681og', '3,030', 109]
-            ],
-            comments:[
-                ['Being human', '/nat_amenraw/being-human'],
-                ['05:46', '/6ejou/54b'],
-                ["i don't belong here", '/6ejou/idontelonghere']
             ]
         };
         function link(path, label, cls = '') {
@@ -212,12 +208,66 @@
             item.append(thumbnail(art),copy,node('span','sc-visit','View profile'));
             following.append(item);
         }
-        const comments = group('Recent comments','comments');
-        for (const [title,path] of profileData.comments) {
-            const row = node('p','sc-comment','On ');
-            row.append(link(path,title));
-            comments.append(row);
+        const comments = node('section','sc-group');
+        const recent = node('div','');
+        comments.append(node('h3','','Recent comments'), node('small','sc-source','NCC.AR'), recent);
+        details.append(comments);
+        // Only query public sets when the profile is visible, including on mobile.
+        let visible = false, lastKey = '', generation = 0;
+        async function refresh() {
+            if (!visible || !playerState.loaded) return;
+            const tracks = (getPlaylistById(playerState.filter)?.tracks || [])
+                .filter(t => t.id && t.slug && t.available && t.published !== false);
+            const key = JSON.stringify(tracks.map(t => [t.id,t.slug,t.name]));
+            if (key === lastKey) return;
+            lastKey = key;
+            const version = ++generation;
+            recent.replaceChildren(node('p','sc-comment','Loading comments…'));
+            const entries = [];
+            let failed = false;
+            async function readNext() {
+                while (tracks.length && version === generation) {
+                    const track = tracks.shift();
+                    try {
+                        const response = await fetch('/api/sets/' + encodeURIComponent(track.id) + '/community', {
+                            signal:AbortSignal.timeout(10000)
+                        });
+                        if (!response.ok) throw new Error();
+                        const data = await response.json();
+                        for (const comment of data.comments.slice(0,3)) {
+                            if (!comment.hidden && comment.body) entries.push({track,comment});
+                        }
+                    } catch { failed = true; }
+                }
+            }
+            await Promise.all([readNext(),readNext()]);
+            if (version !== generation) return;
+            entries.sort((a,b) => Date.parse(b.comment.createdAt) - Date.parse(a.comment.createdAt));
+            recent.replaceChildren();
+            if (failed) lastKey = '';
+            if (!entries.length) recent.append(node('p','sc-comment',failed ? 'Comments unavailable.' : 'No comments yet. Be the first freak.'));
+            for (const {track,comment} of entries.slice(0,3)) {
+                const row = node('p','sc-comment');
+                row.style.overflowWrap = 'anywhere';
+                const title = node('a','',track.name);
+                title.href = '/set/' + encodeURIComponent(track.slug);
+                title.onclick = event => {
+                    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    window.NCCSets.open(track);
+                };
+                const message = node('span','comment-body',comment.body);
+                row.append(title,node('br',''),node('b','',comment.author || 'AnonymousFreak'),' · ',message);
+                recent.append(row);
+            }
         }
+        const observer = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            if (visible) refresh();
+        }, {rootMargin:'250px'});
+        observer.observe(comments);
+        refreshComments = () => { lastKey = ''; generation++; refresh(); };
+        updateComments = refresh;
         const install = node('button','sc-install','Install NCC');
         install.type = 'button';
         install.onclick = () => $('install-app').click();
@@ -637,6 +687,7 @@
     // TV is temporarily retired. Keep its saved preference for a future return.
     apply(initial === 'youtube' ? 'nns' : initial);
     window.NCCSkins = {
+        refreshComments: () => refreshComments?.(),
         sync,
         waveformPath,
         playbackQueue,

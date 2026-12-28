@@ -183,6 +183,7 @@
             try { if (chosenName) localStorage.setItem('ncc-comment-name-v1', chosenName); else localStorage.removeItem('ncc-comment-name-v1'); } catch {}
             $('comment-status').textContent = `Publicado como ${result.comment.author} en ${formatTime(result.comment.positionSeconds || 0)}.`;
             clearCommentPosition(); renderCommunity(track, data);
+            window.NCCSkins?.refreshComments?.();
         } catch (error) { $('comment-status').textContent = error.message; }
         finally { button.disabled = false; }
     }
@@ -1028,14 +1029,14 @@
                 const visibility = el('button', 'edit-set', comment.hidden ? 'Volver a mostrar' : 'Ocultar'); visibility.type = 'button';
                 visibility.addEventListener('click', async () => {
                     visibility.disabled = true;
-                    try { await request('/admin/comments/' + comment.id, { method: 'PUT', body: JSON.stringify({ hidden: !comment.hidden }) }); await showModeration(); }
+                    try { await request('/admin/comments/' + comment.id, { method: 'PUT', body: JSON.stringify({ hidden: !comment.hidden }) }); window.NCCSkins?.refreshComments?.(); await showModeration(); }
                     catch (error) { showMessage(error.message); visibility.disabled = false; }
                 });
                 const remove = el('button', 'edit-set moderation-delete', 'Eliminar'); remove.type = 'button';
                 remove.addEventListener('click', async () => {
                     if (!confirm('¿Eliminar este comentario de forma permanente?')) return;
                     remove.disabled = true;
-                    try { await request('/admin/comments/' + comment.id, { method: 'DELETE' }); await showModeration(); }
+                    try { await request('/admin/comments/' + comment.id, { method: 'DELETE' }); window.NCCSkins?.refreshComments?.(); await showModeration(); }
                     catch (error) { showMessage(error.message); remove.disabled = false; }
                 });
                 controls.append(visibility, remove); card.append(heading, meta, el('p', 'moderation-body', comment.body), controls); root.append(card);
