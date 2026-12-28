@@ -367,7 +367,8 @@ function radioQueue() {
 }
 function nextTrack(direction = 1) {
     if (!currentTrack()) return;
-    const queue = playerState.radio ? radioQueue() : getPlaylistById(playerState.activePlaylistId).tracks.map((_, index) => ({ playlistId: playerState.activePlaylistId, index }));
+    const queue = playerState.radio ? radioQueue() : window.NCCSkins?.playbackQueue?.()
+        ?? getPlaylistById(playerState.activePlaylistId).tracks.map((_, index) => ({ playlistId: playerState.activePlaylistId, index }));
     if (!queue.length) return;
     const position = queue.findIndex(item => item.playlistId === playerState.activePlaylistId && item.index === playerState.currentTrackIndex);
     const next = queue[(position + direction + queue.length) % queue.length];

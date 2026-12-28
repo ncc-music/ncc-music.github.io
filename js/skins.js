@@ -116,6 +116,11 @@
     tvPlay.addEventListener('click', () => tvTarget()?.play.click());
     function apply(value) {
         const theme = Object.hasOwn(themes, value) ? value : 'original';
+        closeQueue();
+        if (theme === 'original' && root.dataset.skin && root.dataset.skin !== theme) {
+            shuffled = null;
+            player.loop = false;
+        }
         root.dataset.skin = theme;
         countLabel.textContent = ' sets';
         const original = theme === 'original';
@@ -137,6 +142,7 @@
         tracksByKey.clear();
         active = null;
         updateTvPlay();
+        syncDock();
     }
     let initial;
     try { initial = localStorage.getItem(key); } catch { /* Private browsing. */ }
@@ -172,6 +178,7 @@
         pending = null;
     });
     function sync() {
+        syncDock();
         const next = tracksByKey.get(currentTrack()?.key);
         if (active && active !== next) {
             active.row.classList.remove('selected', 'playing');
@@ -317,24 +324,135 @@
         tracksByKey.set(track.key, { track, row, play, keywords, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
     }
+    // Keep the transport, Media Session and the visible queue in the same order.
+    function sortSets(items) {
+        if (order.value === 'title') {
+            return items.sort((a, b) => a.track.name.localeCompare(b.track.name, 'es', { numeric:true }));
+        }
+        const direction = order.value === 'oldest' ? 1 : -1;
+        return items.sort((a, b) => {
+            const left = setDate(a.track), right = setDate(b.track);
+            if (!Number.isFinite(left)) return Number.isFinite(right) ? 1 : 0;
+            if (!Number.isFinite(right)) return -1;
+            return direction * (left - right);
+        });
+    }
+    let shuffled = null;
+    function playbackQueue() {
+        if (root.dataset.skin === 'original' || playerState.radio) return;
+        const playlist = getPlaylistById(playerState.activePlaylistId);
+        if (!playlist?.tracks.length) return;
+        if (shuffled?.tracks === playlist.tracks) return shuffled.items;
+        shuffled = null;
+        return sortSets(playlist.tracks.map((track, index) => ({ track, index, playlistId:playlist.id })));
+    }
+    const symbols = {
+        shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3.5m4-5C16 7 17 6 19 6h2m-3-3 3 3-3 3',
+        repeat:'M17 2l3 3-3 3M20 5H8a5 5 0 0 0-5 5v3m4 9-3-3 3-3M4 19h12a5 5 0 0 0 5-5v-3',
+        queue:'M3 5h18M3 11h18M3 17h9M16 14l5 3.5-5 3.5z',
+        close:'M5 5l14 14M19 5 5 19'
+    };
+    function dockButton(name, label, action) {
+        const button = node('button', 'dock-button dock-' + name);
+        button.type = 'button';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + symbols[name] + '"/></svg>';
+        button.addEventListener('click', action);
+        return button;
+    }
+    function toggleShuffle() {
+        const items = playbackQueue();
+        if (shuffled) shuffled = null;
+        else if (items?.length > 1) {
+            const current = items.findIndex(item => item.index === playerState.currentTrackIndex);
+            if (current < 0) return;
+            [items[0], items[current]] = [items[current], items[0]];
+            for (let i = items.length - 1; i > 1; i--) {
+                const j = 1 + Math.floor(Math.random() * i);
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+            shuffled = { tracks:getPlaylistById(playerState.activePlaylistId).tracks, items };
+        }
+        syncDock();
+    }
+    const modeButtons = () => [
+        dockButton('shuffle', 'Reproducción aleatoria', toggleShuffle),
+        dockButton('repeat', 'Repetir set', () => { player.loop = !player.loop; syncDock(); })
+    ];
+    const dockModes = modeButtons(), panelModes = modeButtons();
+    const queuePanel = node('section', 'dock-up-next');
+    queuePanel.id = 'dock-up-next';
+    queuePanel.hidden = true;
+    queuePanel.setAttribute('aria-label', 'Cola de reproducción');
+    const queueHeader = node('div','dock-queue-head');
+    const queueList = node('div','dock-queue-list');
+    const queueToggle = dockButton('queue', 'Cola de reproducción', () => {
+        if (!queuePanel.hidden) return closeQueue();
+        queuePanel.hidden = false;
+        queueToggle.setAttribute('aria-expanded', 'true');
+        syncDock();
+        queueList.scrollTop = 0;
+        queueClose.focus({preventScroll:true});
+    });
+    queueToggle.setAttribute('aria-controls', queuePanel.id);
+    queueToggle.setAttribute('aria-expanded','false');
+    function closeQueue() {
+        queuePanel.hidden = true;
+        queueToggle.setAttribute('aria-expanded','false');
+    }
+    function dismissQueue() { closeQueue(); queueToggle.focus({preventScroll:true}); }
+    const queueClose = dockButton('close', 'Cerrar cola', dismissQueue);
+    queueHeader.append(node('strong','','Cola de reproducción'), ...panelModes, queueClose);
+    queuePanel.append(queueHeader, queueList);
+    document.querySelector('.transport-buttons').append(...dockModes);
+    document.querySelector('.player-preferences').append(queueToggle);
+    document.querySelector('.player-dock').append(queuePanel);
+    queuePanel.addEventListener('click', event => event.stopPropagation());
+    document.addEventListener('pointerdown', event => {
+        if (!queuePanel.hidden && !queuePanel.contains(event.target) && !queueToggle.contains(event.target)) closeQueue();
+    });
+    document.addEventListener('keydown', event => {
+        if (!queuePanel.hidden && event.key === 'Escape') dismissQueue();
+    });
+    function syncDock() {
+        if (root.dataset.skin === 'original') return;
+        const items = playbackQueue();
+        queueToggle.disabled = !items;
+        for (const [shuffle, repeat] of [dockModes, panelModes]) {
+            shuffle.disabled = !items || items.length < 2;
+            shuffle.setAttribute('aria-pressed', String(Boolean(shuffled)));
+            repeat.disabled = !items;
+            repeat.setAttribute('aria-pressed', String(player.loop));
+        }
+        if (!items) return closeQueue();
+        if (queuePanel.hidden) return;
+        const pos = items.findIndex(item => item.index === playerState.currentTrackIndex);
+        const rows = items.slice(pos).concat(items.slice(0, pos)).map(({track, playlistId, index}, i) => {
+            const row = node('button','dock-queue-row');
+            row.type = 'button';
+            const playing = !i && playerState.isPlaying;
+            if (!i) row.setAttribute('aria-current', 'true');
+            row.innerHTML = icon(playing ? 'pause' : 'play');
+            row.append(node('span','',track.name),node('small','',formatTrackDuration(track.duration)));
+            row.setAttribute('aria-label', (playing ? 'Pausar ' : 'Reproducir ') + track.name);
+            row.addEventListener('click', () => {
+                dismissQueue();
+                if (i) playTrack(playlistId, index);
+                else togglePlay();
+            });
+            return row;
+        });
+        queueList.replaceChildren(...rows);
+    }
     apply(initial);
     window.NCCSkins = {
         sync,
+        playbackQueue,
         render(container, items) {
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
-            const ordered = [...items];
-            if (order.value === 'title') {
-                ordered.sort((a, b) => a.track.name.localeCompare(b.track.name, 'es', { numeric:true }));
-            } else {
-                const direction = order.value === 'oldest' ? 1 : -1;
-                ordered.sort((a, b) => {
-                    const left = setDate(a.track), right = setDate(b.track);
-                    if (!Number.isFinite(left)) return Number.isFinite(right) ? 1 : 0;
-                    if (!Number.isFinite(right)) return -1;
-                    return direction * (left - right);
-                });
-            }
+            const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
             tracksByKey.clear(); active = null;
