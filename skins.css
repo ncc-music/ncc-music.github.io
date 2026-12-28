@@ -838,21 +838,28 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .nns-signature, [data-layout="nns"] .sc-tagline { display:none; }
 [data-layout="nns"] .nns-signature {
     display:grid; justify-items:center; position:absolute; left:55%; top:50%; width:24%;
-    transform:translateY(-50%) rotate(-4deg); color:#080b06; container-type:inline-size;
+    transform:translateY(-50%) rotate(-4deg); mix-blend-mode:multiply;
 }
 /* From the original lettering, show x=0–404 and 723–1000 per 1000 units. */
 .nns-credit {
     display:flex; justify-content:space-between; width:100%; aspect-ratio:694 / 180;
-    filter:invert(1) contrast(1.4); mix-blend-mode:multiply;
+    filter:invert(1) contrast(1.4);
 }
 .nns-credit::before, .nns-credit::after {
     content:""; width:58.21%; background:url("assets/mixed-by-single-line.webp?v=20260923") left center / 247.525% auto no-repeat;
 }
 .nns-credit::after { width:39.91%; background-position:right center; background-size:361.01% auto; }
-.nns-signature .sc-formats {
-    position:static; transform:none; padding:0; border:0; color:inherit;
-    font:400 clamp(20px,14cqw,40px)/.95 "Road Rage",Impact,sans-serif; letter-spacing:.04em;
-    white-space:nowrap;
+[data-layout="nns"] .skin-profile > .sc-formats {
+    inset:auto 10px 8px auto; transform:none; padding:2px 6px;
+    background:var(--accent); color:#080b06; border:1px solid #10150eb3; border-radius:3px;
+    font:400 18px/1 "Road Rage",Impact,sans-serif; letter-spacing:.04em; white-space:nowrap;
+}
+[data-layout="nns"] .skin-profile > .nns-flac {
+    font-size:0; color:transparent;
+}
+[data-layout="nns"] .nns-flac::before {
+    content:""; display:block; width:43px; aspect-ratio:342 / 140;
+    background:url("assets/nns-flac.svg") center / contain no-repeat;
 }
 [data-layout="nns"] #playlist > .latest-sets { margin:0; padding:12px 0; border-top:1px solid var(--line); }
 [data-layout="nns"] .latest-sets-heading { margin:0 0 10px; }
@@ -885,7 +892,8 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 [data-layout="nns"] .latest-all-heading { scroll-margin-top:12px; }
 @media (max-width:540px) {
     [data-layout="nns"] .nns-signature { left:61%; width:37%; top:26%; max-width:148px; }
-    [data-layout="nns"] .skin-profile::after { top:51%; }
+    [data-layout="nns"] .skin-profile > .sc-formats { right:7px; bottom:7px; padding:2px 4px; }
+    [data-layout="nns"] .nns-flac::before { width:36px; }
 }
 [data-layout="nns"] .skin-feed { --wave-rest:#999e99; }
 [data-layout="nns"] .skin-feed .skin-art { --ink:var(--accent); }

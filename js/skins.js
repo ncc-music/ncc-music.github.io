@@ -81,6 +81,7 @@
             tagline.replaceChildren(node('b','','Lossless'), node('span','','Audio available'));
         }
         formats.textContent = lossless.join(' / ');
+        formats.classList.toggle('nns-flac', formats.textContent === 'FLAC');
     }
     const tvControls = node('div', 'tv-controls');
     const tvPlay = node('button', 'tv-play');
@@ -333,7 +334,7 @@
         searchBox.hidden = order.hidden = original;
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
-        const formatHost = layout === 'nns' ? mixMark : badges;
+        const formatHost = layout === 'nns' ? profile : badges;
         formatHost.append(formats);
         if (theme === 'soundcloud') {
             updateProfile();
