@@ -128,11 +128,13 @@
         tvControls.hidden = theme !== 'youtube';
         trigger.title = 'Skin · ' + themes[theme];
         for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
-        if (theme === 'soundcloud') {
-            const video = $('expanded-skull-video');
-            video.pause();
-            if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
-            document.querySelectorAll('.latest-set-video').forEach(item => item.pause());
+        if (!original) {
+            for (const video of [$('expanded-skull-video'), ...document.querySelectorAll('.latest-set-video')]) {
+                video.pause();
+                video.hidden = true;
+                if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
+            }
+            $('expanded-skull-poster').hidden = false;
         }
         if (original) {
             search.value = '';
@@ -163,9 +165,12 @@
     }
     search.addEventListener('input', filter);
     const player = $('audio-player');
+    const playButton = $('play-button');
     function progress() {
-        if (!active || !isSeekable(player)) return;
-        const fraction = player.currentTime / player.duration;
+        const seekable = isSeekable(player);
+        const fraction = seekable ? player.currentTime / player.duration : 0;
+        if (root.dataset.skin === 'soundcloud') playButton.style.setProperty('--ring', (fraction * 100) + '%');
+        if (!active || !seekable) return;
         active.row.style.setProperty('--played', (fraction * 100) + '%');
         if (!active.slider) return;
         active.slider.value = Math.round(fraction * 10000);
@@ -173,6 +178,7 @@
         active.slider.setAttribute('aria-valuetext', active.elapsed.textContent + ' de ' + formatTime(player.duration));
     }
     player.addEventListener('timeupdate', progress);
+    player.addEventListener('emptied', progress);
     player.addEventListener('loadedmetadata', () => {
         if (pending?.request === playerState.requestId && isSeekable(player)) player.currentTime = pending.fraction * player.duration;
         pending = null;
@@ -193,7 +199,7 @@
         }
         active = next;
         updateTvPlay();
-        if (!active) return;
+        if (!active) { progress(); return; }
         active.row.classList.add('selected');
         active.row.classList.toggle('playing', playerState.isPlaying);
         active.play.innerHTML = icon(playerState.isPlaying ? 'pause' : 'play');
@@ -406,11 +412,19 @@
     queueHeader.append(node('strong','','Cola de reproducción'), ...panelModes, queueClose);
     queuePanel.append(queueHeader, queueList);
     document.querySelector('.transport-buttons').append(...dockModes);
-    document.querySelector('.player-preferences').append(queueToggle);
-    document.querySelector('.player-dock').append(queuePanel);
+    const artistLink = node('a', 'sc-artist-link');
+    artistLink.href = header.querySelector('a[aria-label="SoundCloud"]').href;
+    artistLink.target = '_blank';
+    artistLink.rel = 'noopener noreferrer';
+    artistLink.title = 'Ver a CARDÚ en SoundCloud';
+    artistLink.setAttribute('aria-label', artistLink.title);
+    artistLink.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="10" cy="7" r="4.3"/><path d="M2 20v-2c0-3.5 4.1-5.4 8-5.4s8 1.9 8 5.4v2zM18 6h2v3h3v2h-3v3h-2v-3h-3V9h3z"/></svg>';
+    document.querySelector('.player-preferences').append(queueToggle, artistLink);
+    const dock = document.querySelector('.player-dock');
+    dock.append(queuePanel);
     queuePanel.addEventListener('click', event => event.stopPropagation());
     document.addEventListener('pointerdown', event => {
-        if (!queuePanel.hidden && !queuePanel.contains(event.target) && !queueToggle.contains(event.target)) closeQueue();
+        if (!queuePanel.hidden && !dock.contains(event.target)) closeQueue();
     });
     document.addEventListener('keydown', event => {
         if (!queuePanel.hidden && event.key === 'Escape') dismissQueue();
@@ -433,8 +447,16 @@
             row.type = 'button';
             const playing = !i && playerState.isPlaying;
             if (!i) row.setAttribute('aria-current', 'true');
-            row.innerHTML = icon(playing ? 'pause' : 'play');
-            row.append(node('span','',track.name),node('small','',formatTrackDuration(track.duration)));
+            const art = node('span','queue-art');
+            const cover = node('img','');
+            cover.src = track.animationPosterUrl || track.cover;
+            cover.alt = '';
+            cover.loading = 'lazy';
+            art.innerHTML = icon(playing ? 'pause' : 'play');
+            art.append(cover);
+            const credit = node('span','queue-credit');
+            credit.append(node('small','','CARDÚ'),node('span','',track.name));
+            row.append(art,credit,node('small','',formatTrackDuration(track.duration)));
             row.setAttribute('aria-label', (playing ? 'Pausar ' : 'Reproducir ') + track.name);
             row.addEventListener('click', () => {
                 dismissQueue();

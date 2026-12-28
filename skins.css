@@ -37,7 +37,7 @@
 }
 
 /* Public artist headers */
-html[data-skin="soundcloud"] { --bg:#111; --dock-height:56px; --surface:#202020; --line:#ffffff21; --muted:#aaa; }
+html[data-skin="soundcloud"] { --bg:#111; --dock-height:48px; --surface:#202020; --line:#ffffff21; --muted:#aaa; }
 html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; --surface:#212121; --line:#ffffff26; }
 :is([data-skin="soundcloud"],[data-skin="youtube"]) body { background:var(--bg); }
 :is([data-skin="soundcloud"],[data-skin="youtube"]) #main-content:has(#sets-section:not([hidden])) { padding-top:18px; max-width:1240px; }
@@ -187,6 +187,9 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
     background:#fff; opacity:.92; pointer-events:none;
 }
 [data-skin="soundcloud"] #expanded-skull-toggle { display:none; }
+[data-skin="youtube"] #expanded-skull-video { display:none; }
+[data-skin="youtube"] .expanded-skull-control { background:#fff; }
+[data-skin="youtube"] .expanded-skull-control::before, [data-skin="youtube"] .expanded-skull-control::after { content:none; }
 
 /* TV — square releases and a compact track list share one set of controls. */
 .skin-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:30px 20px; }
@@ -373,18 +376,64 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 .dock-queue-row span { text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
 .dock-queue-row small { margin-left:auto; color:#bbb; font-variant-numeric:tabular-nums; }
 
-/* SC — transport on the left, timeline in the center, current set on the right. */
-[data-skin="soundcloud"] .player-dock {
-    border-top:1px solid #383838; grid-template-columns:auto minmax(0,1fr) auto minmax(155px,21%) auto;
-    grid-template-areas:"controls progress volume details actions";
+/* SC desktop transport: five controls, timeline, volume, artwork and three actions. */
+.sc-artist-link, .queue-art img, .queue-credit small { display:none; }
+.queue-art { flex:none; display:grid; place-items:center; }
+.queue-credit { display:grid; min-width:0; }
+html[data-skin="soundcloud"] .player-dock {
+    padding:0 max(12px,calc((100% - 1240px) / 2)) env(safe-area-inset-bottom);
+    background:#303030; color:white; border-top:1px solid #444; box-shadow:none;
+    grid-template-columns:auto minmax(0,1fr) 48px minmax(156px,19%) auto;
+    grid-template-areas:"controls progress volume details actions"; gap:0;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
 }
 [data-skin="soundcloud"] .player-dock .player-options { display:contents; }
-[data-skin="soundcloud"] .player-dock .progress-control { grid-area:progress; }
+html[data-skin="soundcloud"] .player-dock .transport-buttons { gap:0; }
+html[data-skin="soundcloud"] .player-dock .transport-buttons button { width:44px; height:44px; }
+html[data-skin="soundcloud"] .player-dock .transport-buttons .dock-shuffle { margin-left:12px; }
+html[data-skin="soundcloud"] .player-dock .transport-buttons .icon-button .icon { width:23px; height:23px; stroke-linejoin:miter; stroke-linecap:butt; }
+html[data-skin="soundcloud"] .player-dock .dock-button .icon { width:16px; height:16px; stroke-width:2.4; }
+html[data-skin="soundcloud"] .player-dock .transport-buttons .play-button {
+    width:32px; height:32px; margin-inline:6px; background:white; color:#111; box-shadow:none;
+}
+html[data-skin="soundcloud"] .player-dock .play-button .icon { width:20px; height:20px; }
+html[data-skin="soundcloud"] .player-dock .transport-buttons button:hover { transform:scale(1.05); }
+html[data-skin="soundcloud"] .player-dock .progress-control { grid-area:progress; gap:9px; padding-left:12px; }
+html[data-skin="soundcloud"] .player-dock .progress-control > span { font-size:12px; font-weight:600; min-width:0; }
 [data-skin="soundcloud"] #current-time { color:var(--accent); }
+html[data-skin="soundcloud"] #seek-slider:not(:hover,:focus-visible)::-webkit-slider-thumb { opacity:0; }
+html[data-skin="soundcloud"] #seek-slider:not(:hover,:focus-visible)::-moz-range-thumb { opacity:0; }
 [data-skin="soundcloud"] .volume-control { grid-area:volume; }
+[data-skin="soundcloud"] #mute-button .icon { width:16px; height:16px; }
+html[data-skin="soundcloud"] .player-dock .now-playing { padding-left:12px; gap:12px; }
+html[data-skin="soundcloud"] .player-dock .now-cover { width:32px; height:32px; border-radius:0; }
+html[data-skin="soundcloud"] .player-dock .now-info p { margin:0 0 2px; color:#b4b4b4; font-weight:550; }
+html[data-skin="soundcloud"] .player-dock #track-name { font-size:13px; line-height:16px; font-weight:650; }
 [data-skin="soundcloud"] .player-preferences { grid-area:actions; gap:0; }
-[data-skin="soundcloud"] .player-preferences .like-count { display:none; }
-[data-skin="soundcloud"] .player-dock .player-preferences .track-action { min-width:36px; padding:7px; }
+[data-skin="soundcloud"] .player-dock :is(.expand-player,#player-share,.like-count) { display:none; }
+[data-skin="soundcloud"] .player-dock .player-preferences :is(.track-action,.sc-artist-link,.dock-queue) {
+    display:grid; place-items:center; min-width:0; width:46px; height:44px; padding:0; color:#fff;
+}
+[data-skin="soundcloud"] .player-dock .player-preferences svg { width:16px; height:16px; }
+[data-skin="soundcloud"] .player-dock #player-like .icon { fill:currentColor; stroke:none; }
+[data-skin="soundcloud"] .player-dock .player-preferences :is([aria-pressed=true],[aria-expanded=true],.sc-artist-link:hover) { color:var(--accent); }
+html[data-skin="soundcloud"] .player-dock .dock-up-next {
+    right:max(8px,calc((100% - 1240px) / 2)); width:min(480px,100% - 16px); bottom:calc(100% + 5px);
+    max-height:min(65dvh,560px); background:#121212; border:1px solid #333; border-radius:6px;
+}
+[data-skin="soundcloud"] .dock-queue-head { border-bottom:none; }
+[data-skin="soundcloud"] .dock-queue-list { padding:0; }
+[data-skin="soundcloud"] .dock-queue-row { padding:9px 16px; gap:14px; font-size:14px; font-weight:600; }
+[data-skin="soundcloud"] .dock-queue-row[aria-current=true] { background:#303030; color:#fff; }
+[data-skin="soundcloud"] .queue-art { position:relative; width:34px; height:34px; background:#070707; }
+[data-skin="soundcloud"] .queue-art img { display:block; width:34px; height:34px; object-fit:cover; }
+[data-skin="soundcloud"] .queue-art .icon { position:absolute; visibility:hidden; width:24px; height:24px; color:#111; background:white; border-radius:50%; }
+[data-skin="soundcloud"] .dock-queue-row:is(:hover,:focus-visible,[aria-current=true]) .queue-art .icon { visibility:visible; }
+[data-skin="soundcloud"] .queue-credit small { display:block; margin:0; color:#aaa; font-size:12px; }
+[data-skin="soundcloud"] .dock-queue-row > small { font-weight:400; }
+@media (min-width:761px) {
+    [data-skin="soundcloud"] .dock-queue-head :is(.dock-shuffle,.dock-repeat) { display:none; }
+}
 
 /* TV — full-width scrubber, artwork and credits, centered playback controls. */
 html[data-skin="youtube"] .player-dock {
@@ -412,7 +461,10 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
     html[data-skin="youtube"] .player-dock .now-playing { padding-right:0; }
     [data-skin="youtube"] .progress-control span { display:none; }
     html[data-skin="youtube"] .player-dock .transport-buttons { gap:2px; }
-    html[data-skin="soundcloud"] .player-dock { gap:6px; padding-inline:10px; }
+    html[data-skin="soundcloud"] .player-dock { padding-inline:6px; grid-template-columns:auto minmax(0,1fr) 36px minmax(146px,21%) auto; }
+    html[data-skin="soundcloud"] .player-dock .transport-buttons .dock-shuffle { margin-left:3px; }
+    html[data-skin="soundcloud"] .player-dock .now-playing { padding-left:2px; gap:6px; }
+    html[data-skin="soundcloud"] .player-dock .player-preferences :is(.track-action,.sc-artist-link,.dock-queue) { width:34px; }
     html[data-skin="soundcloud"] .player-dock .transport-buttons button { width:34px; }
 }
 @media (max-width:760px) {
@@ -422,7 +474,6 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
         grid-template-columns:minmax(0,1fr) auto auto; grid-template-rows:auto;
         grid-template-areas:"details controls actions"; gap:0 2px; padding-inline:10px;
     }
-    html[data-skin="soundcloud"] .player-dock { grid-template-areas:"details controls actions" "progress progress progress"; }
     html:is([data-skin="soundcloud"],[data-skin="youtube"]) .player-dock .now-playing { padding:0; gap:8px; }
     html:is([data-skin="soundcloud"],[data-skin="youtube"]) .player-dock .now-cover { width:38px; height:38px; }
     html:is([data-skin="soundcloud"],[data-skin="youtube"]) .player-dock .player-options { display:contents; }
@@ -440,4 +491,40 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 }
 @media (max-width:430px) {
     html:is([data-skin="soundcloud"],[data-skin="youtube"]) .player-dock .expand-player { display:none; }
+}
+
+/* Mobile SC mini player. Opening the queue also exposes seek and skip. */
+@media (max-width:760px) {
+    html[data-skin="soundcloud"] .player-dock {
+        inset:auto 10px max(10px,env(safe-area-inset-bottom)); min-height:58px;
+        padding:6px 8px; gap:0 9px; border-radius:30px; border:1px solid #ffffff29;
+        background:#292929ef; backdrop-filter:blur(24px); box-shadow:0 4px 18px #0006;
+        grid-template-columns:40px minmax(0,1fr) auto; grid-template-areas:"controls details actions";
+    }
+    html[data-skin="soundcloud"] .player-dock .transport-buttons { display:contents; }
+    html[data-skin="soundcloud"] .player-dock .transport-buttons :is(#prev-button,#next-button),
+    html[data-skin="soundcloud"] .player-dock :is(.now-cover,.expand-player,.progress-control),
+    html[data-skin="soundcloud"] .player-dock .player-preferences .sc-artist-link { display:none; }
+    html[data-skin="soundcloud"] .player-dock .transport-buttons #play-button {
+        grid-area:controls; width:40px; height:40px; margin:0;
+        background:radial-gradient(circle closest-side,#fff 81%,#161616 84% 86%,transparent 89%),
+                   conic-gradient(var(--accent) var(--ring,0%),#141414 var(--ring,0%));
+    }
+    html[data-skin="soundcloud"] .player-dock .now-info { display:flex; flex-direction:column; }
+    html[data-skin="soundcloud"] .player-dock #track-artist { order:1; margin:3px 0 0; font-weight:400; color:#ccc; }
+    html[data-skin="soundcloud"] .player-dock .player-preferences :is(#player-like,.dock-queue) { display:grid; width:40px; }
+    html[data-skin="soundcloud"] .player-dock .player-preferences #player-like { order:3; }
+    html[data-skin="soundcloud"] .player-dock #player-like .icon { width:20px; height:20px; stroke:currentColor; fill:none; }
+    html[data-skin="soundcloud"] .player-dock #player-like[aria-pressed=true] .icon { fill:currentColor; }
+    html[data-skin="soundcloud"] .player-dock .dock-queue .icon { width:20px; height:20px; }
+    html[data-skin="soundcloud"] .player-dock .dock-up-next { right:0; width:100%; border-radius:14px; bottom:calc(100% + 8px); }
+    html[data-skin="soundcloud"] .player-dock:has(.dock-up-next:not([hidden])) {
+        grid-template-areas:"controls details actions" "previous progress next"; border-radius:20px;
+    }
+    html[data-skin="soundcloud"] .player-dock:has(.dock-up-next:not([hidden])) .transport-buttons :is(#prev-button,#next-button) { display:grid; }
+    html[data-skin="soundcloud"] .player-dock #prev-button { grid-area:previous; }
+    html[data-skin="soundcloud"] .player-dock #next-button { grid-area:next; justify-self:end; }
+    html[data-skin="soundcloud"] .player-dock:has(.dock-up-next:not([hidden])) .progress-control {
+        display:flex; grid-column:2/-1; margin-right:42px; padding:0; gap:6px;
+    }
 }
