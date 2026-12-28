@@ -656,6 +656,13 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
     background:var(--accent); color:#0d110a; font:850 10px/1 Inter,Arial,sans-serif; letter-spacing:.035em; text-shadow:none;
 }
 .sc-pro svg { width:15px; height:15px; }
+@media (min-width:701px) {
+    [data-skin="soundcloud"] .sc-badges { order:1; margin-top:3px; }
+    .sc-pro {
+        font:400 21px/1 "Road Rage",Impact,sans-serif; letter-spacing:.045em;
+        padding:1px 10px 2px 6px; gap:6px; transform:skewX(-7deg) rotate(-2deg);
+    }
+}
 [data-skin="soundcloud"] #sets-section:not([hidden]) {
     display:grid; grid-template-columns:minmax(0,1fr) clamp(274px,27vw,342px); column-gap:28px;
     grid-template-areas:"banner banner" "tools tools" "status status" "sets side"; align-items:start;
