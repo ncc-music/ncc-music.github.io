@@ -1,9 +1,8 @@
 // A separate media element keeps clip seeking and recording off the main player's timeline.
 (() => {
-    const recommended = 20, minimum = 3;
-    const formatLimit = format => format === 'reel' ? 1200 : 60;
-    function clipLength(requested, duration, format) {
-        const max = Math.min(formatLimit(format), Math.floor(duration));
+    const recommended = 20, minimum = 15, maximum = 60;
+    function clipLength(requested, duration) {
+        const max = Math.min(maximum, Math.floor(duration));
         if (!Number.isFinite(max) || max < minimum) return 0;
         const value = Number.isFinite(requested) ? Math.round(requested) : recommended;
         return Math.min(max, Math.max(minimum, value));
@@ -63,59 +62,171 @@
         }
         return scan(0,buffer.byteLength,0);
     }
-    // One static cover. Only the waveform and the clock change during playback.
-    function drawCard(canvas, track, image, start, seconds = recommended) {
-        const ctx = canvas.getContext('2d'), green = '#b4da88';
-        const bg = ctx.createRadialGradient(360,395,20,360,395,470);
-        bg.addColorStop(0,'#394531'); bg.addColorStop(.6,'#1d211f'); bg.addColorStop(1,'#0e1011');
+    const inks = {
+        acid: ['#c0ff35','#76d63d'],
+        heat: ['#ff6139','#e41525'],
+        ice: ['#6af5ff','#4766ff']
+    };
+
+    // Choose a balanced line break without ever truncating the set name.
+    function titleLines(ctx, name, width) {
+        const title = name.trim().toUpperCase().replace(/\s+/g,' ');
+        const measure = text => ctx.measureText(text).width;
+        if (measure(title) <= width) return [title];
+        const words = title.split(' ');
+        let lines = [title], best = Infinity;
+        for (let i=1; i<words.length; i++) {
+            const pair = [words.slice(0,i).join(' '), words.slice(i).join(' ')];
+            const score = Math.max(...pair.map(measure));
+            if (score < best) { best = score; lines = pair; }
+        }
+        return lines;
+    }
+
+    // Cache the print and cover at export resolution. Only the spectrum,
+    // turntable marks and waveform need drawing on each video frame.
+    function drawCard(canvas, track, image, start, seconds = recommended, ink = 'acid') {
+        const layer = document.createElement('canvas');
+        layer.width = 720; layer.height = 1280;
+        const ctx = layer.getContext('2d'), screen = canvas.getContext('2d');
+        const [accent,deep] = inks[ink], black = '#090a0b', paper = '#faf9ed';
+        const tau = Math.PI*2, cx = 360, cy = 512;
+        const circle = (x,y,r,color) => {
+            ctx.beginPath(); ctx.arc(x,y,r,0,tau); ctx.fillStyle = color; ctx.fill();
+        };
+        const bg = ctx.createLinearGradient(90,20,570,910);
+        bg.addColorStop(0,accent); bg.addColorStop(.72,deep); bg.addColorStop(1,black);
         ctx.fillStyle = bg; ctx.fillRect(0,0,720,1280);
-        ctx.lineWidth = 1;
-        for (let r = 230; r < 420; r += 9) {
-            ctx.strokeStyle = r % 27 === 14 ? '#cbe3b210' : '#cbe3b207';
-            ctx.beginPath(); ctx.arc(360,409,r,0,Math.PI*2); ctx.stroke();
+        // Oversized screen-printed patterns run off the edges of the poster.
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.fillStyle = '#08090927';
+        if (ink === 'heat') {
+            ctx.rotate(.6);
+            for (let i=-750;i<750;i+=96) {
+                ctx.fillRect(i,-760,48,1500); ctx.fillRect(i+55,-760,5,1500);
+            }
+        } else if (ink === 'ice') {
+            ctx.rotate(-.38); ctx.strokeStyle = '#ffffff57'; ctx.lineWidth = 2;
+            for (let i=0;i<52;i++) {
+                ctx.rotate(.032); ctx.strokeRect(-120-i*9,-120-i*9,240+i*18,240+i*18);
+            }
+        } else {
+            for (let i=0;i<54;i++) {
+                ctx.rotate(tau/54);
+                ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(800,0); ctx.lineTo(800,38); ctx.fill();
+            }
         }
+        ctx.restore();
+        for (let y=0;y<885;y+=10) {
+            const radius = 1.8 + 1.5*Math.cos(y*.012);
+            for (let x=(y%20)/2;x<720;x+=10) circle(x,y,radius,'#0b0e102a');
+        }
+        const fade = ctx.createLinearGradient(0,580,0,823);
+        fade.addColorStop(0,'#090a0b00'); fade.addColorStop(1,black);
+        ctx.fillStyle = fade; ctx.fillRect(0,580,720,700);
+        circle(cx,cy,278,black);
+        for (let r=203;r<273;r+=4) {
+            ctx.strokeStyle = r%3 ? '#242629' : '#383a3d';
+            ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx,cy,r,0,tau); ctx.stroke();
+        }
+        const glow = ctx.createRadialGradient(cx,cy,65,cx,cy,222);
+        glow.addColorStop(0,deep); glow.addColorStop(1,black);
+        circle(cx,cy,222,glow);
         if (image) {
-            const scale = 492 / Math.max(image.naturalWidth, image.naturalHeight);
-            const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-            ctx.drawImage(image,360-w/2,409-h/2,w,h);
+            const edge = track.animationPosterUrl && !image.src?.includes('calavera-metalica.webp') ? 322 : 454;
+            const scale = edge / Math.max(image.naturalWidth, image.naturalHeight);
+            const w = image.naturalWidth*scale, h = image.naturalHeight*scale;
+            ctx.drawImage(image,cx-w/2,cy-h/2,w,h);
         }
-        ctx.fillStyle = green;
-        ctx.beginPath(); ctx.arc(93,753,40,0,2*Math.PI); ctx.fill();
-        ctx.fillStyle = '#101211';
-        ctx.beginPath(); ctx.moveTo(84,734); ctx.lineTo(84,772); ctx.lineTo(113,753); ctx.fill();
-        ctx.textAlign = 'left';
-        ctx.font = 'bold 25px Arial, sans-serif'; ctx.fillStyle = green;
-        ctx.fillText('CARDÚ',155,724);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 43px Arial, sans-serif';
-        const lines = [''];
-        for (const word of track.name.split(/\s+/)) {
-            const i = lines.length-1, next = (lines[i] + ' ' + word).trim();
-            if (!i && lines[i] && ctx.measureText(next).width > 510) lines.push(word);
-            else lines[i] = next;
-        }
-        lines.forEach((line,i) => ctx.fillText(line,155,777+i*47,510));
-        ctx.textAlign = 'center'; ctx.fillStyle = green;
-        ctx.font = '62px "Road Rage", Impact, sans-serif';
-        ctx.fillText('NCC.AR',360,1118);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.save();
+        ctx.translate(cx,211); ctx.rotate(-.065);
+        ctx.fillStyle = black;
+        ctx.font = '900 23px Arial,sans-serif';
+        ctx.fillText('M I X E D   B Y',0,-70);
+        ctx.fillRect(-185,-72,82,4); ctx.fillRect(103,-72,82,4);
+        ctx.font = '166px "Road Rage",Impact,sans-serif';
+        const word = 'CARDÚ', metrics = ctx.measureText(word);
+        const y = ((metrics.actualBoundingBoxAscent || 0) - (metrics.actualBoundingBoxDescent || 0))/2;
+        ctx.scale(408/Math.max(1,metrics.width),1);
+        ctx.strokeStyle = black; ctx.lineWidth = 13; ctx.lineJoin = 'round';
+        ctx.strokeText(word,0,y+12); ctx.fillStyle = paper; ctx.fillText(word,0,y+12);
+        ctx.restore();
+
+        // A play mark and high-contrast title are readable even in a small preview.
+        const headline = '900 61px Arial, sans-serif';
+        ctx.font = headline;
+        const lines = titleLines(ctx,track.name,540);
+        const size = lines.length > 1 ? 51 : 61;
+        const titleWidth = Math.min(526,Math.max(...lines.map(s => ctx.measureText(s).width))*size/61);
+        const x = cx - (titleWidth+96)/2;
+        circle(x+36,799,36,accent);
+        ctx.beginPath(); ctx.moveTo(x+27,782); ctx.lineTo(x+53,799); ctx.lineTo(x+27,816);
+        ctx.fillStyle = black; ctx.fill();
+        ctx.fillStyle = paper; ctx.textAlign = 'left'; ctx.font = '900 '+size+'px Arial,sans-serif';
+        lines.forEach((line,i) => ctx.fillText(line,x+96,803+(i-(lines.length-1)/2)*54,526));
+
+        ctx.save();
+        ctx.translate(cx,1055); ctx.rotate(-.035);
+        ctx.fillStyle = accent; ctx.fillRect(-395,-43,790,86);
+        ctx.fillStyle = black; ctx.textAlign = 'right'; ctx.font = '900 25px Arial,sans-serif';
+        ctx.fillText('FULL SET',-54,1);
+        ctx.fillRect(-30,-2,42,5);
+        ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(16,0); ctx.lineTo(0,13);
+        ctx.lineWidth = 5; ctx.strokeStyle = black; ctx.stroke();
+        ctx.textAlign = 'left'; ctx.font = '78px "Road Rage",Impact,sans-serif';
+        ctx.fillText('NCC.AR',40,3,190);
+        ctx.transform(1,0,-.38,1,0,0);
+        for (let i=0;i<10;i++) for (const sign of [-1,1]) ctx.fillRect(sign*(245+i*15),-43,7,86);
+        ctx.restore();
+
         const peaks = track.peaks || [];
-        const bars = Array.from({length:102}, (_,i) => {
-            const peak = Number(peaks[Math.floor(i * peaks.length / 102)]) || 0;
-            return Math.round(5 + 80 * Math.min(1, Math.abs(peak)));
+        const bars = Array.from({length:104}, (_,i) => {
+            const from = Math.floor(i*peaks.length/104), to = Math.ceil((i+1)*peaks.length/104);
+            let peak = 0;
+            for (let j=from;j<to;j++) peak = Math.max(peak,Math.abs(peaks[j]) || 0);
+            return 4+Math.round(42*Math.min(1,peak));
         });
-        ctx.font = 'bold 23px monospace';
-        return fraction => {
-            ctx.fillStyle = '#0e1011'; ctx.fillRect(0,843,720,193);
-            bars.forEach((h,i) => {
-                ctx.fillStyle = i < fraction * bars.length ? green : '#8b908c';
-                ctx.fillRect(55 + i*6,935-h,4,h);
-                ctx.globalAlpha = .38;
-                ctx.fillRect(55 + i*6,939,4,Math.round(h*.38));
-                ctx.globalAlpha = 1;
+        const marks = Array.from({length:144},(_,i) => {
+            const angle = tau*i/144;
+            return [Math.cos(angle),Math.sin(angle)];
+        });
+        return (fraction,bins) => {
+            const elapsed = fraction*seconds;
+            screen.drawImage(layer,0,0);
+            screen.save();
+            screen.translate(cx,cy);
+            screen.lineWidth = 4;
+            screen.strokeStyle = accent;
+            screen.beginPath();
+            marks.forEach(([dx,dy],i) => {
+                // Leave space at the top for the artist and below for the title.
+                if (Math.abs(dy) > .82) return;
+                const band = Math.round(2+Math.pow(Math.abs(dy),2)*166);
+                const loudness = bins ? bins[band]/255 : .3;
+                const outer = 236 + 32*loudness + (i%4 === 0 ? 5 : 0);
+                screen.moveTo(dx*229,dy*229); screen.lineTo(dx*outer,dy*outer);
             });
-            ctx.textAlign = 'left'; ctx.fillStyle = green;
-            ctx.fillText(time(start + seconds * fraction),55,1013);
-            ctx.textAlign = 'right'; ctx.fillStyle = '#dde0dc';
-            ctx.fillText(time(start+seconds),665,1013);
+            screen.stroke();
+            screen.strokeStyle = paper; screen.lineWidth = 3;
+            for (let i=0;i<2;i++) {
+                const angle = (elapsed*.8+i*Math.PI);
+                screen.beginPath(); screen.arc(0,0,221,angle,angle+.88); screen.stroke();
+            }
+            screen.restore();
+            bars.forEach((height,i) => {
+                const h = peaks.length ? height : 5+((bins?.[i+2] || 0)/255)*39;
+                screen.fillStyle = i < fraction*bars.length ? accent : '#e4e4df';
+                screen.fillRect(50+i*6,912-h,4,h);
+                screen.globalAlpha = .45; screen.fillRect(50+i*6,916,4,Math.round(h*.55)); screen.globalAlpha = 1;
+            });
+            screen.fillStyle = accent;
+            screen.fillRect(49+fraction*624,861,3,85);
+            screen.textAlign = 'left'; screen.font = 'bold 22px monospace';
+            screen.fillText(time(start+elapsed),50,976);
+            screen.textAlign = 'right'; screen.fillStyle = paper;
+            screen.fillText(time(start+seconds),672,976);
         };
     }
 
@@ -129,13 +240,15 @@
     }
 
     // Transfer only an edit decision, never a private blob URL or an arbitrary media URL.
-    function clipHash(slug, format, start, seconds) {
-        return '#ig=' + [format, start, seconds, encodeURIComponent(slug)].join(',');
+    function clipHash(slug, format, start, seconds, ink = 'acid') {
+        const fields = [format, start, seconds, encodeURIComponent(slug)];
+        if (ink !== 'acid') fields.push(ink);
+        return '#ig=' + fields.join(',');
     }
     function readClip(hash) {
-        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})$/.exec(hash);
-        if (!m || +m[3] < minimum || +m[3] > formatLimit(m[1])) return null;
-        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3] }; }
+        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(acid|heat|ice))?$/.exec(hash);
+        if (!m || +m[3] < minimum || +m[3] > maximum) return null;
+        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3], ink:m[5] || 'acid' }; }
         catch { return null; }
     }
     function canSend(nav, file) {
@@ -185,13 +298,15 @@
             <div class="ig-art"><canvas width="720" height="1280" aria-label="Vista previa de la historia"></canvas>
                 <video controls playsinline hidden></video></div>
             <div class="ig-tools">
-                <strong class="ig-name"></strong>
+                <div class="ig-heading"><strong class="ig-name"></strong>
+                    <div class="ig-inks" role="group" aria-label="Color de portada"></div>
+                </div>
                 <div class="ig-length">
                     <select class="ig-format" aria-label="Formato de publicación">
-                        <option value="story">Story · 60 s máx.</option>
-                        <option value="reel">Reel · 20 min máx.</option>
+                        <option value="story">Story · 15–60 s</option>
+                        <option value="reel">Reel · 15–60 s</option>
                     </select>
-                    <label><input type="number" class="ig-seconds" min="3" step="1" inputmode="numeric" aria-label="Duración en segundos"> s</label>
+                    <label><input type="number" class="ig-seconds" min="15" max="60" step="1" inputmode="numeric" aria-label="Duración en segundos"> s</label>
                 </div>
                 <div class="ig-presets" role="group" aria-label="Duraciones rápidas"></div>
                 <p class="ig-tip">Recomendado · 20 s</p>
@@ -247,13 +362,30 @@
         const format = find('.ig-format'), lengthInput = find('.ig-seconds');
         if (selection) format.value = selection.format;
         let requested = selection?.seconds ?? recommended, seconds = recommended;
+        let ink = selection?.ink || 'acid';
+        const swatches = Object.entries(inks).map(([name,[color]]) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('aria-label',{acid:'Verde ácido',heat:'Rojo industrial',ice:'Azul hielo'}[name]);
+            button.style.setProperty('--ink',color);
+            button.dataset.ink = name;
+            button.onclick = () => {
+                if (name === ink || (operation && !operation.quick)) return;
+                const restart = operation?.quick || (file && instagram && shareable && !bridge);
+                ink = name;
+                choose(start);
+                if (restart && !generate.disabled) runClip(true,true);
+            };
+            find('.ig-inks').append(button);
+            return button;
+        });
         const shareable = social && supported && acceptsVideo(navigator,mime);
         box.classList.toggle('ig-qr-first',social && !shareable && !bridge);
         const exportLabel = () => direct() ? 'Crear historia en Instagram'
             : shareable ? 'Preparar para Instagram'
             : (mime.startsWith('video/mp4') ? 'Crear MP4 · ' : 'Crear video · ') + seconds + ' s';
         function presets() {
-            const values = format.value === 'story' ? [10,15,20,30,60] : [20,30,60,90,180];
+            const values = [15,20,30,45,60];
             find('.ig-presets').replaceChildren(...values.map(n => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -269,10 +401,10 @@
         source.crossOrigin = 'anonymous';
         const sources = [...new Set([track.url, track.waveformUrl].filter(Boolean))];
         let duration = Number(track.duration) || 0, start = selection?.start ?? Math.floor(position || 0);
-        let image, paint, context, output, monitor, analyser, level, graph, file, objectURL;
+        let image, paint, context, output, monitor, analyser, level, bins, graph, file, objectURL;
         let operation, closed = false, resumeMain = false, cueTimer;
         const originalAudio = player.currentSrc;
-        const phoneLink = () => new URL('/',url).href + clipHash(track.slug,format.value,start,seconds);
+        const phoneLink = () => new URL('/',url).href + clipHash(track.slug,format.value,start,seconds,ink);
         function hideTransfer() {
             transfer.hidden = true;
             phone.setAttribute('aria-expanded','false');
@@ -318,7 +450,7 @@
             generate.hidden = false;
         }
         function draw() {
-            paint = drawCard(canvas,track,image,start,seconds);
+            paint = drawCard(canvas,track,image,start,seconds,ink);
             paint(0);
         }
         function prime() {
@@ -334,10 +466,11 @@
             hideTransfer();
             resetFile();
             const known = Number.isFinite(duration) && duration > 0;
-            const length = clipLength(requested,duration,format.value);
+            for (const button of swatches) button.setAttribute('aria-pressed', String(ink === button.dataset.ink));
+            const length = clipLength(requested,duration);
             const valid = length > 0;
             seconds = length || recommended;
-            lengthInput.max = known ? Math.max(minimum,Math.min(formatLimit(format.value),Math.floor(duration))) : formatLimit(format.value);
+            lengthInput.max = known ? Math.max(minimum,Math.min(maximum,Math.floor(duration))) : maximum;
             lengthInput.value = seconds;
             for (const button of box.querySelectorAll('[data-seconds]')) {
                 button.disabled = !valid || Number(button.dataset.seconds) > Number(lengthInput.max);
@@ -347,9 +480,7 @@
             generate.textContent = exportLabel();
             find('.ig-tip').textContent = valid && bridge && instagram && format.value === 'story'
                 ? 'Hasta 20 s se abre Instagram con el video. Para más duración usá Compartir.'
-                : !valid || duration < recommended ? '' : seconds > 60
-                ? 'La exportación se hace en tiempo real. Mantené la pantalla activa.'
-                : 'Recomendado · 20 s';
+                : !valid || duration < recommended ? '' : 'Recomendado · 20 s';
             if (known) start = clampStart(Math.round(value),duration,seconds);
             slider.max = valid ? Math.floor(duration - seconds) : 0;
             slider.value = start;
@@ -363,7 +494,7 @@
             for (const control of box.querySelectorAll('input,[data-step],.ig-preview')) control.disabled = !valid;
             generate.disabled = !supported || !valid;
             phone.hidden = !(social && valid && track.slug && track.published !== false);
-            note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 3 segundos.'
+            note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 15 segundos.'
                 : !supported ? 'Este navegador solo permite compartir el enlace.'
                 : mime.startsWith('video/webm') ? 'Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.' : '';
             draw();
@@ -394,6 +525,11 @@
         };
         choose(start);
         loadSource();
+        let fontPending = Boolean(document.fonts && !document.fonts.check('166px "Road Rage"'));
+        if (fontPending) document.fonts.load('166px "Road Rage"').catch(() => {}).finally(() => {
+            fontPending = false;
+            if (!closed && !operation?.clock) draw();
+        });
         const cover = new Image();
         cover.crossOrigin = 'anonymous';
         cover.onload = () => {
@@ -403,13 +539,9 @@
         };
         cover.onerror = () => { cover.onerror = null; cover.src = '/assets/social/calavera-metalica.webp'; };
         cover.src = track.animationPosterUrl || '/assets/social/calavera-metalica.webp';
-        format.onchange = () => {
-            requested = Math.min(seconds,formatLimit(format.value));
-            presets();
-            choose(start);
-        };
+        format.onchange = () => choose(start);
         lengthInput.onchange = () => {
-            requested = clipLength(lengthInput.valueAsNumber,duration,format.value);
+            requested = clipLength(lengthInput.valueAsNumber,duration);
             choose(start);
         };
         lengthInput.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); lengthInput.blur(); } };
@@ -428,6 +560,7 @@
                 return;
             }
             for (const item of box.querySelectorAll('input,select,[data-step]')) item.disabled = busy;
+            for (const button of swatches) button.disabled = busy;
             phone.disabled = busy;
             preview.disabled = busy && recording;
             generate.disabled = !supported || (busy && !recording);
@@ -437,6 +570,7 @@
         }
         function stop(run) {
             clearTimeout(run.startTimer);
+            clearTimeout(run.finishTimer);
             clearInterval(run.clock);
             clearTimeout(run.timeout);
             source.pause(); source.muted = false;
@@ -456,7 +590,7 @@
             if (!run.ended || !run.sound || !run.chunks.length) return cancel('No se pudo completar el video con sonido. Probá otro tramo o navegador.');
             const type = mime.split(';')[0];
             const ext = type === 'video/mp4' ? 'mp4' : 'webm';
-            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-classic.' + ext, { type });
+            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-' + ink + '.' + ext, { type });
             run.chunks.length = 0;
             if (ext === 'mp4') {
                 // Reject a video-only recording even when the input analyser saw sound.
@@ -470,7 +604,7 @@
             operation = null;
             lock(false,false);
             if (shareable && seconds <= 20 && encoded.size < 16000000) {
-                recentClip = {track, url:track.url, start, seconds, encoded};
+                recentClip = {track, url:track.url, start, seconds, ink, encoded};
             }
             displayFile(encoded,run.direct);
         }
@@ -523,6 +657,8 @@
                 graph = context.createMediaElementSource(source);
                 analyser = context.createAnalyser();
                 analyser.fftSize = 1024;
+                analyser.smoothingTimeConstant = .72;
+                bins = new Uint8Array(analyser.frequencyBinCount);
                 level = new Float32Array(analyser.fftSize);
                 output = context.createMediaStreamDestination();
                 graph.connect(analyser);
@@ -552,7 +688,8 @@
                     run.sound = level.some(sample => Math.abs(sample) > .0001);
                 }
             }
-            paint(Math.min(1, Math.max(0,elapsed / seconds)));
+            if (analyser) analyser.getByteFrequencyData(bins);
+            paint(Math.min(1, Math.max(0,elapsed / seconds)),bins);
             const remaining = Math.max(0,Math.ceil(seconds - elapsed));
             if (remaining !== run.remaining) {
                 run.remaining = remaining;
@@ -560,12 +697,17 @@
             }
             // Leave two frames for encoder rounding at platform boundaries.
             const end = run.direct && seconds === 20 ? 19.92 :
-                seconds === formatLimit(format.value) && run.recorder ? seconds - .08 : seconds;
+                seconds === maximum && run.recorder ? seconds - .16 : seconds;
             if (elapsed >= end || source.ended) {
                 run.ended = true;
                 if (elapsed < seconds - 0.25) return cancel('El audio terminó antes de completar el recorte.');
                 if (!run.recorder) return cancel();
-                stop(run);
+                // Pad only the last frame at the minimum, never include the next audio cue.
+                if (seconds === minimum) {
+                    source.pause();
+                    paint(1,bins);
+                    run.finishTimer = setTimeout(() => stop(run),160);
+                } else stop(run);
                 note.textContent = 'Preparando el archivo…';
             }
         }
@@ -583,7 +725,7 @@
         function cue(run) {
             if (!run || closed || operation !== run || run.ended || run.clock) return;
             clearTimeout(run.startTimer);
-            if (run.recording && !image && !cover.complete) {
+            if (run.recording && (fontPending || (!image && !cover.complete))) {
                 run.startTimer = setTimeout(() => cue(run),40);
                 return;
             }
@@ -727,12 +869,12 @@
         if (instagram && !selection && !bridge && shareable && !generate.disabled &&
                 !document.hidden && navigator.userActivation?.isActive !== false) {
             if (recentClip?.track === track && recentClip.url === track.url &&
-                    recentClip.start === start && recentClip.seconds === seconds) {
+                    recentClip.start === start && recentClip.seconds === seconds && recentClip.ink === ink) {
                 displayFile(recentClip.encoded,false);
             } else {
                 runClip(true,true);
             }
         }
     }
-    window.NCCInstagram = { open, recordingType, readClip };
+    window.NCCInstagram = { open, recordingType, readClip, drawCard };
 })();

@@ -11,7 +11,7 @@ El proyecto abre [el editor de NCC](https://ncc.ar/#sets) en una vista nativa. L
 
 ## Prueba en el teléfono
 
-- Abrí **NCC Stories** en el iPhone. Elegí un set, **Compartir → Instagram → Story** y un tramo de 3 a 20 segundos. Escuchalo y tocá **Crear historia en Instagram**. Mantené la app visible durante la grabación.
+- Abrí **NCC Stories** en el iPhone. Elegí un set, **Compartir → Instagram → Story** y un tramo de 15 a 20 segundos. Escuchalo y tocá **Crear historia en Instagram**. Mantené la app visible durante la grabación.
 - Si iOS pide permiso para pegar en Instagram, permitilo para transferir el MP4. Comprobá que coincidan la portada y el comienzo del audio. Cerrá el borrador para probar sin publicar.
 - Verificá que al cancelar la grabación no se abra Instagram. Probá también un recorte de 30 segundos y un Reel. Ambos deben conservar su duración y usar el menú de compartir.
 - Si falta Instagram o el App ID, se usa el editor web normal. Tras instalar Instagram, cerrá y volvé a abrir NCC Stories. Un App ID inválido puede provocar un rechazo de Instagram aunque la app se abra.

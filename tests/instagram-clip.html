@@ -3,9 +3,17 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prueba de exportación de video NCC</title>
+<title>CARDÚ · NCC Stories</title>
+<style>
+    body { margin:0; background:#090a0b; color:#eee; }
+    .prints { display:flex; justify-content:center; gap:1.2vw; margin:3vh auto; flex-wrap:wrap; }
+    .prints canvas { width:min(31vw,51dvh); height:auto; }
+    #covers:target ~ main { display:none; }
+    @media(max-width:620px) { .prints canvas { width:90vw; } .prints { gap:4vw; } }
+</style>
 <link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="../skins.css?v=20261228quick">
+<link rel="stylesheet" href="../skins.css?v=20261228promo">
+<section id="covers" class="prints" aria-label="CARDÚ · NCC Stories"></section>
 <main>
     <p>Prueba local con señal sintética, sin usar el catálogo.</p>
     <button type="button" class="ig-shortcut" id="start">Probar recorte</button>
@@ -13,11 +21,24 @@
         <div class="dialog-heading"><h2>Compartir</h2><button class="dialog-close" type="button">Cerrar</button></div>
     </dialog>
 </main>
-<script src="../js/instagram-clip.js?v=20261228quick"></script>
+<script src="../js/instagram-clip.js?v=20261228promo"></script>
 <script>
-    // Browser integration test: a quiet 570-second calibration tone with a silent lead-in.
+    // Review the same renderer used for export, without loading any audio.
+    const skull = new Image();
+    skull.src = '../assets/social/calavera-metalica.webp';
+    Promise.all([skull.decode(),document.fonts.load('166px "Road Rage"')]).then(() => {
+        for (const ink of ['acid','heat','ice']) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 720; canvas.height = 1280;
+            canvas.setAttribute('aria-label',ink);
+            const track = {name:'WICK & FRIENDS',peaks:Array.from({length:104},(_,i)=>.26+.71*Math.abs(Math.sin(i*i*2.7)))};
+            NCCInstagram.drawCard(canvas,track,skull,511,20,ink)(.38);
+            document.getElementById('covers').append(canvas);
+        }
+    });
+    // Browser integration test: a quiet calibration tone with a silent lead-in.
     function fixture() {
-        const rate = 8000, n = 570 * rate, bytes = new Uint8Array(44 + n * 2);
+        const rate = 8000, n = 571 * rate, bytes = new Uint8Array(44 + n * 2);
         const data = new DataView(bytes.buffer);
         const tag = (offset, text) => bytes.set(new TextEncoder().encode(text),offset);
         const u32 = (offset, value) => data.setUint32(offset,value,true);
@@ -31,7 +52,7 @@
     document.getElementById('start').onclick = () => {
         const url = fixture();
         const player = new Audio();
-        const track = {url, slug:'ncc-test', name:'NCC / TEST', duration:570, peaks:[.3,.5,.6,.4,.7,.8], animationPosterUrl:'../assets/social/calavera-metalica.webp'};
+        const track = {url, slug:'ncc-test', name:'WICK & FRIENDS', duration:571, peaks:Array.from({length:104},(_,i)=>.35+.6*Math.abs(Math.sin(i*i*2.7))), animationPosterUrl:'../assets/social/calavera-metalica.webp'};
         dialog.showModal();
         NCCInstagram.open({dialog,track,url:location.href,player,position:511,copy:()=>false});
         dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});

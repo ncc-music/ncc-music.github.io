@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
-function setup(supports) {
+function setup(supports,document) {
     const MediaRecorder = { isTypeSupported:supports };
-    const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder, btoa, File:require('node:buffer').File});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
+    const ctx = vm.createContext({window:{MediaRecorder}, document, MediaRecorder, btoa, File:require('node:buffer').File});
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,titleLines,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
     return ctx.window.NCCInstagram;
 }
 test('Instagram checks video sharing without opening a picker or offering a link instead', () => {
@@ -72,8 +72,15 @@ test('phone handoff restores clip selection and rejects malformed lengths', () =
     assert.equal(clip.start,511);
     assert.equal(clip.seconds,30);
     assert.equal(clip.format,'story');
-    assert.equal(readClip('#ig=reel,511,1200,set').seconds,1200);
-    for (const hash of ['#ig=story,-1,30,set','#ig=story,0,61,set','#ig=story,0,0,set','#ig=reel,0,1201,set','#ig=story,5,30,%ZZ','#sets']) {
+    assert.equal(clip.ink,'acid');
+    for (const ink of ['acid','ice','heat']) {
+        const reel = readClip(clipHash('set,ñ','reel',511,60,ink));
+        assert.equal(reel.ink,ink);
+        assert.equal(reel.slug,'set,ñ');
+        assert.equal(reel.seconds,60);
+    }
+    assert.equal(readClip('#ig=story,0,15,set').seconds,15);
+    for (const hash of ['#ig=story,-1,30,set','#ig=story,0,61,set','#ig=story,0,0,set','#ig=reel,0,61,set','#ig=reel,0,14,set','#ig=story,0,14,set','#ig=reel,0,15,set,unknown','#ig=story,5,30,%ZZ','#sets']) {
         assert.equal(readClip(hash),null);
     }
 });
@@ -126,29 +133,37 @@ test('08:31 waits for metadata, retries ignored seeks and only starts at the cue
     media.currentTime = start + 1;
     assert.equal(cueState(media,start),'seek');
 });
-test('NCC artwork keeps static layers and updates the reflected waveform and clock only', () => {
-    const {drawCard} = setup();
-    const labels = [];
+test('promo cover caches its print, keeps the title, animates the spectrum and advances the clock', () => {
+    const labels = [], rays = [];
     let images = 0;
+    const gradient = () => ({addColorStop(){}});
     const ctx = new Proxy({drawImage(){images++},fillText(text){labels.push(text)},
-        measureText(){return {width:40}}, createRadialGradient(){return {addColorStop(){}}}},
+        measureText(text){return {width:text.length*30}},createRadialGradient:gradient,createLinearGradient:gradient},
         {get(target,key){return target[key] ?? (()=>{});}});
-    const paint = drawCard({getContext:()=>ctx},{name:'Test',peaks:[0,.4,.9]},
+    const screen = new Proxy({fillText(text){labels.push(text)},lineTo(x,y){rays.push(Math.hypot(x,y))}},
+        {get(target,key){return target[key] ?? (()=>{});}});
+    const {drawCard,titleLines} = setup(null,{createElement:()=>({getContext:()=>ctx})});
+    const name = 'WICK & FRIENDS / TECHNO SESSION';
+    assert.equal(titleLines(ctx,name,540).join(' '),name);
+    const paint = drawCard({getContext:()=>screen},{name,peaks:[0,.4,.9]},
         {naturalWidth:640,naturalHeight:640},511,30);
-    paint(0); paint(.5); paint(1);
+    paint(0,new Uint8Array(512));
+    const low = Math.max(...rays);
+    paint(.5,new Uint8Array(512).fill(240)); paint(1);
+    assert.ok(Math.max(...rays) > low);
     assert.equal(images,1);
+    assert.ok(labels.includes('NCC.AR') && labels.includes('CARDÚ'));
     assert.deepEqual(labels.slice(-6),['08:31','09:01','08:46','09:01','09:01','09:01']);
-    assert.doesNotMatch(source,/class="ig-style"/);
 });
 test('stories and reels bound start and length without requiring 20 seconds', () => {
     const {clipLength,clampStart} = setup(()=>true);
     assert.equal(clipLength(NaN,7200,'story'),20);
     assert.equal(clipLength(15,7200,'story'),15);
     assert.equal(clipLength(61,7200,'story'),60);
-    assert.equal(clipLength(95,7200,'reel'),95);
-    assert.equal(clipLength(9999,7200,'reel'),1200);
-    assert.equal(clipLength(0,7200,'story'),3);
-    assert.equal(clipLength(20,2.8,'reel'),0);
+    assert.equal(clipLength(95,7200,'reel'),60);
+    assert.equal(clipLength(9999,7200,'reel'),60);
+    assert.equal(clipLength(0,7200,'story'),15);
+    assert.equal(clipLength(20,14.9,'reel'),0);
     assert.equal(clipLength(20,15.9,'reel'),15);
     assert.equal(clampStart(7200,7200.1,90),7110);
     assert.equal(clampStart(35,36,3),33);
