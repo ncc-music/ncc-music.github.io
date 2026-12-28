@@ -93,9 +93,132 @@
     setView(false);
     tvView.addEventListener('click', () => setView(!listView));
     tvControls.append(tvPlay, tvView);
-    info.append(artist, genre, locationLabel, tvControls);
-    profile.append(avatar, info, tagline, formats);
+    const badges = node('div','sc-badges');
+    const pro = node('small','sc-pro');
+    pro.title = 'Artist Pro · Edición NCC';
+    pro.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1C5.8 1 1 5.5 1 11c0 4.4 2 6.5 5 7.4V22h3v-3h2v3h2v-3h2v3h3v-3.6c3-1 5-3 5-7.4C23 5.5 18.2 1 12 1ZM6 10a2.5 3.3 0 1 0 5 0 2.5 3.3 0 1 0-5 0Zm7 0a2.5 3.3 0 1 0 5 0 2.5 3.3 0 1 0-5 0Zm-1 3-2 3h4z"/></svg>ARTIST PRO';
+    badges.append(pro,formats);
+    info.append(artist, genre, locationLabel, tvControls, badges);
+    profile.append(avatar, info, tagline);
     section.prepend(profile);
+    let sidebar;
+    // Public SoundCloud profile snapshot. Keep the date visible alongside the external links.
+    function buildSoundCloudSidebar() {
+        const base = 'https://soundcloud.com';
+        const account = '/nicolascardu';
+        const profileData = {
+            date:'28 dic 2026', followers:69, following:241, tracks:10, likes:137,
+            favorites:[
+                ['Artaphine', 'SDB - Symphony [Artaphine Premiere]', '/artaphine/sdb-symphony-artaphine-premiere', 'artworks-000476637303-whyxgf', '287K reproducciones'],
+                ['Wick', 'V+1032D Wick - Bite Force', '/wild369wick/sets/wick-bite-force', 'artworks-SHiayFjR6Xm2kgPJ-4VF8jg', 'EP · 2026'],
+                ['CVNSUMED', 'Methodical Ruler', '/cvnsumed/methodical-ruler', 'artworks-61OpYboTZ1NlNCnS-m6eEVg', '34,9K reproducciones']
+            ],
+            artists:[
+                ['Somniac One', '/somniac_one', 'avatars-JG1JLKx7q5B9DhVG-Uir8HQ', '11,5K', 30],
+                ['IMPVLSIV', '/impvlsivtech', 'avatars-UfcMZ9yzo8ywpjZt-fpPO0Q', '469', 3],
+                ['TÉNÈBRE', '/tenebreaudio', 'avatars-cEyjV0W7zzcgEz61-D681og', '3.030', 109]
+            ],
+            comments:[
+                ['Being human', '/nat_amenraw/being-human'],
+                ['05:46', '/6ejou/54b'],
+                ["i don't belong here", '/6ejou/idontelonghere']
+            ]
+        };
+        function link(path, label, cls = '') {
+            const a = node('a', cls, label);
+            a.href = path.startsWith('/') ? base + path : path;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            return a;
+        }
+        function thumbnail(key) {
+            const img = node('img','');
+            img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.alt = '';
+            img.src = 'https://i1.sndcdn.com/' + key + '-t120x120.jpg';
+            img.addEventListener('error', () => { img.src = avatar.src; }, { once:true });
+            return img;
+        }
+        const aside = node('aside','sc-sidebar');
+        aside.setAttribute('aria-label','Perfil de CARDÚ en SoundCloud');
+        const stats = node('div','sc-stats');
+        for (const [label, key] of [['Seguidores','followers'],['Siguiendo','following'],['Pistas','tracks']]) {
+            const stat = link(account + '/' + key);
+            stat.append(node('span','',label),node('strong','',profileData[key]));
+            stats.append(stat);
+        }
+        const details = node('div','sc-activity');
+        details.id = 'sc-activity';
+        const toggle = node('button','sc-more','Perfil');
+        toggle.type = 'button';
+        toggle.setAttribute('aria-controls', details.id);
+        toggle.setAttribute('aria-expanded','false');
+        toggle.onclick = () => {
+            const open = toggle.getAttribute('aria-expanded') !== 'true';
+            toggle.setAttribute('aria-expanded',String(open));
+            aside.classList.toggle('is-open',open);
+        };
+        stats.append(toggle);
+        const stamp = node('small','sc-stamp','SoundCloud · ' + profileData.date);
+        const follow = link(account,'Seguir en SoundCloud','sc-follow');
+        follow.title = 'Abrir el perfil de CARDÚ en SoundCloud';
+        const booking = node('p','sc-booking','Booking · ');
+        booking.append(link('mailto:info@ncc.ar','info@ncc.ar'));
+        const socials = node('div','sc-networks');
+        for (const name of ['Instagram','Facebook','Telegram']) {
+            const original = header.querySelector('a[aria-label^="' + name + '"]');
+            if (!original?.href) continue;
+            const network = link(original.href);
+            const mark = node('img','');
+            mark.src = original.querySelector('img').src;
+            mark.alt = '';
+            network.append(mark,name);
+            socials.append(network);
+        }
+        details.append(follow,booking,socials);
+        function group(title, path) {
+            const block = node('section','sc-group');
+            const heading = node('h3','',title);
+            const all = link(account + '/' + path,'Ver todo');
+            all.setAttribute('aria-label','Ver todo · ' + title);
+            heading.append(all);
+            block.append(heading);
+            details.append(block);
+            return block;
+        }
+        const likes = group(profileData.likes + ' Me gusta','likes');
+        for (const [artist,title,path,art,meta] of profileData.favorites) {
+            const item = link(path,null,'sc-item');
+            const copy = node('span','');
+            copy.append(node('span','',artist),node('b','',title),node('small','',meta));
+            item.title = title;
+            item.append(thumbnail(art),copy);
+            likes.append(item);
+        }
+        const following = group(profileData.following + ' Siguiendo','following');
+        for (const [name,path,art,count,tracks] of profileData.artists) {
+            const item = link(path,null,'sc-item sc-person');
+            const copy = node('span','');
+            const meta = node('small','');
+            meta.innerHTML = icon('user') + count + icon('wave') + tracks;
+            meta.setAttribute('aria-label',count + ' seguidores, ' + tracks + ' pistas');
+            copy.append(node('b','',name),meta);
+            item.append(thumbnail(art),copy,node('span','sc-visit','Ver perfil'));
+            following.append(item);
+        }
+        const comments = group('Comentarios recientes','comments');
+        for (const [title,path] of profileData.comments) {
+            const row = node('p','sc-comment','En ');
+            row.append(link(path,title));
+            comments.append(row);
+        }
+        const install = node('button','sc-install','Instalar NCC');
+        install.type = 'button';
+        install.onclick = () => $('install-app').click();
+        details.append(install);
+        aside.append(stats, stamp, details);
+        return aside;
+    }
+
 
     const countLabel = $('playlist-count').nextSibling;
     const searchBox = node('label', 'skin-searchbox');
@@ -145,7 +268,13 @@
         profile.hidden = searchBox.hidden = order.hidden = original;
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
-        if (theme === 'soundcloud') updateQuality();
+        if (theme === 'soundcloud') {
+            updateQuality();
+            if (!sidebar) {
+                sidebar = buildSoundCloudSidebar();
+                section.append(sidebar);
+            }
+        }
         trigger.title = 'Skin · ' + themes[theme];
         for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
         if (!original) {

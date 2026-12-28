@@ -647,3 +647,98 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
     [data-skin="soundcloud"] .waveform-action-row .comment-user-compact { margin-right:auto; max-width:170px; }
     [data-skin="soundcloud"] .waveform-action-row > .track-action { min-height:36px; min-width:38px; }
 }
+
+/* SoundCloud profile and public activity */
+.sc-badges, .sc-sidebar { display:none; }
+[data-skin="soundcloud"] .sc-badges { display:flex; order:-1; text-shadow:none; }
+.sc-pro {
+    display:inline-flex; align-items:center; gap:4px; padding:3px 8px 3px 5px; border-radius:30px;
+    background:var(--accent); color:#0d110a; font:850 10px/1 Inter,Arial,sans-serif; letter-spacing:.035em; text-shadow:none;
+}
+.sc-pro svg { width:15px; height:15px; }
+[data-skin="soundcloud"] #sets-section:not([hidden]) {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(274px,27vw,342px); column-gap:28px;
+    grid-template-areas:"banner banner" "tools tools" "status status" "sets side"; align-items:start;
+}
+[data-skin="soundcloud"] .skin-profile { grid-area:banner; }
+[data-skin="soundcloud"] #techno-freaks { grid-area:tools; }
+[data-skin="soundcloud"] #loading-initial { grid-area:status; }
+[data-skin="soundcloud"] #playlist { grid-area:sets; min-width:0; }
+[data-skin="soundcloud"] .sc-sidebar {
+    display:block; grid-area:side; min-width:0; padding:22px 0 28px 24px; border-top:1px solid var(--line);
+    border-left:1px solid var(--line); font-size:14px; color:#f6f6f6;
+}
+.sc-sidebar a { color:inherit; text-decoration:none; }
+.sc-sidebar a:hover, .sc-sidebar a:focus-visible, .sc-sidebar a:hover b { color:var(--accent); }
+.sc-stats { display:flex; align-items:center; }
+.sc-stats a { flex:1; min-width:0; display:grid; gap:4px; font-size:13px; font-weight:650; color:#aaa; }
+.sc-stats strong { font-size:28px; letter-spacing:-.04em; color:#fff; line-height:1.1; }
+.sc-stats a:hover strong { color:inherit; }
+.sc-more { display:none; }
+.sc-stamp { display:block; font-size:11px; color:#999; margin:9px 0 16px; }
+.sc-sidebar .sc-follow, .sc-install {
+    display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;
+    min-height:34px; border-radius:5px; padding:0 14px; color:#0b0b0b; background:var(--accent);
+}
+.sc-sidebar .sc-follow:hover, .sc-sidebar .sc-follow:focus-visible, .sc-install:hover { color:#0b0b0b; filter:brightness(1.13); }
+.sc-booking { margin:18px 0; }
+.sc-booking a { color:var(--accent); }
+.sc-networks { display:grid; justify-items:start; gap:6px; }
+.sc-networks a { display:flex; align-items:center; gap:9px; color:#ababab; font-weight:600; }
+.sc-networks img { width:18px; height:18px; opacity:.8; filter:grayscale(1); }
+.sc-group { margin-top:28px; padding-top:16px; border-top:1px solid var(--line); }
+.sc-group h3 {
+    display:flex; align-items:center; justify-content:space-between; gap:6px; text-transform:uppercase;
+    margin:0 0 16px; font:750 12px/1.35 Inter,Arial,sans-serif; letter-spacing:0; color:white;
+}
+.sc-group h3 a { text-transform:none; font-size:12px; font-weight:500; color:#aaa; white-space:nowrap; }
+.sc-group .sc-item { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.sc-item img { flex:none; width:48px; height:48px; border-radius:3px; object-fit:cover; background:#232323; }
+.sc-item > span:first-of-type { min-width:0; display:grid; gap:3px; font-size:13px; line-height:1.35; color:#aaa; }
+.sc-item b { font-weight:650; color:#fff; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sc-item small { display:flex; align-items:center; gap:3px; font-size:12px; }
+.sc-item .icon { width:14px; height:14px; }
+.sc-item .icon + .icon { margin-left:7px; }
+.sc-person img { border-radius:50%; }
+.sc-visit { flex:none; margin-left:auto; padding:6px 9px; font-size:12px; font-weight:650; background:#eee; color:#111; border-radius:5px; }
+.sc-person:hover .sc-visit { background:var(--accent); }
+.sc-comment { margin:12px 0; color:#aaa; }
+.sc-comment a { color:white; font-weight:600; }
+.sc-install { margin-top:18px; }
+body:has(#install-app[hidden]) .sc-install { display:none; }
+@media (min-width:961px) and (max-width:1100px) {
+    [data-skin="soundcloud"] #sets-section:not([hidden]) { column-gap:20px; }
+    [data-skin="soundcloud"] .sc-sidebar { padding-left:16px; }
+    .skin-feed .skin-entry { grid-template-columns:148px 42px minmax(0,1fr); gap:4px 12px; }
+    .sc-stats a { font-size:12px; }
+}
+@media (max-width:960px) {
+    [data-skin="soundcloud"] #sets-section:not([hidden]) {
+        grid-template-columns:minmax(0,1fr); grid-template-areas:"banner" "side" "tools" "status" "sets";
+    }
+    [data-skin="soundcloud"] .sc-sidebar { padding:14px 0 0; border:0; }
+    .sc-stats a { font-size:12px; gap:2px; }
+    .sc-stats strong { font-size:21px; }
+    .sc-more {
+        display:flex; align-items:center; gap:7px; min-height:36px; padding:0 12px; border-radius:20px;
+        color:var(--accent); border:1px solid #9fbe7a77; background:transparent; font-size:13px; font-weight:650;
+    }
+    .sc-more::after { content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); }
+    .sc-more[aria-expanded=true]::after { transform:translateY(2px) rotate(-135deg); }
+    .sc-stamp { margin:5px 0 0; font-size:10px; }
+    .sc-activity { margin-top:16px; padding-bottom:15px; border-bottom:1px solid var(--line); }
+    .sc-sidebar:not(.is-open) .sc-activity { display:none; }
+    .sc-networks { display:flex; gap:8px 16px; flex-wrap:wrap; }
+}
+@media (max-width:540px) {
+    [data-skin="soundcloud"] .sc-badges { position:absolute; left:4%; bottom:7px; gap:5px; align-items:center; }
+    .sc-badges .sc-formats { position:static; padding:2px 4px; font-size:8px; }
+    .sc-pro { font-size:9px; padding:2px 6px 2px 4px; gap:3px; }
+    .sc-pro svg { width:13px; height:13px; }
+    .sc-networks a { font-size:13px; gap:5px; }
+}
+@media (max-width:380px) {
+    .sc-stats a { font-size:11px; }
+    .sc-more { font-size:12px; padding:0 8px; }
+    .sc-badges .sc-formats { letter-spacing:0; }
+}
