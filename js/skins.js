@@ -61,6 +61,16 @@
     const avatar = node('img', 'skin-avatar');
     avatar.src = '/assets/social/calavera-metalica.webp'; avatar.alt = '';
     const locationLabel = node('small', 'skin-city', 'Buenos Aires, Argentina');
+    const tagline = node('p', 'sc-tagline');
+    const formats = node('small', 'sc-formats');
+    function updateQuality() {
+        const tracks = getPlaylistById(playerState.filter)?.tracks || [];
+        const available = new Set(tracks.filter(t => t.available !== false && t.published !== false).map(t => t.format));
+        const lossless = ['WAV', 'FLAC'].filter(format => available.has(format));
+        tagline.hidden = formats.hidden = !lossless.length;
+        tagline.textContent = lossless.length === available.size ? 'Same vibe. Lossless sound.' : 'Lossless audio available';
+        formats.textContent = lossless.join(' / ');
+    }
     const tvControls = node('div', 'tv-controls');
     const tvPlay = node('button', 'tv-play');
     const tvView = node('button', 'tv-view');
@@ -76,8 +86,8 @@
     setView(false);
     tvView.addEventListener('click', () => setView(!listView));
     tvControls.append(tvPlay, tvView);
-    info.append(artist, genre, locationLabel, tvControls);
-    profile.append(avatar, info);
+    info.append(artist, genre, locationLabel, tvControls, tagline);
+    profile.append(avatar, info, formats);
     section.prepend(profile);
 
     const countLabel = $('playlist-count').nextSibling;
@@ -126,6 +136,8 @@
         const original = theme === 'original';
         profile.hidden = searchBox.hidden = order.hidden = original;
         tvControls.hidden = theme !== 'youtube';
+        tagline.hidden = formats.hidden = true;
+        if (theme === 'soundcloud') updateQuality();
         trigger.title = 'Skin · ' + themes[theme];
         for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
         if (!original) {
@@ -474,6 +486,7 @@
         render(container, items) {
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
+            if (!grid) updateQuality();
             const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
