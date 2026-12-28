@@ -261,15 +261,17 @@
             if (!playerState.loaded) await originalCatalogue();
             else showMessage('No pudimos actualizar los sets. Volvé a intentar.');
         } finally {
-            if (requestId === catalogueRequest) { $('loading-initial').hidden = true; renderCatalogue(); renderTracklists(); route(); syncSocial(); }
+            if (requestId === catalogueRequest) { $('loading-initial').hidden = true; renderCatalogue(); renderTracklists(); route(); restoreExpandedPlayer(); syncSocial(); }
         }
     };
     function navigate(path, state = {}) { history.pushState(state, '', path); route(); window.scrollTo({ top: 0 }); }
     function openSet(track, focusIndex = null) {
         if (!track?.slug) return;
+        if (location.pathname === '/set/' + track.slug) return;
         const fromTracklists = location.hash === '#tracklists';
+        const fromSets = !$('sets-section').hidden && !fromTracklists;
         if (fromTracklists) history.replaceState({ ...(history.state || {}), tracklistQuery, tracklistScroll: window.scrollY }, '');
-        navigate('/set/' + track.slug, { fromTracklists, tracklistFocus: focusIndex === null ? null : { slug: track.slug, index: focusIndex, query: tracklistQuery } });
+        navigate('/set/' + track.slug, { fromSets, fromTracklists, tracklistFocus: focusIndex === null ? null : { slug: track.slug, index: focusIndex, query: tracklistQuery } });
     }
     function playSet(track) {
         if (!track?.available) { showMessage('El audio de este set ya no está disponible; su tracklist permanece en el archivo.'); return; }
@@ -540,16 +542,41 @@
         else if (!animate && !animation.paused) animation.pause();
         syncCommentPosition();
     }
+    // The expanded player sits on top of the current page, without changing its URL.
+    let playerOrigin = '';
+    function restoreExpandedPlayer() {
+        const key = history.state?.expandedSet;
+        if (!key || nowPlayerOpen) return;
+        const track = allTracks().find(item => item.key === key) || allKnownTracks().find(item => item.key === key);
+        if (track) openNowPlayer(null, track);
+    }
+    function onPlayerHistoryChange() {
+        const samePage = playerOrigin === location.href;
+        playerOrigin = '';
+        if (nowPlayerOpen) hideNowPlayer();
+        if (!samePage && !history.state?.expandedSet) route();
+        restoreExpandedPlayer();
+    }
     function openNowPlayer(trigger, requestedTrack = null) {
         const track = requestedTrack || currentTrack();
         if (!track) { showMessage('Elegí un set para abrir el reproductor.'); return; }
         nowPlayerTrack = track;
-        playerReturnFocus = trigger || document.activeElement; nowPlayerOpen = true;
+        if (!nowPlayerOpen) {
+            playerReturnFocus = trigger || document.activeElement;
+            playerOrigin = location.href;
+            if (!history.state?.expandedSet) history.pushState({ ...history.state, expandedSet: track.key }, '');
+        }
+        nowPlayerOpen = true;
         $('now-player-backdrop').hidden = false; $('now-player').hidden = false; document.body.classList.add('player-expanded');
-        $('expand-player').setAttribute('aria-expanded', 'true'); renderNowPlayer(); recordAnalytics('expand', track); $('now-player-close').focus();
+        $('expand-player').setAttribute('aria-expanded', 'true'); renderNowPlayer(); recordAnalytics('expand', track); $('now-player-close').focus({ preventScroll: true });
     }
     function closeNowPlayer() {
         if (!nowPlayerOpen) return;
+        hideNowPlayer();
+        if (history.state?.expandedSet && playerOrigin === location.href) history.back();
+        else playerOrigin = '';
+    }
+    function hideNowPlayer() {
         const panel = $('now-player');
         resetNowPlayerSwipe();
         panel.classList.remove('is-dragging'); panel.style.removeProperty('transform'); panel.style.removeProperty('transition'); panel.style.removeProperty('animation');
@@ -562,7 +589,7 @@
             window.NCCDetailWaveform.mount(detailTrack, $('detail-waveform-host'));
             moveCommunity($('detail-community-slot')); loadCommunity(detailTrack);
         }
-        playerReturnFocus?.focus?.(); playerReturnFocus = null;
+        playerReturnFocus?.focus?.({ preventScroll: true }); playerReturnFocus = null;
     }
     const originalRoute = route;
     route = () => {
@@ -597,7 +624,16 @@
         ['radio-feature','collections-section','sets-section','tracklists-section','about-section','tour-section','manifesto-section','manifesto-languages','mix-signature','page-quality','collection-filters','favorites-filter'].forEach(id => $(id).hidden = true);
         $('page-title').textContent = 'SET'; root.replaceChildren();
         detailTrack = allKnownTracks().find(track => track.slug === match[1]);
-        const back = el('a', 'back-to-sets', '← Tracklists'); back.href = '/#tracklists'; back.addEventListener('click', event => { event.preventDefault(); if (history.state?.fromTracklists) history.back(); else navigate('/#tracklists'); }); root.append(back);
+        const fromTracklists = history.state?.fromTracklists;
+        const back = el('a', 'back-to-sets', fromTracklists ? '← Tracklists' : '← Sets');
+        back.href = fromTracklists ? '/#tracklists' : '/#sets';
+        back.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (fromTracklists || history.state?.fromSets) history.back();
+            else navigate('/#sets');
+        });
+        root.append(back);
         if (!detailTrack) { root.append(el('p', 'empty-state', playerState.loaded ? 'Este set no existe o no está publicado.' : 'Cargando set…')); return; }
         root.append(buildCard(detailTrack, true));
         if (!nowPlayerOpen) {
@@ -1165,7 +1201,7 @@
             if (link.classList.contains('skip-link')) return;
             event.preventDefault(); navigate('/' + link.getAttribute('href'));
         }));
-        window.addEventListener('popstate', route);
+        window.addEventListener('popstate', onPlayerHistoryChange);
         const sharing = makeDialog('share-dialog', 'Compartir'); sharing.classList.add('share-dialog');
         const preview = el('section', 'share-preview'); preview.setAttribute('aria-label', 'Vista previa del set');
         const cover = el('img', 'share-preview-cover'); cover.id = 'share-preview-cover'; cover.alt = '';
