@@ -110,6 +110,7 @@
             const actions = el('div', 'comment-actions');
             const reply = el('button', 'comment-action', 'Responder'); reply.type = 'button';
             reply.addEventListener('click', () => {
+                if (isNns() && Number.isFinite(comment.positionSeconds)) selectCommentPosition(comment.positionSeconds);
                 const textarea = $('comment-body'); textarea.value = `@${authorName} `; textarea.dispatchEvent(new Event('input')); textarea.focus();
                 $('comment-status').textContent = `Respuesta para ${authorName}.`;
             });
@@ -146,10 +147,64 @@
         if (Number.isFinite(commentDraftPosition) && commentDraftTrackKey === track?.key) return commentDraftPosition;
         return currentTrack()?.key === track?.key && isSeekable(audio) ? audio.currentTime : 0;
     }
+    const isNns = () => document.documentElement.dataset.layout === 'nns';
+    function initCommentReactions() {
+        const input = $('comment-body');
+        const row = el('div', 'nns-reactions');
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', 'Agregar emoji al comentario');
+        const stamp = el('button', 'nns-comment-time', '0:00');
+        stamp.id = 'nns-comment-time';
+        stamp.type = 'button';
+        stamp.title = 'Usar el momento actual';
+        stamp.setAttribute('aria-label', stamp.title);
+        stamp.addEventListener('click', () => {
+            clearCommentPosition();
+            $('comment-status').textContent = '';
+            if (input.value) pinTime();
+        });
+        row.append(stamp);
+        function pinTime() {
+            const track = activeCommunityTrack();
+            if (!track || !isNns() || commentDraftTrackKey === track.key) return;
+            commentDraftPosition = commentPositionSeconds(track);
+            commentDraftTrackKey = track.key;
+            syncCommentPosition();
+        }
+        for (const emoji of ['🔥','🖤','⛓️','⚙️','💀']) {
+            const button = el('button', 'nns-emoji', emoji);
+            button.type = 'button';
+            button.addEventListener('click', () => {
+                const { selectionStart:start, selectionEnd:end } = input;
+                if ($('comment-submit').disabled || input.value.length - (end - start) + emoji.length > input.maxLength) return;
+                input.setRangeText(emoji, start, end, 'end');
+                input.dispatchEvent(new Event('input', {bubbles:true}));
+                input.scrollTop = input.scrollHeight;
+            });
+            row.append(button);
+        }
+        $('community-toggle').before(row);
+        input.addEventListener('input', () => {
+            if (!isNns()) return;
+            if (input.value) pinTime();
+            else {
+                clearCommentPosition();
+                $('comment-status').textContent = '';
+            }
+        });
+        audio.addEventListener('timeupdate', () => {
+            if (isNns() && !nowPlayerOpen && detailTrack && !commentDraftTrackKey) syncCommentPosition();
+        });
+    }
     function syncCommentPosition() {
         const readout = $('comment-position-current-time'); if (!readout) return;
         const track = activeCommunityTrack() || currentTrack(), seconds = commentPositionSeconds(track);
         readout.textContent = formatTime(seconds);
+        const stamp = $('nns-comment-time');
+        if (stamp && isNns()) {
+            if (stamp.textContent !== readout.textContent) stamp.textContent = readout.textContent;
+            stamp.classList.toggle('pinned', commentDraftTrackKey === track?.key);
+        }
         $('comment-body').placeholder = `Comentario en: ${formatTime(seconds)}`;
         window.NCCDetailWaveform?.setDraftPosition(commentDraftTrackKey === track?.key ? commentDraftPosition : null);
     }
@@ -1202,7 +1257,8 @@
             requestAnimationFrame(animate);
         });
         $('community-toggle').addEventListener('click', () => setCommunityExpanded($('community-toggle').getAttribute('aria-expanded') !== 'true'));
-        $('expanded-waveform').addEventListener('ncc:comment-position', event => selectCommentPosition(event.detail?.seconds));
+        initCommentReactions();
+        document.addEventListener('ncc:comment-position', event => selectCommentPosition(event.detail?.seconds));
         $('comment-form').addEventListener('submit', submitComment);
         $('comment-body').addEventListener('input', event => { $('comment-count').textContent = `${event.target.value.length}/280`; });
         try {

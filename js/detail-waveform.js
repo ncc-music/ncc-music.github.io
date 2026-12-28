@@ -27,6 +27,7 @@
         dispose();
         const controller = new AbortController();
         const expanded = host.id === 'expanded-waveform';
+        const allowsComments = () => expanded || document.documentElement.dataset.layout === 'nns';
         let sc = false, maskWidth = 0, envelope = [];
         const frame = document.createElement('div'), canvas = document.createElement('canvas'), markerLayer = document.createElement('div'), guide = document.createElement('span'), hoverTime = document.createElement('span'), commentCue = document.createElement('span'), play = document.createElement('button'), timeRow = document.createElement('div'), currentLabel = document.createElement('span'), durationLabel = document.createElement('span'), status = document.createElement('p');
         host.replaceChildren(); frame.className = 'waveform-frame';
@@ -78,6 +79,7 @@
                 status.before(timeRow);
             }
             maskWidth = 0;
+            renderMarkers(true);
             draw();
         }
         let peaks = [], pointer = null, pendingSeek = null, comments = [], draftPosition = null, pickHandler = null, renderedDuration = -1, loading = true, loadingFrame = 0;
@@ -88,7 +90,7 @@
             const total = duration();
             if (!force && total === renderedDuration) return;
             renderedDuration = total; markerLayer.replaceChildren();
-            if (!expanded || !total) return;
+            if (!allowsComments() || !total) return;
             const positioned = comments.map(comment => ({ comment, seconds: Number(comment.positionSeconds) }))
                 .filter(item => item.comment.positionSeconds !== null && item.comment.positionSeconds !== undefined && Number.isFinite(item.seconds) && item.seconds >= 0)
                 .sort((a, b) => a.seconds - b.seconds);
@@ -111,6 +113,11 @@
                 else if (markerPosition > .86) marker.classList.add('is-edge-end');
                 marker.setAttribute('aria-label', group.items.length > 1 ? `${group.items.length} comentarios cerca de ${formatTime(seconds)}` : `Comentario de ${comment.author || 'AnonymousFreak'} en ${formatTime(seconds)}`);
                 avatar.textContent = group.items.length > 1 ? String(group.items.length) : commentInitials(comment.author);
+                if (document.documentElement.dataset.layout === 'nns' && group.items.length === 1 &&
+                    /^\p{Extended_Pictographic}\uFE0F?$/u.test(comment.body)) {
+                    avatar.classList.add('nns-reaction-marker');
+                    avatar.textContent = comment.body;
+                }
                 bubbleMeta.textContent = group.items.length > 1 ? `${group.items.length} COMENTARIOS · ${formatTime(seconds)}` : `${comment.author || 'AnonymousFreak'} · ${formatTime(seconds)}`;
                 if (group.items.length > 1) {
                     for (const item of group.items.slice(0, 6)) {
@@ -245,7 +252,7 @@
             if (sc) frame.style.setProperty('--cursor', left);
             guide.hidden = false;
             hoverTime.style.left = left; hoverTime.textContent = formatTime(total * ratio); hoverTime.hidden = !total;
-            const inCommentZone = expanded && verticalRatio >= COMMENT_ZONE_START;
+            const inCommentZone = allowsComments() && verticalRatio >= COMMENT_ZONE_START;
             commentCue.style.left = left; commentCue.hidden = !inCommentZone || !total;
             frame.classList.toggle('is-comment-zone', inCommentZone);
             return { ratio, inCommentZone, seconds: total * ratio };
@@ -255,7 +262,7 @@
             guide.hidden = true; hoverTime.hidden = true; commentCue.hidden = true; frame.classList.remove('is-comment-zone');
         };
         const selectCommentAt = seconds => {
-            if (!expanded || !Number.isFinite(seconds)) return;
+            if (!allowsComments() || !Number.isFinite(seconds)) return;
             setDraftPosition(seconds);
             host.dispatchEvent(new CustomEvent('ncc:comment-position', { bubbles: true, detail: { seconds } }));
         };

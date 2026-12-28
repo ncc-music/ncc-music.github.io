@@ -852,3 +852,26 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] .skin-feed .skin-entry { padding:12px 0 6px; }
     [data-layout="nns"] .skin-wave { margin:4px 0 0; }
 }
+
+/* NNS timed comments use the existing submit button. */
+.nns-reactions { display:none; }
+[data-layout="nns"] .nns-reactions {
+    display:flex; align-items:center; gap:4px; margin-top:6px;
+}
+[data-layout="nns"] .nns-reactions button {
+    min-width:38px; min-height:38px; padding:0; background:transparent; border-radius:6px;
+    font-size:19px; line-height:1;
+}
+[data-layout="nns"] .nns-reactions .nns-comment-time {
+    font:600 12px ui-monospace,monospace; padding:0 8px; margin-right:4px;
+    color:var(--muted); background:#ffffff08; border:1px solid var(--line);
+}
+[data-layout="nns"] .nns-reactions .pinned { color:var(--accent); border-color:var(--accent); }
+[data-layout="nns"] .nns-reactions button:is(:hover,:focus-visible) { background:#ffffff15; }
+[data-layout="nns"] .nns-reactions button:active { transform:scale(.92); }
+[data-layout="nns"] .waveform-comment-avatar.nns-reaction-marker { font-size:16px; background:#282828; }
+[data-layout="nns"] .community-toggle { margin-top:4px; }
+@media (max-width:760px) {
+    [data-layout="nns"] .nns-reactions { justify-content:space-between; gap:0; }
+    [data-layout="nns"] .nns-reactions button { min-height:42px; }
+}

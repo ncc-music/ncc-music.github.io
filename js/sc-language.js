@@ -64,6 +64,8 @@
         ["Quitar Favorito","Remove favorite","お気に入りから削除"],
         ["Quitar Me gusta","Unlike","いいねを取り消す"],
         ["Comentario","Comment","コメント"],
+        ["Agregar emoji al comentario","Add emoji to comment","コメントに絵文字を追加"],
+        ["Usar el momento actual","Use current playback time","現在の再生位置を使う"],
         ["Momento actual del comentario","Comment timestamp","コメントの位置"],
         ["Publicar comentario","Post comment","コメントを投稿"],
         ["Mostrar comentarios","Show comments","コメントを表示"],
