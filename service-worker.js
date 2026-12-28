@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v116`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v117`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261228compact',
-    '/skins.css?v=20261228lang',
-    '/js/sc-language.js?v=20261228lang',
-    '/js/skins.js?v=20261228lang',
+    '/skins.css?v=20261228nns',
+    '/js/sc-language.js?v=20261228nns',
+    '/js/skins.js?v=20261228nns',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',

@@ -333,8 +333,8 @@
     }
     label.append(indicator,select);
     function apply() {
-        const sc = document.documentElement.dataset.skin === 'soundcloud';
-        language = selected || (sc ? 'en' : 'es');
+        const englishDefault = ['soundcloud', 'nns'].includes(document.documentElement.dataset.skin);
+        language = selected || (englishDefault ? 'en' : 'es');
         observer.disconnect();
         scan(document.body,false);
         document.documentElement.lang = language;
@@ -343,7 +343,7 @@
         select.setAttribute('aria-label',choose('Idioma','Language','言語'));
         const menu = document.querySelector('.skin-control');
         if (menu && !label.isConnected) menu.after(label);
-        if (selected || sc) {
+        if (selected || englishDefault) {
             scan(document.body,true);
             observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:attributes});
         }

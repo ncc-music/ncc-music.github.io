@@ -3,7 +3,7 @@
     const header = document.querySelector('.site-header');
     if (!header) return;
     const key = 'ncc-skin-v1';
-    const themes = { original: 'NCC', soundcloud: 'SC', youtube: 'TV' };
+    const themes = { original: 'NCC', soundcloud: 'SC', nns: 'NNS' };
     const node = (tag, cls, text) => {
         const element = document.createElement(tag);
         element.className = cls;
@@ -262,7 +262,7 @@
     function apply(value) {
         const theme = Object.hasOwn(themes, value) ? value : 'original';
         closeQueue();
-        if (theme === 'original' && root.dataset.skin && root.dataset.skin !== theme) {
+        if ((theme === 'original' || theme === 'nns') && root.dataset.skin && root.dataset.skin !== theme) {
             shuffled = null;
             player.loop = false;
         }
@@ -271,7 +271,8 @@
         window.NCCDetailWaveform?.refreshSkin?.();
         countLabel.textContent = ' sets';
         const original = theme === 'original';
-        profile.hidden = searchBox.hidden = order.hidden = original;
+        profile.hidden = original || theme === 'nns';
+        searchBox.hidden = order.hidden = original;
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
         if (theme === 'soundcloud') {
@@ -627,7 +628,8 @@
         });
         queueList.replaceChildren(...rows);
     }
-    apply(initial);
+    // TV is temporarily retired. Keep its saved preference for a future return.
+    apply(initial === 'youtube' ? 'nns' : initial);
     window.NCCSkins = {
         sync,
         waveformPath,
@@ -635,7 +637,7 @@
         render(container, items) {
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
-            if (!grid) updateProfile();
+            if (root.dataset.skin === 'soundcloud') updateProfile();
             const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
