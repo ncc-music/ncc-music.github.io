@@ -1,160 +1,233 @@
-// Localize the shared public controls only while the SC layout is active.
-// Titles, track names, comments, artist copy and the admin panel stay as authored.
+// Shared public UI. Keep editorial text, names, comments and admin fields untouched.
 (() => {
-    const messages = new Map(Object.entries({
-        "Publicando…": "Posting…",
-    "El navegador no permite publicar de forma anónima.": "This browser does not allow anonymous posts.",
-    "Volumen": "Volume",
-    "Calavera metálica mostaza de NCC": "NCC mustard metallic skull",
-    "Saltar al contenido principal": "Skip to main content",
-    "Administrar": "Manage",
-    "Panel de administración": "Admin panel",
-    "Cambiar skin": "Change skin",
-        "Saltar al contenido": "Skip to content",
-        "Escuchar": "Listen",
-        "Manifiesto": "Manifesto",
-        "Redes sociales de Nicolás Cardú": "Nicolás Cardú’s social links",
-        "Telegram · Descargar sets": "Telegram · Download sets",
-        "Filtrar por colección": "Filter by collection",
-        "Favoritos guardados en este navegador": "Favorites saved in this browser",
-        "Favoritos": "Favorites",
-        "Buscar sets o temas": "Search sets or tracks",
-        "Ordenar sets": "Sort sets",
-        "Recientes": "Newest",
-        "Más antiguos": "Oldest",
-        "No hay sets para esa búsqueda.": "No sets match your search.",
-        "Cargando tus sets…": "Loading your sets…",
-        "Cargando sets…": "Loading sets…",
-        "Todavía no guardaste favoritos en esta colección.": "You haven’t saved any favorites in this collection yet.",
-        "Todavía no hay sets en esta colección.": "No sets in this collection yet.",
-        "Volver a intentar": "Try again",
-        "No pudimos actualizar los sets. Volvé a intentar.": "Couldn’t refresh the sets. Try again.",
-        "Tocá reproducir para empezar a escuchar.": "Tap play to start listening.",
-        "No pudimos reproducir este set. Volvé a intentar o elegí otro.": "Couldn’t play this set. Try again or choose another one.",
-        "Este set no está disponible ahora. Probá de nuevo o elegí otro.": "This set is unavailable. Try again or choose another one.",
-        "El navegador no permite guardar tus preferencias. Revisá su configuración de almacenamiento.": "Check your browser’s storage settings to save preferences.",
-        "El audio de este set ya no está disponible; su tracklist permanece en el archivo.": "The audio is unavailable. The tracklist is still in the archive.",
-        "Cola de reproducción": "Next up",
-        "Cerrar cola": "Close queue",
-        "Reproducción aleatoria": "Shuffle",
-        "Repetir set": "Repeat set",
-        "Abrir reproductor": "Open player",
-        "Reproductor de música": "Music player",
-        "Reproductor ampliado": "Expanded player",
-        "Abrir reproductor ampliado": "Open expanded player",
-        "Minimizar reproductor": "Minimize player",
-        "Minimizar": "Minimize",
-        "LISTO PARA ESCUCHAR": "READY TO PLAY",
-        "Elegí un set": "Choose a set",
-        "Elegí un set para abrir el reproductor": "Choose a set to open the player",
-        "Elegí un set para abrir el reproductor.": "Choose a set to open the player.",
-        "Set anterior": "Previous set",
-        "Siguiente set": "Next set",
-        "Reproducir": "Play",
-        "Reproducir set": "Play set",
-        "Pausar": "Pause",
-        "Pausa": "Pause",
-        "Silenciar": "Mute",
-        "Activar sonido": "Unmute",
-        "Posición de reproducción": "Playback position",
-        "Preferencias del set actual": "Current set options",
-        "Progreso del audio": "Audio progress",
-        "Mostrar forma de onda": "Show waveform",
-        "Ocultar forma de onda": "Hide waveform",
-        "Forma de onda": "Waveform",
-        "Cargando forma de onda…": "Loading waveform…",
-        "Forma de onda no disponible. Podés usar la barra de progreso.": "Waveform unavailable. Use the progress bar.",
-        "Esperá a que cargue la duración del set.": "Waiting for the set duration.",
-        "Me gusta": "Like",
-        "Favorito": "Favorite",
-        "Quitar Favorito": "Remove favorite",
-        "Quitar Me gusta": "Unlike",
-        "Comentario": "Comment",
-        "Momento actual del comentario": "Comment timestamp",
-        "Publicar comentario": "Post comment",
-        "Mostrar comentarios": "Show comments",
-        "Ocultar comentarios": "Hide comments",
-        "Comentarios en el waveform": "Comments on the waveform",
-        "Cargando comentarios…": "Loading comments…",
-        "Todavía no hay comentarios. Sé el primer freak.": "No comments yet. Be the first freak.",
-        "Comentarios no disponibles.": "Comments unavailable.",
-        "Escribí un comentario.": "Write a comment.",
-        "Tocá el punto del waveform donde querés dejar el comentario.": "Tap the waveform to place your comment.",
-        "Mostrar los temas del tracklist": "Show tracks",
-        "Todavía no hay un tracklist publicado para este set.": "No tracklist has been published for this set yet.",
-        "Todavía no hay tracklists publicados.": "No tracklists have been published yet.",
-        "Ver ficha": "View set",
-        "Ficha del set": "Set details",
-        "Cargando set…": "Loading set…",
-        "Este set no existe o no está publicado.": "This set is unavailable or unpublished.",
-        "Buscar en Tracklists": "Search tracklists",
-        "Buscar artista, track, remix o set…": "Search artists, tracks, remixes or sets…",
-        "Limpiar": "Clear",
-        "Sin fecha": "Undated",
-        "Cargando tracklists…": "Loading tracklists…",
-        "No encontramos tracks o sets con esa búsqueda.": "No matching tracks or sets.",
-        "Cerrar": "Close",
-        "Compartir": "Share",
-        "Compartir en": "Share on",
-        "Compartir set actual": "Share current set",
-        "Compartir enlace…": "Share link…",
-        "Vista previa del set": "Set preview",
-        "Copiar enlace": "Copy link",
-        "Copiar": "Copy",
-        "Enlace copiado.": "Link copied.",
-        "No se pudo copiar el enlace.": "Couldn’t copy the link.",
-        "Usá Copiar para compartir el enlace.": "Use Copy to share the link.",
-        "El enlace del set todavía no está disponible.": "The set link is not available yet.",
-        "Exportar MP4 · 20 s": "Export MP4 · 20 s",
-        "Recortar video · 20 s": "Create clip · 20 s",
-        "Vista previa de la historia": "Story preview",
-        "Elegí el inicio. El recorte dura 20 segundos.": "Choose a start time for your 20-second clip.",
-        "Inicio del recorte en segundos": "Clip start in seconds",
-        "Retroceder un segundo": "Back one second",
-        "Avanzar un segundo": "Forward one second",
-        "Inicio en minutos y segundos": "Start time in minutes and seconds",
-        "Escuchar 20 s": "Preview 20 s",
-        "Crear MP4 · 20 s": "Create MP4 · 20 s",
-        "Crear video · 20 s": "Create video · 20 s",
-        "Compartir video…": "Share video…",
-        "Descargar video": "Download video",
-        "Descargar MP4": "Download MP4",
-        "Descargar WEBM": "Download WebM",
-        "Copiar enlace del set": "Copy set link",
-        "Volver a compartir": "Back to sharing",
-        "Leyendo duración…": "Reading duration…",
-        "Este audio dura menos de 20 segundos.": "This audio is shorter than 20 seconds.",
-        "Este navegador solo permite compartir el enlace.": "This browser only supports link sharing.",
-        "Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.": "This browser exports WebM. For MP4, use a compatible version of Safari or Chrome.",
-        "No se pudo leer el audio. Volvé a intentar.": "Couldn’t read the audio. Try again.",
-        "No pudimos cargar el audio. Podés copiar el enlace del set.": "Couldn’t load the audio. You can still copy the set link.",
-        "Usá mm:ss o hh:mm:ss.": "Use mm:ss or hh:mm:ss.",
-        "Detener escucha": "Stop preview",
-        "Cancelar video": "Cancel video",
-        "No se pudo completar el video con sonido. Probá otro tramo o navegador.": "Couldn’t create a video with audio. Try another section or browser.",
-        "Guardá el video y elegilo desde Instagram.": "Save the video and select it in Instagram.",
-        "Elegí Instagram en el menú del teléfono. Para agregar el enlace usá el sticker Enlace.": "Select Instagram from the share menu. Use the Link sticker to add the URL.",
-        "No se pudo codificar el video. Probá en otro navegador.": "Couldn’t encode the video. Try another browser.",
-        "El audio terminó antes de completar el recorte.": "The audio ended before the clip was complete.",
-        "Preparando el archivo…": "Preparing file…",
-        "No se pudo ubicar ese momento del audio.": "Couldn’t seek to that position.",
-        "El navegador no pudo iniciar la grabación.": "Your browser couldn’t start recording.",
-        "Cargando el fragmento…": "Loading clip…",
-        "La carga tardó demasiado. Volvé a intentar.": "Loading timed out. Try again.",
-        "No se pudo iniciar el recorte. Revisá el audio o probá otro navegador.": "Couldn’t start the clip. Check the audio or try another browser.",
-        "Descargá el archivo y abrilo desde Instagram.": "Download the file and open it in Instagram.",
-        "Enlace copiado para el sticker de Instagram.": "Link copied for the Instagram sticker.",
-        "Mantené la página visible durante el recorte.": "Keep this page visible while creating your clip.",
-        "Contador de visitas": "Visit counter",
-        "[ INSTALAR APP ]": "[ INSTALL APP ]",
-        "Instalar NCC Music": "Install NCC Music",
-        "La app ocupa muy poco espacio. Los sets se reproducen por internet y no se descargan automáticamente.": "The app takes up very little space. Sets stream online and aren’t downloaded automatically.",
-        "En Safari, tocá Compartir y después “Añadir a pantalla de inicio”.": "In Safari, tap Share, then Add to Home Screen.",
-        "En Safari, abrí el menú Archivo y elegí “Añadir al Dock”.": "In Safari, open File and choose Add to Dock.",
-        "Abrí el menú de tu navegador y elegí “Instalar app” o “Añadir a pantalla de inicio”.": "Open your browser menu and select Install app or Add to Home Screen."
-    }));
+    const languages = ['es','en','ja'];
+    const messages = new Map();
+    for (const row of [
+        ["Cambiar skin","Change skin","スキンを変更"],
+        ["Saltar al contenido","Skip to content","コンテンツへ"],
+        ["Escuchar","Listen","聴く"],
+        ["Manifiesto","Manifesto","マニフェスト"],
+        ["Redes sociales de Nicolás Cardú","Nicolás Cardú’s social links","Nicolás CardúのSNS"],
+        ["Telegram · Descargar sets","Telegram · Download sets","Telegram · セットをダウンロード"],
+        ["Filtrar por colección","Filter by collection","コレクションで絞り込む"],
+        ["Favoritos guardados en este navegador","Favorites saved in this browser","このブラウザに保存したお気に入り"],
+        ["Favoritos","Favorites","お気に入り"],
+        ["Buscar sets o temas","Search sets or tracks","セットや曲を検索"],
+        ["Ordenar sets","Sort sets","並べ替え"],
+        ["Recientes","Newest","新しい順"],
+        ["Más antiguos","Oldest","古い順"],
+        ["No hay sets para esa búsqueda.","No sets match your search.","該当するセットはありません。"],
+        ["Cargando tus sets…","Loading your sets…","セットを読み込み中…"],
+        ["Cargando sets…","Loading sets…","セットを読み込み中…"],
+        ["Todavía no guardaste favoritos en esta colección.","You haven’t saved any favorites in this collection yet.","このコレクションにお気に入りはまだありません。"],
+        ["Todavía no hay sets en esta colección.","No sets in this collection yet.","このコレクションにセットはまだありません。"],
+        ["Volver a intentar","Try again","再試行"],
+        ["No pudimos actualizar los sets. Volvé a intentar.","Couldn’t refresh the sets. Try again.","セットを更新できませんでした。もう一度お試しください。"],
+        ["Tocá reproducir para empezar a escuchar.","Tap play to start listening.","再生ボタンをタップしてください。"],
+        ["No pudimos reproducir este set. Volvé a intentar o elegí otro.","Couldn’t play this set. Try again or choose another one.","再生できませんでした。もう一度試すか、別のセットを選んでください。"],
+        ["Este set no está disponible ahora. Probá de nuevo o elegí otro.","This set is unavailable. Try again or choose another one.","このセットは現在利用できません。別のセットを選んでください。"],
+        ["El navegador no permite guardar tus preferencias. Revisá su configuración de almacenamiento.","Check your browser’s storage settings to save preferences.","設定を保存するにはブラウザのストレージ設定を確認してください。"],
+        ["El audio de este set ya no está disponible; su tracklist permanece en el archivo.","The audio is unavailable. The tracklist is still in the archive.","音源は現在利用できません。曲目はアーカイブで確認できます。"],
+        ["Cola de reproducción","Next up","次に再生"],
+        ["Cerrar cola","Close queue","再生キューを閉じる"],
+        ["Reproducción aleatoria","Shuffle","シャッフル"],
+        ["Repetir set","Repeat set","リピート"],
+        ["Abrir reproductor","Open player","プレーヤーを開く"],
+        ["Reproductor de música","Music player","音楽プレーヤー"],
+        ["Reproductor ampliado","Expanded player","拡大プレーヤー"],
+        ["Abrir reproductor ampliado","Open expanded player","拡大プレーヤーを開く"],
+        ["Minimizar reproductor","Minimize player","プレーヤーを最小化"],
+        ["Minimizar","Minimize","最小化"],
+        ["LISTO PARA ESCUCHAR","READY TO PLAY","再生準備完了"],
+        ["Elegí un set","Choose a set","セットを選択"],
+        ["Elegí un set para abrir el reproductor","Choose a set to open the player","セットを選択してプレーヤーを開く"],
+        ["Elegí un set para abrir el reproductor.","Choose a set to open the player.","セットを選択してプレーヤーを開いてください。"],
+        ["Set anterior","Previous set","前のセット"],
+        ["Siguiente set","Next set","次のセット"],
+        ["Reproducir","Play","再生"],
+        ["Reproducir set","Play set","セットを再生"],
+        ["Pausar","Pause","一時停止"],
+        ["Pausa","Pause","一時停止"],
+        ["Silenciar","Mute","ミュート"],
+        ["Activar sonido","Unmute","ミュート解除"],
+        ["Posición de reproducción","Playback position","再生位置"],
+        ["Preferencias del set actual","Current set options","セットのオプション"],
+        ["Progreso del audio","Audio progress","再生状況"],
+        ["Mostrar forma de onda","Show waveform","波形を表示"],
+        ["Ocultar forma de onda","Hide waveform","波形を非表示"],
+        ["Forma de onda","Waveform","波形"],
+        ["Cargando forma de onda…","Loading waveform…","波形を読み込み中…"],
+        ["Forma de onda no disponible. Podés usar la barra de progreso.","Waveform unavailable. Use the progress bar.","波形を表示できません。再生バーを使ってください。"],
+        ["Esperá a que cargue la duración del set.","Waiting for the set duration.","再生時間を取得中です。"],
+        ["Me gusta","Like","いいね"],
+        ["Favorito","Favorite","お気に入り"],
+        ["Quitar Favorito","Remove favorite","お気に入りから削除"],
+        ["Quitar Me gusta","Unlike","いいねを取り消す"],
+        ["Comentario","Comment","コメント"],
+        ["Momento actual del comentario","Comment timestamp","コメントの位置"],
+        ["Publicar comentario","Post comment","コメントを投稿"],
+        ["Mostrar comentarios","Show comments","コメントを表示"],
+        ["Ocultar comentarios","Hide comments","コメントを非表示"],
+        ["Comentarios en el waveform","Comments on the waveform","波形上のコメント"],
+        ["Cargando comentarios…","Loading comments…","コメントを読み込み中…"],
+        ["Todavía no hay comentarios. Sé el primer freak.","No comments yet. Be the first freak.","まだコメントはありません。最初のコメントを投稿しましょう。"],
+        ["Comentarios no disponibles.","Comments unavailable.","コメントを表示できません。"],
+        ["Escribí un comentario.","Write a comment.","コメントを入力してください。"],
+        ["Tocá el punto del waveform donde querés dejar el comentario.","Tap the waveform to place your comment.","コメントを付けたい位置を波形上でタップしてください。"],
+        ["Mostrar los temas del tracklist","Show tracks","曲目を表示"],
+        ["Todavía no hay un tracklist publicado para este set.","No tracklist has been published for this set yet.","このセットの曲目はまだ公開されていません。"],
+        ["Todavía no hay tracklists publicados.","No tracklists have been published yet.","曲目はまだ公開されていません。"],
+        ["Ver ficha","View set","セットを見る"],
+        ["Ficha del set","Set details","セットの詳細"],
+        ["Cargando set…","Loading set…","セットを読み込み中…"],
+        ["Este set no existe o no está publicado.","This set is unavailable or unpublished.","このセットは非公開または利用できません。"],
+        ["Buscar en Tracklists","Search tracklists","曲目を検索"],
+        ["Buscar artista, track, remix o set…","Search artists, tracks, remixes or sets…","アーティスト、曲、リミックス、セットを検索…"],
+        ["Limpiar","Clear","クリア"],
+        ["Sin fecha","Undated","日付なし"],
+        ["Cargando tracklists…","Loading tracklists…","曲目を読み込み中…"],
+        ["No encontramos tracks o sets con esa búsqueda.","No matching tracks or sets.","該当する曲やセットはありません。"],
+        ["Cerrar","Close","閉じる"],
+        ["Compartir","Share","共有"],
+        ["Compartir en","Share on","共有先"],
+        ["Compartir set actual","Share current set","再生中のセットを共有"],
+        ["Compartir enlace…","Share link…","リンクを共有…"],
+        ["Vista previa del set","Set preview","セットのプレビュー"],
+        ["Copiar enlace","Copy link","リンクをコピー"],
+        ["Copiar","Copy","コピー"],
+        ["Enlace copiado.","Link copied.","リンクをコピーしました。"],
+        ["No se pudo copiar el enlace.","Couldn’t copy the link.","リンクをコピーできませんでした。"],
+        ["Usá Copiar para compartir el enlace.","Use Copy to share the link.","コピーしてリンクを共有してください。"],
+        ["El enlace del set todavía no está disponible.","The set link is not available yet.","このセットのリンクはまだありません。"],
+        ["Exportar MP4 · 20 s","Export MP4 · 20 s","MP4を書き出す · 20秒"],
+        ["Recortar video · 20 s","Create clip · 20 s","動画を切り出す · 20秒"],
+        ["Vista previa de la historia","Story preview","ストーリーのプレビュー"],
+        ["Elegí el inicio. El recorte dura 20 segundos.","Choose a start time for your 20-second clip.","開始位置を選ぶと20秒間の動画になります。"],
+        ["Inicio del recorte en segundos","Clip start in seconds","開始位置（秒）"],
+        ["Retroceder un segundo","Back one second","1秒戻す"],
+        ["Avanzar un segundo","Forward one second","1秒進める"],
+        ["Inicio en minutos y segundos","Start time in minutes and seconds","開始位置（分・秒）"],
+        ["Escuchar 20 s","Preview 20 s","20秒試聴"],
+        ["Crear MP4 · 20 s","Create MP4 · 20 s","MP4を作成 · 20秒"],
+        ["Crear video · 20 s","Create video · 20 s","動画を作成 · 20秒"],
+        ["Compartir video…","Share video…","動画を共有…"],
+        ["Descargar video","Download video","動画をダウンロード"],
+        ["Descargar MP4","Download MP4","MP4をダウンロード"],
+        ["Descargar WEBM","Download WebM","WebMをダウンロード"],
+        ["Copiar enlace del set","Copy set link","セットのリンクをコピー"],
+        ["Volver a compartir","Back to sharing","共有画面に戻る"],
+        ["Leyendo duración…","Reading duration…","長さを確認中…"],
+        ["Este audio dura menos de 20 segundos.","This audio is shorter than 20 seconds.","この音源は20秒未満です。"],
+        ["Este navegador solo permite compartir el enlace.","This browser only supports link sharing.","このブラウザではリンクのみ共有できます。"],
+        ["Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.","This browser exports WebM. For MP4, use a compatible version of Safari or Chrome.","このブラウザではWebM形式になります。MP4対応のSafariかChromeを使ってください。"],
+        ["No se pudo leer el audio. Volvé a intentar.","Couldn’t read the audio. Try again.","音源を読み取れません。もう一度お試しください。"],
+        ["No pudimos cargar el audio. Podés copiar el enlace del set.","Couldn’t load the audio. You can still copy the set link.","音源を読み込めません。リンクはコピーできます。"],
+        ["Usá mm:ss o hh:mm:ss.","Use mm:ss or hh:mm:ss.","分:秒または時:分:秒で入力してください。"],
+        ["Detener escucha","Stop preview","試聴を停止"],
+        ["Cancelar video","Cancel video","作成をキャンセル"],
+        ["No se pudo completar el video con sonido. Probá otro tramo o navegador.","Couldn’t create a video with audio. Try another section or browser.","音声付き動画を作成できませんでした。別の箇所かブラウザでお試しください。"],
+        ["Guardá el video y elegilo desde Instagram.","Save the video and select it in Instagram.","動画を保存し、Instagramで選択してください。"],
+        ["Elegí Instagram en el menú del teléfono. Para agregar el enlace usá el sticker Enlace.","Select Instagram from the share menu. Use the Link sticker to add the URL.","共有メニューでInstagramを選び、リンクスタンプでURLを追加してください。"],
+        ["No se pudo codificar el video. Probá en otro navegador.","Couldn’t encode the video. Try another browser.","動画を変換できませんでした。別のブラウザでお試しください。"],
+        ["El audio terminó antes de completar el recorte.","The audio ended before the clip was complete.","切り出しが完了する前に音源が終了しました。"],
+        ["Preparando el archivo…","Preparing file…","ファイルを準備中…"],
+        ["No se pudo ubicar ese momento del audio.","Couldn’t seek to that position.","指定した位置に移動できませんでした。"],
+        ["El navegador no pudo iniciar la grabación.","Your browser couldn’t start recording.","録画を開始できませんでした。"],
+        ["Cargando el fragmento…","Loading clip…","音源を読み込み中…"],
+        ["La carga tardó demasiado. Volvé a intentar.","Loading timed out. Try again.","時間切れです。もう一度お試しください。"],
+        ["No se pudo iniciar el recorte. Revisá el audio o probá otro navegador.","Couldn’t start the clip. Check the audio or try another browser.","切り出しを開始できませんでした。音源を確認するか別のブラウザでお試しください。"],
+        ["Descargá el archivo y abrilo desde Instagram.","Download the file and open it in Instagram.","動画を保存してInstagramで開いてください。"],
+        ["Enlace copiado para el sticker de Instagram.","Link copied for the Instagram sticker.","Instagram用のリンクをコピーしました。"],
+        ["Mantené la página visible durante el recorte.","Keep this page visible while creating your clip.","動画の作成中はこのページを表示したままにしてください。"],
+        ["Contador de visitas","Visit counter","訪問者数"],
+        ["[ INSTALAR APP ]","[ INSTALL APP ]","[ アプリをインストール ]"],
+        ["Instalar NCC Music","Install NCC Music","NCC Musicをインストール"],
+        ["La app ocupa muy poco espacio. Los sets se reproducen por internet y no se descargan automáticamente.","The app takes up very little space. Sets stream online and aren’t downloaded automatically.","アプリは軽量です。音源はストリーミング再生され、自動保存されません。"],
+        ["En Safari, tocá Compartir y después “Añadir a pantalla de inicio”.","In Safari, tap Share, then Add to Home Screen.","Safariの共有メニューから「ホーム画面に追加」をタップしてください。"],
+        ["En Safari, abrí el menú Archivo y elegí “Añadir al Dock”.","In Safari, open File and choose Add to Dock.","Safariのファイルメニューから「Dockに追加」を選択してください。"],
+        ["Abrí el menú de tu navegador y elegí “Instalar app” o “Añadir a pantalla de inicio”.","Open your browser menu and select Install app or Add to Home Screen.","ブラウザのメニューから「アプリをインストール」または「ホーム画面に追加」を選んでください。"],
+        ["Publicando…","Posting…","投稿中…"],
+        ["El navegador no permite publicar de forma anónima.","This browser does not allow anonymous posts.","匿名で投稿できません。"],
+        ["Volumen","Volume","音量"],
+        ["Calavera metálica mostaza de NCC","NCC mustard metallic skull","NCCのマスタード色のメタルスカル"],
+        ["Saltar al contenido principal","Skip to main content","メインに移動"],
+        ["Administrar","Manage","管理"],
+        ["Panel de administración","Admin panel","管理パネル"],
+        ["[SETS]","[SETS]","[セット]"],
+        ["[TRACKLISTS]","[TRACKLISTS]","[曲目]"],
+        ["[FECHAS]","[TOUR DATES]","[公演]"],
+        ["[INFO]","[ABOUT]","[紹介]"],
+        ["[SKIN]","[SKIN]","[スキン]"],
+        ["FECHAS","TOUR DATES","公演日程"],
+        ["SETS","SETS","セット"],
+        ["TRACKLISTS","TRACKLISTS","曲目"],
+        ["INFO","ABOUT","プロフィール"],
+        ["Ver tracklist","View tracklist","曲目を見る"],
+        ["Tracklist","Tracklist","曲目"],
+        ["TRACKLIST","TRACKLIST","曲目"],
+        ["← Sets","← Sets","← セット"],
+        ["← Tracklists","← Tracklists","← 曲目"],
+        ["Seguidores","Followers","フォロワー"],
+        ["Siguiendo","Following","フォロー中"],
+        ["Pistas","Tracks","トラック"],
+        ["Perfil","Profile","プロフィール"],
+        ["Seguir en SoundCloud","Follow on SoundCloud","SoundCloudでフォロー"],
+        ["Ver todo","View all","すべて見る"],
+        ["Ver perfil","View profile","プロフィール"],
+        ["Siguiendo en SoundCloud","Following on SoundCloud","SoundCloudでフォロー中"],
+        ["Comentarios recientes","Recent comments","最近のコメント"],
+        ["En","On","曲"],
+        ["Instalar NCC","Install NCC","NCCをインストール"],
+        ["Contacto ·","Booking ·","出演依頼 ·"],
+        ["Perfil de CARDÚ en NCC","CARDÚ’s NCC profile","CARDÚのNCCプロフィール"],
+        ["Abrir el perfil de CARDÚ en SoundCloud","Open CARDÚ’s SoundCloud profile","SoundCloudでCARDÚを見る"],
+        ["Ver a CARDÚ en SoundCloud","View CARDÚ on SoundCloud","SoundCloudでCARDÚを見る"],
+        ["Artist Pro · Edición NCC","Artist Pro · NCC edition","Artist Pro · NCC版"],
+        ["137 Me gusta","137 likes","137 件のいいね"],
+        ["SoundCloud · 28 dic 2026","SoundCloud · Dec 28, 2026","SoundCloud · 2026年12月28日"],
+        ["287 mil reproducciones","287K plays","28.7万回再生"],
+        ["34,9 mil reproducciones","34.9K plays","3.49万回再生"],
+        ["Archivo de sets","Set Archive","セット一覧"],
+        ["Próximas fechas","Upcoming shows","公演予定"],
+        ["Las nuevas fechas se anunciarán acá.","New dates will be announced here.","新しい公演日はこちらでお知らせします。"],
+        ["CONTRATACIONES","BOOK ME","出演依頼"],
+        ["Detrás de la música","Behind the music","音楽の背景"],
+        ["¿Importa?","Does it matter?","大事なこと？"],
+        ["¡Disfrutá la música! x)","Enjoy the music! x)","音楽を楽しんで！ x)"],
+        ["Sets en audio lossless, FLAC y WAV.","Lossless sets in FLAC and WAV.","FLACとWAVのロスレス音源。"],
+        ["ÚLTIMOS SETS","LATEST SETS","最新セット"],
+        ["VER TODOS →","VIEW ALL →","すべて見る →"],
+        ["TODOS LOS SETS","ALL SETS","すべてのセット"],
+        ["Portadas","Covers","カバー"],
+        ["Lista","List","リスト"],
+        ["COMENTARIOS","FREAKS COMMENTS","コメント"],
+        ["COMPARTIR MANIFIESTO","SHARE MANIFESTO","マニフェストを共有"],
+        ["Idioma del manifiesto","Manifesto language","マニフェストの言語"],
+        ["ESCUCHAR Y SEGUIR","LISTEN & FOLLOW","聴く・フォロー"],
+        ["SEGUIR Y CONECTAR","FOLLOW & CONNECT","フォローする"],
+        ["Sets de la colección","Collection sets","コレクションのセット"],
+        ["Colecciones","Collections","コレクション"],
+        ["Audio no disponible","Audio unavailable","音声なし"],
+        ["Abrir Instagram","Open Instagram","Instagramを開く"],
+        ["Compartir desde el teléfono","Share from your phone","スマホから共有"],
+        ["Enlace para Instagram","Instagram link","Instagramのリンク"],
+        ["LOSSLESS","LOSSLESS","ロスレス"]
+    ]) {
+        for (const value of row) messages.set(value, row);
+    }
+    const key = 'ncc-language-v1';
+    let selected, language = 'es';
+    try { selected = localStorage.getItem(key); } catch { /* Session only */ }
+    if (!languages.includes(selected)) selected = null;
+    const choose = (es,en,ja) => ({es,en,ja})[language];
+    const locale = () => choose('es-AR','en-US','ja-JP');
     const attributes = ['title','placeholder','aria-label','alt'];
     const controls = [
+        '.main-nav .nav-link','.skin-trigger','#page-title','#sets-title','.booking-link span','.about-subtitle',
+        '.about-copy p','#tour-title','.tour-date-copy','#tracklists-section h2','.latest-sets-heading h2',
+        '.latest-all-heading','.sc-stat span','.sc-group h3','.sc-group h3 a','.sc-visit','.sc-item small',
+        '.sc-source','.sc-comment','.sc-follow','.sc-booking','.collection-copy p','.community-toggle span',
+        '.skin-credit time','.quality-label','.manifesto-share span','.back-to-sets','.set-count',
         'button:not(.skin-title,.track-name,#track-name,.dock-queue-row)', 'option', '.skip-link',
         '.dock-queue-head strong','.player-options label','.player-options span','.empty-state','.empty-tracklist','.load-status','.sr-only',
         '.archive-month','.tracklist-record-date','.tracklist-record-meta','.tracklist-search-status',
@@ -168,34 +241,51 @@
     const original = new WeakMap();
     const months = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
     const prefixes = [
-        ['Abrir reproductor ampliado: ','Open expanded player: '], ['Reproductor ampliado: ','Expanded player: '],
-        ['Abrir reproductor de ','Open player for '], ['Compartir en ','Share on '], ['Compartir ','Share '],
-        ['Comentario en: ','Comment at: '], ['Comentario ubicado en ','Comment set at '], ['Comentario de ','Comment by '],
-        ['Reproducir o pausar ','Play or pause '], ['Posición en ','Position in '], ['Reproducir ','Play '], ['Pausar ','Pause '],
-        ['Quitar Favorito: ','Remove favorite: '], ['Favorito: ','Favorite: '], ['Me gusta: ','Like: '], ['Ir a ','Go to '],
-        ['Creando video · ','Creating video · '], ['Escuchando · ','Playing · '], ['Cargando forma de onda… ','Loading waveform… ']
+        ['Abrir reproductor ampliado: ','Open expanded player: ','拡大プレーヤーを開く：'],
+        ['Reproductor ampliado: ','Expanded player: ','拡大プレーヤー：'],
+        ['Abrir reproductor de ','Open player for ','プレーヤーを開く：'],
+        ['Compartir en ','Share on ','共有先：'], ['Compartir ','Share ','共有：'],
+        ['Comentario en: ','Comment at: ','コメントの位置：'], ['Comentario ubicado en ','Comment set at ','コメントの位置：'],
+        ['Comentario de ','Comment by ','コメント：'], ['Reproducir o pausar ','Play or pause ','再生・一時停止：'],
+        ['Posición en ','Position in ','再生位置：'], ['Reproducir ','Play ','再生：'], ['Pausar ','Pause ','一時停止：'],
+        ['Quitar Favorito: ','Remove favorite: ','お気に入りから削除：'], ['Favorito: ','Favorite: ','お気に入り：'],
+        ['Me gusta: ','Like: ','いいね：'], ['Ir a ','Go to ','移動：'],
+        ['Creando video · ','Creating video · ','動画を作成中 · '], ['Escuchando · ','Playing · ','試聴中 · '],
+        ['Cargando forma de onda… ','Loading waveform… ','波形を読み込み中… '],
+        ['Ver todo · ','View all · ','すべて見る · ']
     ];
-    function english(value) {
-        if (value.startsWith('Publicado como ')) return value.replace(/^Publicado como (.+) en ([\d:]+)\.$/,'Posted as $1 at $2.');
-        const date = value.match(/^(\d+) (ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.? (\d{4})(.*)$/);
-        if (date) {
-            const index = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ').indexOf(date[2].slice(0,3));
-            return new Date(+date[3],index,+date[1]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) + date[4];
+    function translate(value,node) {
+        const row = messages.get(value);
+        if (row) return choose(...row);
+        if (!value) return value;
+        if (node.tagName === 'TIME' && node.dateTime && !node.classList.contains('tracklist-record-date')) {
+            const date = new Date(node.dateTime);
+            if (Number.isFinite(date.getTime())) return new Intl.DateTimeFormat(locale(),
+                node.closest('#comment-list') ? {dateStyle:'medium',timeStyle:'short'} :
+                {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(date);
         }
-        if (messages.has(value)) return messages.get(value);
-        const prefix = prefixes.find(([from]) => value.startsWith(from));
-        if (prefix) return prefix[1] + value.slice(prefix[0].length)
-            .replace('. Tocá o arrastrá para desplazarte.', '. Tap or drag to seek.')
-            .replace('. Mantené presionado y arrastrá para desplazarte.', '. Press and drag to seek.');
+        if (node.matches('.set-count') && /^sets?$/i.test(value)) return choose(value,value,'セット');
         const [month, year] = value.split(' ');
         if (months.includes(month) && /^\d{4}$/.test(year)) {
-            return new Date(Number(year),months.indexOf(month),1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+            return new Date(+year,months.indexOf(month),1).toLocaleDateString(locale(),{month:'long',year:'numeric'});
         }
-        if (value.endsWith(' · Guardado en este navegador')) return english(value.split(' · ')[0]) + ' · Saved in this browser';
-        return value.replace(/^(\d+) coincidencias?/, (_,n) => n + (n === '1' ? ' match' : ' matches'))
-            .replace(/^(\d+ matches?) en /, '$1 in ').replace(/^(\d+ match) en /,'$1 in ')
-            .replace(/^(\d+ tracklists?) publicados?$/, '$1 published').replace(/\bARCHIVO$/, 'ARCHIVE')
-            .replace(/^(\d+) comentarios cerca de /, '$1 comments near ').replace(/^\+ (\d+) más$/, '+ $1 more');
+        if (value.endsWith(' · Guardado en este navegador')) return translate(value.split(' · ')[0],node) +
+            choose(' · Guardado en este navegador',' · Saved in this browser',' · このブラウザに保存済み');
+        const prefix = prefixes.find(([es,en]) => value.startsWith(es) || value.startsWith(en));
+        if (prefix) {
+            const rest = value.slice(value.startsWith(prefix[0]) ? prefix[0].length : prefix[1].length);
+            if (prefix[0] === 'Ver todo · ') return choose(...prefix) + translate(rest,node);
+            return choose(...prefix) + rest
+                .replace('. Tocá o arrastrá para desplazarte.',choose('$&','. Tap or drag to seek.','。タップまたはドラッグして移動。'))
+                .replace('. Mantené presionado y arrastrá para desplazarte.',choose('$&','. Press and drag to seek.','。長押ししてドラッグで移動。'));
+        }
+        return value.replace(/^Publicado como (.+) en ([\d:]+)\.$/,choose('$&','Posted as $1 at $2.','$1 として $2 に投稿しました。'))
+            .replace(/^(\d+) coincidencias?/, (_,n) => choose(_,n + (n === '1' ? ' match' : ' matches'),n + '件'))
+            .replace(/^(\d+ match(?:es)?) en /,'$1 in ').replace(/^(\d+件) en (\d+) sets?$/,'$2セットで$1')
+            .replace(/^(\d+) (tracklists?) publicados?$/,choose('$&','$1 $2 published','公開中の曲目：$1件'))
+            .replace(/^(\d+) tracks?$/,choose('$&','$&','$1曲')).replace(/\bARCHIVO$/,choose('ARCHIVO','ARCHIVE','アーカイブ'))
+            .replace(/^(\d+) comentarios cerca de /,choose('$&','$1 comments near ','コメント$1件 · '))
+            .replace(/^\+ (\d+) más$/,choose('$&','+ $1 more','ほか$1件'));
     }
     function localize(node, enabled) {
         if (node.closest(exclude)) return;
@@ -209,9 +299,9 @@
                 original.delete(field);
                 continue;
             }
-            if (!value || previous?.translated === value) continue;
+            if (!value || previous?.translated === value || (node.tagName === 'TIME' && field.nodeType !== 3)) continue;
             const text = value.trim();
-            const translated = value.replace(text, () => english(text));
+            const translated = value.replace(text, () => translate(text,node));
             if (translated === value) continue;
             original.set(field, {source:value,translated});
             field.nodeValue = translated;
@@ -231,11 +321,43 @@
             }
         }
     });
-    const originalLang = document.documentElement.lang;
-    window.setSCEnglish = enabled => {
+    const label = document.createElement('label');
+    label.className = 'site-language';
+    const indicator = document.createElement('span');
+    indicator.setAttribute('aria-hidden','true');
+    const select = document.createElement('select');
+    for (const [code,name] of [['en','English'],['es','Español'],['ja','日本語']]) {
+        const option = new Option(name,code);
+        option.lang = code;
+        select.add(option);
+    }
+    label.append(indicator,select);
+    function apply() {
+        const sc = document.documentElement.dataset.skin === 'soundcloud';
+        language = selected || (sc ? 'en' : 'es');
         observer.disconnect();
-        document.documentElement.lang = enabled ? 'en' : originalLang;
-        scan(document.body,enabled);
-        if (enabled) observer.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:attributes});
-    };
+        scan(document.body,false);
+        document.documentElement.lang = language;
+        select.value = language;
+        indicator.textContent = '[' + choose('ES','EN','日本語') + ']';
+        select.setAttribute('aria-label',choose('Idioma','Language','言語'));
+        const menu = document.querySelector('.skin-control');
+        if (menu && !label.isConnected) menu.after(label);
+        if (selected || sc) {
+            scan(document.body,true);
+            observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:attributes});
+        }
+    }
+    select.addEventListener('change', () => {
+        selected = select.value;
+        try { localStorage.setItem(key, selected); } catch { /* Session only */ }
+        apply();
+        if (language !== 'ja') document.querySelector('[data-manifesto-lang="' + language + '"]')?.click();
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+        if (selected && selected !== 'ja' && !new URLSearchParams(location.search).has('lang')) {
+            document.querySelector('[data-manifesto-lang="' + selected + '"]')?.click();
+        }
+    });
+    window.NCCLanguage = { apply };
 })();

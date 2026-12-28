@@ -785,3 +785,26 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     .ig-tip { text-align:center; }
     .ig-clip:has(.ig-result:not([hidden])) .ig-art { width:min(44vw,22dvh); }
 }
+
+/* Native language chooser with a compact header label. */
+.site-header .site-language {
+    position:relative; display:inline-flex; align-items:center; flex:none; justify-content:center;
+    min-height:42px; font-size:13px; font-weight:700; color:var(--accent); white-space:nowrap;
+}
+.site-language select {
+    position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; font-size:16px;
+}
+.site-language:focus-within { outline:1px solid var(--accent); outline-offset:2px; }
+:lang(ja) .destination-label, :lang(ja) .booking-link span { font-family:system-ui,sans-serif; font-size:13px; }
+@media(max-width:620px) {
+    .site-header .main-nav .nav-link, .site-header .site-language { font-size:clamp(9px,2.5vw,12px); }
+    .site-header .main-nav:has(.skin-control) { column-gap:3px; }
+    .site-header .skin-trigger { gap:2px; }
+    .site-header .skin-trigger::after { display:none; }
+    :lang(ja) .sc-more { font-size:11px; padding:0 6px; }
+}
+@media(max-width:380px) {
+    .site-header .main-nav:has(.skin-control) { flex-wrap:wrap; }
+    :lang(ja) .sc-stats { flex-wrap:wrap; }
+    :lang(ja) .sc-stat { font-size:10px; }
+}

@@ -267,7 +267,7 @@
             player.loop = false;
         }
         root.dataset.skin = theme;
-        window.setSCEnglish?.(theme === 'soundcloud');
+        window.NCCLanguage?.apply();
         window.NCCDetailWaveform?.refreshSkin?.();
         countLabel.textContent = ' sets';
         const original = theme === 'original';
