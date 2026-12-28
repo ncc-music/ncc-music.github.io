@@ -15,17 +15,10 @@
     const choices = node('div', 'skin-choices');
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-label', 'Cambiar skin');
-    const layouts = {
-        original: ['grid', 'Original'],
-        soundcloud: ['wave', 'Ondas'],
-        youtube: ['play', 'Galería']
-    };
     for (const [value, label] of Object.entries(themes)) {
-        const option = node('button', 'skin-choice');
+        const option = node('button', 'skin-choice', label);
         option.type = 'button';
         option.dataset.layout = value;
-        option.innerHTML = icon(layouts[value][0]);
-        option.append(node('strong', '', label), node('span', '', layouts[value][1]));
         option.addEventListener('click', () => {
             control.open = false;
             trigger.focus({ preventScroll:true });
@@ -68,7 +61,22 @@
     const avatar = node('img', 'skin-avatar');
     avatar.src = '/assets/social/calavera-metalica.webp'; avatar.alt = '';
     const locationLabel = node('small', 'skin-city', 'Buenos Aires, Argentina');
-    info.append(artist, genre, locationLabel);
+    const tvControls = node('div', 'tv-controls');
+    const tvPlay = node('button', 'tv-play');
+    const tvView = node('button', 'tv-view');
+    tvPlay.type = tvView.type = 'button';
+    tvView.setAttribute('aria-controls', 'playlist');
+    const listIcon = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>';
+    let listView = false;
+    function setView(list) {
+        listView = list;
+        section.classList.toggle('tv-list', list);
+        tvView.innerHTML = list ? icon('grid') + 'Portadas' : listIcon + 'Lista';
+    }
+    setView(false);
+    tvView.addEventListener('click', () => setView(!listView));
+    tvControls.append(tvPlay, tvView);
+    info.append(artist, genre, locationLabel, tvControls);
     profile.append(avatar, info);
     section.prepend(profile);
 
@@ -93,12 +101,26 @@
     new MutationObserver(updateArtist).observe($('techno-title').parentElement, { subtree:true, childList:true });
     const tracksByKey = new Map();
     let active, pending;
+    function tvTarget() {
+        if (active && !active.row.hidden && (playerState.isPlaying || player.currentTime > 0)) return active;
+        for (const item of tracksByKey.values()) if (!item.row.hidden) return item;
+    }
+    function updateTvPlay() {
+        if (root.dataset.skin !== 'youtube') return;
+        const target = tvTarget();
+        const playing = target && target === active && playerState.isPlaying;
+        tvPlay.disabled = !target;
+        tvPlay.innerHTML = playing ? icon('pause') + 'Pausar' : icon('play') + 'Reproducir';
+        tvPlay.title = target?.track.name || '';
+    }
+    tvPlay.addEventListener('click', () => tvTarget()?.play.click());
     function apply(value) {
         const theme = Object.hasOwn(themes, value) ? value : 'original';
         root.dataset.skin = theme;
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = searchBox.hidden = order.hidden = original;
+        tvControls.hidden = theme !== 'youtube';
         trigger.title = 'Skin · ' + themes[theme];
         for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
         if (theme === 'soundcloud') {
@@ -114,6 +136,7 @@
         waveObserver.disconnect();
         tracksByKey.clear();
         active = null;
+        updateTvPlay();
     }
     let initial;
     try { initial = localStorage.getItem(key); } catch { /* Private browsing. */ }
@@ -130,6 +153,7 @@
         $('playlist-count').textContent = count;
         countLabel.textContent = count === 1 ? ' set' : ' sets';
         empty.hidden = count !== 0;
+        updateTvPlay();
     }
     search.addEventListener('input', filter);
     const player = $('audio-player');
@@ -161,6 +185,7 @@
             }
         }
         active = next;
+        updateTvPlay();
         if (!active) return;
         active.row.classList.add('selected');
         active.row.classList.toggle('playing', playerState.isPlaying);
