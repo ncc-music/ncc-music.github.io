@@ -835,7 +835,12 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 }
 
 /* NNS adds the NCC signature and latest releases to the SC catalogue. */
-.nns-signature, [data-layout="nns"] .sc-tagline { display:none; }
+.nns-signature, [data-layout="nns"] :is(.sc-tagline,.skin-avatar) { display:none; }
+[data-layout="nns"] .skin-info { justify-items:start; text-align:left; }
+@media (min-width:701px) {
+    [data-layout="nns"] .skin-profile { padding-inline-start:clamp(20px,2.5%,32px); }
+    [data-layout="nns"] .skin-info strong { margin-inline-start:-.035em; }
+}
 [data-layout="nns"] .nns-signature {
     display:grid; justify-items:center; position:absolute; left:54%; top:50%; width:23%;
     transform:translateY(-50%) rotate(-4deg); mix-blend-mode:multiply;
