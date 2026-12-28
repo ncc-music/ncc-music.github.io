@@ -64,6 +64,7 @@
         ["Quitar Favorito","Remove favorite","お気に入りから削除"],
         ["Quitar Me gusta","Unlike","いいねを取り消す"],
         ["Comentario","Comment","コメント"],
+        ["Responder","Reply","返信"],
         ["Agregar emoji al comentario","Add emoji to comment","コメントに絵文字を追加"],
         ["Usar el momento actual","Use current playback time","現在の再生位置を使う"],
         ["Momento actual del comentario","Comment timestamp","コメントの位置"],
@@ -273,6 +274,8 @@
         }
         if (value.endsWith(' · Guardado en este navegador')) return translate(value.split(' · ')[0],node) +
             choose(' · Guardado en este navegador',' · Saved in this browser',' · このブラウザに保存済み');
+        if (value.startsWith('Respuesta para ')) return value.replace(/^Respuesta para (.+)\.$/, choose('$&','Replying to $1.','$1 に返信中。'));
+        if (value.startsWith('Comentario de ')) return value.replace(/^Comentario de (.+) en ([\d:]+)$/, choose('$&','Comment by $1 at $2','$1 のコメント（$2）'));
         const prefix = prefixes.find(([es,en]) => value.startsWith(es) || value.startsWith(en));
         if (prefix) {
             const rest = value.slice(value.startsWith(prefix[0]) ? prefix[0].length : prefix[1].length);
