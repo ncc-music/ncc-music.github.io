@@ -669,6 +669,13 @@
         root.hidden = !match; detailTrack = null;
         if (!match) {
             document.title = 'NCC Music | Lossless DJ Mixes by Nicolás Cardú';
+            if (playerState.loaded && location.hash.startsWith('#ig=')) {
+                const selection = window.NCCInstagram?.readClip(location.hash);
+                const selected = selection && allTracks().find(item => item.slug === selection.slug && item.available && item.published !== false);
+                history.replaceState(history.state, '', '/#sets');
+                if (selected) shareSet(selected,selection);
+                else showMessage('El enlace del set todavía no está disponible.');
+            }
             if (location.hash === '#tracklists') {
                 if (typeof history.state?.tracklistQuery === 'string') tracklistQuery = history.state.tracklistQuery;
                 renderTracklists();
@@ -729,12 +736,12 @@
             const bar = el('span'); bar.style.setProperty('--share-peak', String(Math.max(.12, Math.min(1, Number(peaks[index]) || .12)))); waveform.append(bar);
         }
     }
-    async function shareSet(track) {
+    async function shareSet(track, selection) {
         if (!track?.slug) { showMessage('El enlace del set todavía no está disponible.'); return; }
         $('share-preview-waveform').hidden = false;
         $('share-preview-cover').classList.remove('manifesto-share-skull');
         renderSharePreview(track);
-        openShareDestinations({ title: 'CARDÚ — ' + track.name, url: setURL(track) }, track);
+        openShareDestinations({ title: 'CARDÚ — ' + track.name, url: setURL(track) }, track, selection);
     }
     function shareManifesto() {
         const spanish = !$('manifesto-es').hidden;
@@ -786,14 +793,14 @@
             status.append(native);
         }
     }
-    function openShareDestinations(data, track) {
+    function openShareDestinations(data, track, selection) {
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
         dialog.querySelector('.share-native')?.remove();
         dialog.querySelector('.ig-shortcut')?.remove();
         const canClip = track?.url && track.available !== false && window.NCCInstagram;
         function editClip(platform = 'Instagram', facebookURL) {
             window.NCCInstagram.open({
-                dialog, track, url:data.url, player:audio, copy:copyShareURL, platform, facebookURL,
+                dialog, track, url:data.url, player:audio, copy:copyShareURL, platform, facebookURL, selection,
                 position:currentTrack()?.key === track.key ? audio.currentTime : 0
             });
         }
@@ -851,6 +858,7 @@
         });
         destinations.append(copy);
         $('share-status').textContent = ''; dialog.showModal();
+        if (canClip && selection) editClip();
     }
     async function loadAdmin() {
         try {

@@ -824,7 +824,15 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     font:650 14px/1.2 Inter,Arial,sans-serif; color:#eee; background:#ffffff0c; border:1px solid #ffffff26;
     border-radius:6px; text-decoration:none; text-align:center;
 }
-.ig-clip :is(.ig-export,.ig-share,.ig-share[hidden] + .ig-save) { background:var(--clip-green); color:#101110; }
+.ig-clip :is(.ig-export,.ig-share) { background:var(--clip-green); color:#101110; }
+.ig-clip .ig-phone { color:var(--clip-green); border-color:#b4da8870; }
+.ig-clip .ig-transfer { display:grid; justify-items:center; gap:8px; padding:10px; text-align:center; background:#181b18; border-radius:8px; }
+.ig-transfer img { background:white; image-rendering:pixelated; max-width:100%; height:auto; }
+.ig-clip .ig-copy-clip { font-size:13px; min-height:32px; }
+.ig-clip .ig-save { min-height:34px; font-size:13px; }
+@media (pointer:coarse) and (max-width:900px) {
+    .ig-clip .ig-phone, .ig-clip .ig-transfer { display:none; }
+}
 .ig-clip :is(button,a):hover { border-color:var(--clip-green); }
 .ig-clip button:disabled { opacity:.45; cursor:default; }
 .ig-clip :is(.ig-copy,.ig-back) { font-size:13px; min-height:32px; background:none; border-color:transparent; color:#bbb; }

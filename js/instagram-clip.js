@@ -128,7 +128,30 @@
         return media.readyState >= 2 ? 'ready' : 'wait';
     }
 
-    function open({ dialog, track, url, player, position, copy, platform = 'Instagram', facebookURL }) {
+    // Transfer only an edit decision, never a private blob URL or an arbitrary media URL.
+    function clipHash(slug, format, start, seconds) {
+        return '#ig=' + [format, start, seconds, encodeURIComponent(slug)].join(',');
+    }
+    function readClip(hash) {
+        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})$/.exec(hash);
+        if (!m || +m[3] < minimum || +m[3] > formatLimit(m[1])) return null;
+        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3] }; }
+        catch { return null; }
+    }
+    function canSend(nav, file) {
+        try {
+            return typeof nav.share === 'function' &&
+                (typeof nav.canShare !== 'function' || nav.canShare({files:[file]}));
+        } catch { return false; }
+    }
+    async function shareVideo(nav, file) {
+        // Call synchronously from the button click. Adding text or a URL can remove
+        // Instagram from the list of apps that accept the video.
+        if (!file || !canSend(nav,file)) return 'unsupported';
+        try { await nav.share({files:[file]}); return 'sent'; }
+        catch (error) { return error.name === 'AbortError' ? 'cancelled' : 'failed'; }
+    }
+    function open({ dialog, track, url, player, position, copy, platform = 'Instagram', facebookURL, selection }) {
         const box = document.createElement('section');
         box.className = 'ig-clip';
         box.innerHTML = `
@@ -156,6 +179,12 @@
                     <button type="button" class="ig-share">Compartir video…</button>
                     <a class="ig-save">Descargar video</a>
                 </div>
+                <button type="button" class="ig-phone" aria-expanded="false" hidden>Continuar en el celular · QR</button>
+                <div class="ig-transfer" hidden>
+                    <img alt="QR" width="164" height="164" hidden>
+                    <p>Escaneá el QR y creá el video en el celular. Se conservan el inicio, la duración y el formato.</p>
+                    <button type="button" class="ig-copy-clip">Copiar enlace del recorte</button>
+                </div>
                 <p class="ig-note" role="status"></p>
                 <div class="ig-links"><button type="button" class="ig-copy">Copiar enlace del set</button>
                 <a class="ig-facebook" hidden target="_blank" rel="noopener noreferrer">Compartir solo el enlace en Facebook</a>
@@ -165,6 +194,8 @@
         const canvas = find('canvas'), video = find('video'), slider = find('.ig-range'), input = find('.ig-start');
         const preview = find('.ig-preview'), generate = find('.ig-export'), result = find('.ig-result');
         const note = find('.ig-note'), send = find('.ig-share'), save = find('.ig-save');
+        const phone = find('.ig-phone'), transfer = find('.ig-transfer'), qrImage = transfer.querySelector('img');
+        const instagram = platform === 'Instagram';
         const heading = dialog.querySelector('h2'), oldTitle = heading.textContent;
         heading.textContent = platform;
         const wave = find('.ig-wave');
@@ -182,7 +213,8 @@
         const mime = recordingType();
         const supported = Boolean(mime && canvas.captureStream && (window.AudioContext || window.webkitAudioContext));
         const format = find('.ig-format'), lengthInput = find('.ig-seconds');
-        let requested = recommended, seconds = recommended;
+        if (selection) format.value = selection.format;
+        let requested = selection?.seconds ?? recommended, seconds = recommended;
         const exportLabel = () => (mime.startsWith('video/mp4') ? 'Crear MP4 · ' : 'Crear video · ') + seconds + ' s';
         function presets() {
             const values = format.value === 'story' ? [10,15,20,30,60] : [20,30,60,90,180];
@@ -200,10 +232,40 @@
         source.preload = 'metadata';
         source.crossOrigin = 'anonymous';
         const sources = [...new Set([track.url, track.waveformUrl].filter(Boolean))];
-        let duration = Number(track.duration) || 0, start = Math.floor(position || 0);
+        let duration = Number(track.duration) || 0, start = selection?.start ?? Math.floor(position || 0);
         let image, paint, context, output, analyser, level, graph, file, objectURL;
         let operation, closed = false, resumeMain = false, cueTimer;
         const originalAudio = player.currentSrc;
+        const phoneLink = () => new URL('/',url).href + clipHash(track.slug,format.value,start,seconds);
+        function hideTransfer() {
+            transfer.hidden = true;
+            phone.setAttribute('aria-expanded','false');
+        }
+        phone.onclick = async () => {
+            if (!transfer.hidden) return hideTransfer();
+            phone.setAttribute('aria-expanded','true');
+            transfer.hidden = false;
+            qrImage.hidden = true;
+            const link = phoneLink();
+            try {
+                const {qrcode} = await import('/assets/vendor/qrcode-2.0.4.mjs');
+                if (closed || transfer.hidden || link !== phoneLink()) return;
+                const code = qrcode(0,'M');
+                code.addData(link); code.make();
+                qrImage.src = code.createDataURL(5,20);
+                qrImage.hidden = false;
+            } catch {
+                if (!closed && link === phoneLink()) {
+                    hideTransfer();
+                    note.textContent = await copy(link) ? 'Enlace copiado.' : link;
+                }
+            }
+            if (!closed && !transfer.hidden) transfer.scrollIntoView({block:'nearest'});
+        };
+        find('.ig-copy-clip').onclick = async () => {
+            const link = phoneLink();
+            note.textContent = await copy(link) ? 'Enlace copiado.' : link;
+        };
         function resetFile() {
             video.pause();
             if (objectURL) {
@@ -228,6 +290,7 @@
         }
         function choose(value) {
             if (operation) return;
+            hideTransfer();
             resetFile();
             const known = Number.isFinite(duration) && duration > 0;
             const length = clipLength(requested,duration,format.value);
@@ -256,6 +319,7 @@
             find('.ig-window').textContent = valid ? time(start) + ' – ' + time(start+seconds) + '  /  ' + time(duration) : '';
             for (const control of box.querySelectorAll('input,[data-step],.ig-preview')) control.disabled = !valid;
             generate.disabled = !supported || !valid;
+            phone.hidden = !(instagram && valid && track.slug && track.published !== false);
             note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 3 segundos.'
                 : !supported ? 'Este navegador solo permite compartir el enlace.'
                 : mime.startsWith('video/webm') ? 'Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.' : '';
@@ -310,6 +374,8 @@
         for (const step of box.querySelectorAll('[data-step]')) step.onclick = () => choose(start + Number(step.dataset.step));
         function lock(busy, recording) {
             for (const item of box.querySelectorAll('input,select,[data-step]')) item.disabled = busy;
+            if (busy) hideTransfer();
+            phone.disabled = busy;
             preview.disabled = busy && recording;
             generate.disabled = !supported || (busy && !recording);
             for (const item of box.querySelectorAll('[data-seconds]')) item.disabled = busy || +item.dataset.seconds > +lengthInput.max;
@@ -355,11 +421,21 @@
             video.src = save.href = objectURL;
             save.download = file.name;
             save.textContent = 'Descargar ' + ext.toUpperCase();
-            try { send.hidden = !(navigator.share && navigator.canShare?.({ files:[file] })); }
-            catch { send.hidden = true; }
+            send.hidden = !canSend(navigator,file);
+            send.disabled = false;
+            if (instagram) send.textContent = 'Compartir en Instagram…';
             canvas.hidden = generate.hidden = true;
             video.hidden = result.hidden = false;
-            note.textContent = send.hidden ? 'Guardá el video y subilo a Instagram o Facebook.' : 'Compartí el video con Instagram o Facebook. Si la app no aparece, descargalo.';
+            if (instagram) {
+                note.textContent = send.hidden ? 'Este navegador no comparte archivos. Abrí el recorte en el celular o guardá el video y elegilo desde Instagram.'
+                    : format.value === 'story' ? 'Elegí Instagram y luego Historias si aparece. Si no, guardá el video y elegilo en Tu historia.'
+                    : 'Elegí Instagram y luego Reels si aparece.';
+            } else {
+                note.textContent = send.hidden ? 'Guardá el video y subilo a Instagram o Facebook.' : 'Compartí el video con Instagram o Facebook. Si la app no aparece, descargalo.';
+            }
+            const primary = send.hidden ? (phone.getClientRects().length ? phone : save) : send;
+            primary.focus({preventScroll:true});
+            primary.scrollIntoView({block:'nearest'});
         }
         function prepareAudio() {
             if (!context) {
@@ -490,8 +566,16 @@
         preview.onclick = () => runClip(false);
         generate.onclick = () => runClip(true);
         send.onclick = async () => {
-            try { await navigator.share({ files:[file] }); }
-            catch (err) { if (err.name !== 'AbortError') note.textContent = 'Guardá el video y subilo a Instagram o Facebook.'; }
+            if (send.disabled || !file) return;
+            video.pause();
+            send.disabled = true;
+            const current = file;
+            const outcome = await shareVideo(navigator,current);
+            if (closed || file !== current) return;
+            send.disabled = false;
+            if (outcome === 'failed' || outcome === 'unsupported') {
+                note.textContent = instagram ? 'Guardá el video y elegilo desde Instagram.' : 'Guardá el video y subilo a Instagram o Facebook.';
+            }
         };
         find('.ig-copy').onclick = async () => {
             note.textContent = await copy(url) ? 'Enlace copiado.' : url;
@@ -521,5 +605,5 @@
             dialog.querySelector('.ig-shortcut')?.focus();
         };
     }
-    window.NCCInstagram = { open, recordingType };
+    window.NCCInstagram = { open, recordingType, readClip };
 })();

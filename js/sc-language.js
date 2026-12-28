@@ -124,6 +124,13 @@
         ["Crear MP4 · 20 s","Create MP4 · 20 s","MP4を作成 · 20秒"],
         ["Crear video · 20 s","Create video · 20 s","動画を作成 · 20秒"],
         ["Compartir video…","Share video…","動画を共有…"],
+        ["Compartir en Instagram…","Share to Instagram…","Instagramで共有…"],
+        ["Continuar en el celular · QR","Continue on phone · QR","スマホで続ける · QR"],
+        ["Escaneá el QR y creá el video en el celular. Se conservan el inicio, la duración y el formato.","Scan to create the video on your phone with the same start, duration and format.","QRコードを読み取り、同じ開始位置、長さ、形式でスマホで動画を作成できます。"],
+        ["Copiar enlace del recorte","Copy clip link","クリップのリンクをコピー"],
+        ["Este navegador no comparte archivos. Abrí el recorte en el celular o guardá el video y elegilo desde Instagram.","This browser cannot share files. Open the clip on your phone or save the video and select it in Instagram.","このブラウザではファイルを共有できません。スマホでクリップを開くか、動画を保存してInstagramで選んでください。"],
+        ["Elegí Instagram y luego Historias si aparece. Si no, guardá el video y elegilo en Tu historia.","Choose Instagram, then Stories if available. Otherwise save the video and select it in Your story.","Instagramを選び、表示されたらストーリーズを選択。表示されない場合は動画を保存し、ストーリーズから選んでください。"],
+        ["Elegí Instagram y luego Reels si aparece.","Choose Instagram, then Reels if available.","Instagramを選び、表示されたらリールを選択してください。"],
         ["Descargar video","Download video","動画をダウンロード"],
         ["Descargar MP4","Download MP4","MP4をダウンロード"],
         ["Descargar WEBM","Download WebM","WebMをダウンロード"],
@@ -245,7 +252,7 @@
         '.dock-queue-head strong','.player-options label','.player-options span','.empty-state','.empty-tracklist','.load-status','.sr-only',
         '.archive-month','.tracklist-record-date','.tracklist-record-meta','.tracklist-search-status',
         '.destination-label','.share-section-label','#share-dialog h2','#share-status','#share-status a',
-        '.ig-facebook','.ig-save','.ig-note','.ig-tip','.waveform-comment-more','[role="status"]','#player-mode',
+        '.ig-facebook','.ig-save','.ig-note','.ig-tip','.ig-transfer p','.waveform-comment-more','[role="status"]','#player-mode',
         '#expanded-tracklist-empty','#install-dialog h2','#install-dialog p','#player-message',
         '.expanded-waveform-heading time','#comment-list time','.waveform-status','#comment-status'
     ].join(',');

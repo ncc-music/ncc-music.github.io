@@ -6,9 +6,41 @@ const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports) {
     const MediaRecorder = { isTypeSupported:supports };
     const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,'),ctx);
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,clipHash,canSend,shareVideo,'),ctx);
     return ctx.window.NCCInstagram;
 }
+test('Instagram shares only the file on a user click, with no silent download on cancel', async () => {
+    const {canSend,shareVideo} = setup();
+    const video = {name:'ncc.mp4',type:'video/mp4'};
+    const calls = [];
+    const nav = {share(data) { calls.push(data); }};
+    const pending = shareVideo(nav,video);
+    assert.equal(calls.length,1);
+    assert.deepEqual(Object.keys(calls[0]),['files']);
+    assert.equal(calls[0].files[0],video);
+    assert.equal(await pending,'sent');
+    assert.equal(canSend({},video),false);
+    nav.canShare = () => false;
+    assert.equal(await shareVideo(nav,video),'unsupported');
+    assert.equal(calls.length,1);
+    nav.canShare = () => true;
+    nav.share = () => { throw {name:'AbortError'}; };
+    assert.equal(await shareVideo(nav,video),'cancelled');
+    nav.share = () => { throw {name:'NotAllowedError'}; };
+    assert.equal(await shareVideo(nav,video),'failed');
+});
+test('phone handoff restores clip selection and rejects malformed lengths', () => {
+    const {clipHash,readClip} = setup();
+    const clip = readClip(clipHash('wick-friends','story',511,30));
+    assert.equal(clip.slug,'wick-friends');
+    assert.equal(clip.start,511);
+    assert.equal(clip.seconds,30);
+    assert.equal(clip.format,'story');
+    assert.equal(readClip('#ig=reel,511,1200,set').seconds,1200);
+    for (const hash of ['#ig=story,-1,30,set','#ig=story,0,61,set','#ig=story,0,0,set','#ig=reel,0,1201,set','#ig=story,5,30,%ZZ','#sets']) {
+        assert.equal(readClip(hash),null);
+    }
+});
 test('clip intervals stay inside the track, including sets longer than an hour', () => {
     const {time,parseTime,clampStart} = setup();
     assert.equal(parseTime('1:14:02'),4442);
