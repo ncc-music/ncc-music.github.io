@@ -5,10 +5,34 @@ const fs = require('node:fs');
 const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports) {
     const MediaRecorder = { isTypeSupported:supports };
-    const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,clipHash,canSend,shareVideo,'),ctx);
+    const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder, btoa});
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,clipHash,canSend,shareVideo,directStory,handOffStory,'),ctx);
     return ctx.window.NCCInstagram;
 }
+test('native Instagram accepts only short MP4 stories and transfers the exact file before opening', async () => {
+    const {directStory,handOffStory} = setup();
+    const parts = [];
+    const bridge = {async postMessage(msg) { parts.push(msg); return true; }};
+    const eligible = (...args) => directStory(...args);
+    assert.ok(eligible(bridge,'Instagram','story',20,'video/mp4;codecs=avc1'));
+    assert.ok(!eligible(undefined,'Instagram','story',20,'video/mp4'));
+    assert.ok(!eligible(bridge,'Instagram / Facebook','story',20,'video/mp4'));
+    assert.ok(!eligible(bridge,'Instagram','reel',15,'video/mp4'));
+    assert.ok(!eligible(bridge,'Instagram','story',21,'video/mp4'));
+    assert.ok(!eligible(bridge,'Instagram','story',20,'video/webm'));
+    const bytes = Buffer.alloc(500123,0x89);
+    bytes[500122] = 3;
+    const clip = new Blob([bytes],{type:'video/mp4'});
+    assert.equal(await handOffStory(bridge,clip,()=>true),true);
+    assert.deepEqual(parts.map(m=>m.offset),[0,384*1024,undefined]);
+    assert.deepEqual(Buffer.concat(parts.slice(0,-1).map(m=>Buffer.from(m.data,'base64'))),bytes);
+    assert.equal(parts.at(-1).open,true);
+    assert.equal(parts.at(-1).size,clip.size);
+    parts.length = 0;
+    assert.equal(await handOffStory(bridge,clip,()=>false),false);
+    assert.equal(parts.length,0);
+    assert.equal(await handOffStory({postMessage:()=>false},clip,()=>true),false);
+});
 test('Instagram shares only the file on a user click, with no silent download on cancel', async () => {
     const {canSend,shareVideo} = setup();
     const video = {name:'ncc.mp4',type:'video/mp4'};

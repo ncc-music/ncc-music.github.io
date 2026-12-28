@@ -151,6 +151,26 @@
         try { await nav.share({files:[file]}); return 'sent'; }
         catch (error) { return error.name === 'AbortError' ? 'cancelled' : 'failed'; }
     }
+    function directStory(bridge, platform, format, seconds, mime) {
+        return typeof bridge?.postMessage === 'function' && platform === 'Instagram' &&
+            format === 'story' && seconds >= minimum && seconds <= 20 && mime.split(';')[0] === 'video/mp4';
+    }
+    // WebKit acknowledges each block to keep memory bounded on older iPhones.
+    async function handOffStory(bridge, file, active) {
+        if (file.type !== 'video/mp4' || !file.size || file.size > 50000000) return false;
+        const block = 384 * 1024;
+        try {
+            for (let offset = 0; offset < file.size; offset += block) {
+                const bytes = new Uint8Array(await file.slice(offset,offset+block).arrayBuffer());
+                let binary = '';
+                for (let i = 0; i < bytes.length; i += 8192) {
+                    binary += String.fromCharCode(...bytes.subarray(i,i+8192));
+                }
+                if (!active() || !await bridge.postMessage({offset, size:file.size, data:btoa(binary)})) return false;
+            }
+            return active() && await bridge.postMessage({open:true, size:file.size}) === true;
+        } catch { return false; }
+    }
     function open({ dialog, track, url, player, position, copy, platform = 'Instagram', facebookURL, selection }) {
         const box = document.createElement('section');
         box.className = 'ig-clip';
@@ -198,6 +218,8 @@
         const phone = find('.ig-phone'), transfer = find('.ig-transfer'), qrImage = transfer.querySelector('img');
         const instagram = platform === 'Instagram';
         const openInstagram = find('.ig-open');
+        const bridge = window.webkit?.messageHandlers?.nccStories;
+        const direct = () => directStory(bridge,platform,format.value,seconds,mime);
         const heading = dialog.querySelector('h2'), oldTitle = heading.textContent;
         heading.textContent = platform;
         const wave = find('.ig-wave');
@@ -217,7 +239,7 @@
         const format = find('.ig-format'), lengthInput = find('.ig-seconds');
         if (selection) format.value = selection.format;
         let requested = selection?.seconds ?? recommended, seconds = recommended;
-        const exportLabel = () => (mime.startsWith('video/mp4') ? 'Crear MP4 · ' : 'Crear video · ') + seconds + ' s';
+        const exportLabel = () => direct() ? 'Crear historia en Instagram' : (mime.startsWith('video/mp4') ? 'Crear MP4 · ' : 'Crear video · ') + seconds + ' s';
         function presets() {
             const values = format.value === 'story' ? [10,15,20,30,60] : [20,30,60,90,180];
             find('.ig-presets').replaceChildren(...values.map(n => {
@@ -310,7 +332,9 @@
             }
             preview.textContent = 'Escuchar ' + seconds + ' s';
             generate.textContent = exportLabel();
-            find('.ig-tip').textContent = !valid || duration < recommended ? '' : seconds > 60
+            find('.ig-tip').textContent = valid && bridge && instagram && format.value === 'story'
+                ? 'Hasta 20 s se abre Instagram con el video. Para más duración usá Compartir.'
+                : !valid || duration < recommended ? '' : seconds > 60
                 ? 'La exportación se hace en tiempo real. Mantené la pantalla activa.'
                 : 'Recomendado · 20 s';
             if (known) start = clampStart(Math.round(value),duration,seconds);
@@ -429,14 +453,15 @@
             video.src = save.href = objectURL;
             save.download = file.name;
             save.textContent = 'Descargar ' + ext.toUpperCase();
-            send.hidden = !canSend(navigator,file);
+            send.dataset.direct = String(run.direct);
+            send.hidden = !canSend(navigator,file) && !run.direct;
             send.disabled = false;
-            if (instagram) send.textContent = 'Compartir en Instagram…';
+            if (instagram) send.textContent = run.direct ? 'Abrir historia en Instagram' : 'Compartir en Instagram…';
             canvas.hidden = generate.hidden = true;
             video.hidden = result.hidden = false;
             if (instagram) {
                 note.textContent = send.hidden ? 'Este navegador no comparte archivos. Abrí el recorte en el celular o guardá el video y elegilo desde Instagram.'
-                    : format.value === 'story' ? 'Elegí Instagram y luego Historias si aparece. Si no, guardá el video y elegilo en Tu historia.'
+                    : format.value === 'story' ? 'Elegí Instagram → Historias. Si solo aparecen chats, elegí Guardar video y después Abrir Instagram.'
                     : 'Elegí Instagram y luego Reels si aparece.';
             } else {
                 note.textContent = send.hidden ? 'Guardá el video y subilo a Instagram o Facebook.' : 'Compartí el video con Instagram o Facebook. Si la app no aparece, descargalo.';
@@ -444,6 +469,25 @@
             const primary = send.hidden ? (phone.getClientRects().length ? phone : save) : send;
             primary.focus({preventScroll:true});
             dialog.scrollTop = dialog.scrollHeight;
+            if (run.direct) await openStory();
+        }
+        async function openStory() {
+            const current = file;
+            const active = () => !closed && file === current && !document.hidden;
+            video.pause();
+            send.disabled = true;
+            note.textContent = 'Abriendo Instagram con el video…';
+            const opened = await handOffStory(bridge,current,active);
+            if (closed || file !== current) return;
+            send.disabled = false;
+            if (opened) {
+                note.textContent = 'Terminá de publicar en Instagram.';
+            } else {
+                send.dataset.direct = 'false';
+                send.hidden = !canSend(navigator,current);
+                send.textContent = 'Compartir video…';
+                note.textContent = 'No se pudo abrir Historias. El video sigue listo para compartir.';
+            }
         }
         function prepareAudio() {
             if (!context) {
@@ -484,7 +528,8 @@
                 note.textContent = (run.recorder ? 'Creando video · ' : 'Escuchando · ') + remaining + ' s';
             }
             // Leave two frames for encoder rounding at platform boundaries.
-            const end = seconds === formatLimit(format.value) && run.recorder ? seconds - .08 : seconds;
+            const end = run.direct && seconds === 20 ? 19.92 :
+                seconds === formatLimit(format.value) && run.recorder ? seconds - .08 : seconds;
             if (elapsed >= end || source.ended) {
                 run.ended = true;
                 if (elapsed < seconds - 0.25) return cancel('El audio terminó antes de completar el recorte.');
@@ -556,7 +601,7 @@
             if (!player.paused) { resumeMain = true; player.pause(); }
             video.pause();
             paint(0);
-            const run = { chunks:[], sound:false, recording, tries:0, attempt:0 };
+            const run = { chunks:[], sound:false, recording, direct:recording && direct(), tries:0, attempt:0 };
             operation = run;
             lock(true,recording);
             note.textContent = 'Cargando el fragmento…';
@@ -585,12 +630,22 @@
         };
         send.onclick = async () => {
             if (send.disabled || !file) return;
+            if (send.dataset.direct === 'true') return openStory();
             video.pause();
             send.disabled = true;
             const current = file;
             const outcome = await shareVideo(navigator,current);
             if (closed || file !== current) return;
             send.disabled = false;
+            // iOS does not disclose the chosen target. If the user picked Save
+            // Video, let them continue to Instagram without downloading it again.
+            if (outcome === 'sent' && instagram && !bridge) {
+                openInstagram.hidden = false;
+                note.textContent = format.value === 'story'
+                    ? 'Si elegiste Guardar video, abrí Instagram y seleccioná el último video en Tu historia.'
+                    : 'En Instagram, creá un reel y seleccioná el video guardado.';
+                dialog.scrollTop = dialog.scrollHeight;
+            }
             if (outcome === 'failed' || outcome === 'unsupported') {
                 note.textContent = instagram ? 'Guardá el video y elegilo desde Instagram.' : 'Guardá el video y subilo a Instagram o Facebook.';
             }

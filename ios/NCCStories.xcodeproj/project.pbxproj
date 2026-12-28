@@ -1,0 +1,28 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+		AAAAAAAAAAAAAAAAAAAAAAA1 = { isa = PBXProject; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAA2; compatibilityVersion = "Xcode 14.0"; developmentRegion = es; knownRegions = (es, en, Base); mainGroup = AAAAAAAAAAAAAAAAAAAAAAA3; productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA4; projectDirPath = ""; projectRoot = ""; targets = (AAAAAAAAAAAAAAAAAAAAAAA5); };
+		AAAAAAAAAAAAAAAAAAAAAAA2 = { isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAA6, AAAAAAAAAAAAAAAAAAAAAAA7); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AAAAAAAAAAAAAAAAAAAAAAA3 = { isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAAA8, AAAAAAAAAAAAAAAAAAAAAAA9, AAAAAAAAAAAAAAAAAAAAAAAA, AAAAAAAAAAAAAAAAAAAAAAA4); sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA4 = { isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAAAB); name = Products; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA5 = { isa = PBXNativeTarget; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAAC; buildPhases = (AAAAAAAAAAAAAAAAAAAAAAAD, AAAAAAAAAAAAAAAAAAAAAAAE, AAAAAAAAAAAAAAAAAAAAAAAF); buildRules = (); dependencies = (); name = NCCStories; productName = NCCStories; productReference = AAAAAAAAAAAAAAAAAAAAAAAB; productType = "com.apple.product-type.application"; };
+		AAAAAAAAAAAAAAAAAAAAAAA6 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; META_APP_ID = ""; }; name = Debug; };
+		AAAAAAAAAAAAAAAAAAAAAA10 = { isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = ar.ncc.stories; PRODUCT_NAME = "$(TARGET_NAME)"; INFOPLIST_FILE = Info.plist; TARGETED_DEVICE_FAMILY = 1; SUPPORTS_MACCATALYST = NO; }; name = Debug; };
+		AAAAAAAAAAAAAAAAAAAAAA12 = { isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA8; };
+		AAAAAAAAAAAAAAAAAAAAAAA7 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-O"; META_APP_ID = ""; }; name = Release; };
+		AAAAAAAAAAAAAAAAAAAAAA11 = { isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = ar.ncc.stories; PRODUCT_NAME = "$(TARGET_NAME)"; INFOPLIST_FILE = Info.plist; TARGETED_DEVICE_FAMILY = 1; SUPPORTS_MACCATALYST = NO; }; name = Release; };
+		AAAAAAAAAAAAAAAAAAAAAA13 = { isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA9; };
+		AAAAAAAAAAAAAAAAAAAAAAA8 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NCCStories.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA9 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAA = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAB = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NCCStories.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAAAAAAAAAAAAAAAAAAAAAAC = { isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA10, AAAAAAAAAAAAAAAAAAAAAA11); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AAAAAAAAAAAAAAAAAAAAAAAD = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAAA12, AAAAAAAAAAAAAAAAAAAAAA13); runOnlyForDeploymentPostprocessing = 0; };
+		AAAAAAAAAAAAAAAAAAAAAAAE = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AAAAAAAAAAAAAAAAAAAAAAAF = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    };
+    rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}
