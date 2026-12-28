@@ -343,9 +343,8 @@
             const cover = el('img'); cover.alt = ''; cover.src = track.animationPosterUrl || track.cover || 'assets/social/calavera-metalica.webp';
             expand.append(cover);
             const info = el('div', 'set-player-info');
-            const full = el('button', 'set-player-open', 'Abrir reproductor'); full.type = 'button';
-            for (const button of [expand, full]) button.addEventListener('click', () => openNowPlayer(button, track));
-            info.append(el('span', 'set-player-artist', 'CARDÚ'), heading, full);
+            expand.addEventListener('click', () => openNowPlayer(expand, track));
+            info.append(el('span', 'set-player-artist', 'CARDÚ'), heading);
             header.append(expand, info, action('Compartir ' + track.name, 'share', () => shareSet(track)));
             card.append(header);
         } else card.append(heading);
