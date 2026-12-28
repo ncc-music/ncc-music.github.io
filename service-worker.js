@@ -1,12 +1,12 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v107`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v108`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261227center',
-    '/skins.css?v=20261228wave',
-    '/js/skins.js?v=20261228wave',
+    '/skins.css?v=20261228brush',
+    '/js/skins.js?v=20261228brush',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -16,12 +16,13 @@ const APP_SHELL = [
     '/assets/social/calavera-metalica.webp',
     '/assets/player-control-brush.png?v=20260923',
     '/assets/mixed-by-single-line.webp?v=20260923',
+    '/assets/sc-lossless.svg',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20261225audio2',
     '/js/gdrive-player.js?v=20261228players',
     '/js/detail-waveform.js?v=20261228wave',
     '/js/tracklist-search.js?v=20260921b',
-    '/js/sets.js?v=20261228static',
+    '/js/sets.js?v=20261228brush',
     '/js/content.js?v=20261216sections',
     '/js/visits.js?v=20260914',
     '/js/pwa.js?v=20260923silent'

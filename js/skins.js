@@ -62,6 +62,9 @@
     avatar.src = '/assets/social/calavera-metalica.webp'; avatar.alt = '';
     const locationLabel = node('small', 'skin-city', 'Buenos Aires, Argentina');
     const tagline = node('p', 'sc-tagline');
+    const signature = node('img', 'sc-signature');
+    signature.alt = 'Same vibe. Lossless sound.';
+    signature.src = 'assets/sc-lossless.svg';
     const formats = node('small', 'sc-formats');
     function updateQuality() {
         const tracks = getPlaylistById(playerState.filter)?.tracks || [];
@@ -69,7 +72,7 @@
         const lossless = ['WAV', 'FLAC'].filter(format => available.has(format));
         tagline.hidden = formats.hidden = !lossless.length;
         if (lossless.length === available.size) {
-            tagline.replaceChildren(node('b','','Same vibe.'), node('span','','Lossless sound.'));
+            tagline.replaceChildren(signature);
         } else {
             tagline.replaceChildren(node('b','','Lossless'), node('span','','Audio available'));
         }
@@ -146,12 +149,16 @@
         trigger.title = 'Skin · ' + themes[theme];
         for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
         if (!original) {
-            for (const video of [$('expanded-skull-video'), ...document.querySelectorAll('.latest-set-video')]) {
+            const videos = [...document.querySelectorAll('.latest-set-video')];
+            if (theme === 'youtube') {
+                videos.push($('expanded-skull-video'));
+                $('expanded-skull-poster').hidden = false;
+            }
+            for (const video of videos) {
                 video.pause();
                 video.hidden = true;
                 if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
             }
-            $('expanded-skull-poster').hidden = false;
         }
         if (original) {
             search.value = '';

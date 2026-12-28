@@ -483,14 +483,14 @@
         root.append(search);
         syncSocial();
     }
-    const allowSetVideo = () => (document.documentElement.dataset.skin || 'original') === 'original';
+    const allowSetVideo = () => document.documentElement.dataset.skin !== 'youtube';
     function renderNowPlayer() {
         const track = nowPlayerTrack || currentTrack(); if (!track || !nowPlayerOpen) return;
         nowPlayerTrackKey = track.key;
         const poster = $('expanded-skull-poster'), animation = $('expanded-skull-video');
         const posterSource = track.animationPosterUrl || 'assets/social/calavera-metalica.webp';
         const isRawCut = /\braw[\s_-]*cut\b/i.test(track.name || '');
-        const animationSource = isRawCut ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
+        const animationSource = isRawCut || document.documentElement.dataset.skin === 'soundcloud' ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
         if (poster.getAttribute('src') !== posterSource) poster.src = posterSource;
         animation.poster = posterSource;
         if (allowSetVideo() && animation.getAttribute('src') !== animationSource) { animation.src = animationSource; animation.load(); }
