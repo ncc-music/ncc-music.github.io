@@ -6,7 +6,7 @@ const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports) {
     const MediaRecorder = { isTypeSupported:supports };
     const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,hasAacTrack,motionCard,'),ctx);
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,motionCard,'),ctx);
     return ctx.window.NCCInstagram;
 }
 test('clip intervals stay inside the track, including sets longer than an hour', () => {
@@ -54,4 +54,30 @@ test('animated clips draw valid frames and restore the canvas state', () => {
         paint(1);
         assert.equal(depth,0);
     }
+});
+test('stories and reels bound start and length without requiring 20 seconds', () => {
+    const {clipLength,clampStart} = setup(()=>true);
+    assert.equal(clipLength(NaN,7200,'story'),20);
+    assert.equal(clipLength(15,7200,'story'),15);
+    assert.equal(clipLength(61,7200,'story'),60);
+    assert.equal(clipLength(95,7200,'reel'),95);
+    assert.equal(clipLength(9999,7200,'reel'),1200);
+    assert.equal(clipLength(0,7200,'story'),3);
+    assert.equal(clipLength(20,2.8,'reel'),0);
+    assert.equal(clipLength(20,15.9,'reel'),15);
+    assert.equal(clampStart(7200,7200.1,90),7110);
+    assert.equal(clampStart(35,36,3),33);
+});
+test('MP4 audio check skips media payloads for long exports', async () => {
+    const {checkAudio} = setup(()=>true);
+    const atom = (type,data) => {
+        const header = Buffer.alloc(8);
+        header.writeUInt32BE(8+data.length); header.write(type,4);
+        return Buffer.concat([header,data]);
+    };
+    const track = ['stsd','stbl','minf','mdia','trak','moov'].reduce(
+        (data,type)=>atom(type,data),Buffer.concat([Buffer.alloc(8),atom('mp4a',Buffer.alloc(28))]));
+    const media = atom('mdat', Buffer.alloc(65536));
+    assert.equal(await checkAudio(new Blob([media,track])),true);
+    assert.equal(await checkAudio(new Blob([media])),false);
 });

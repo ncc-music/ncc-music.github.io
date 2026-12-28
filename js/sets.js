@@ -799,7 +799,7 @@
         }
         if (canClip) {
             const mp4 = window.NCCInstagram.recordingType().startsWith('video/mp4');
-            const clip = el('button','ig-shortcut',mp4 ? 'Exportar MP4 · 20 s' : 'Recortar video · 20 s');
+            const clip = el('button','ig-shortcut',mp4 ? 'Exportar MP4 · Story / Reel' : 'Recortar video · Story / Reel');
             clip.type = 'button';
             clip.addEventListener('click', () => editClip('Instagram / Facebook'));
             destinations.after(clip);

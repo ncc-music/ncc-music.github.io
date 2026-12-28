@@ -1,7 +1,14 @@
 // A separate media element keeps clip seeking and recording off the main player's timeline.
 (() => {
-    const seconds = 20;
-    const clampStart = (value, duration) => Math.max(0, Math.min(value, Math.max(0, Math.floor(duration - seconds))));
+    const recommended = 20, minimum = 3;
+    const formatLimit = format => format === 'reel' ? 1200 : 60;
+    function clipLength(requested, duration, format) {
+        const max = Math.min(formatLimit(format), Math.floor(duration));
+        if (!Number.isFinite(max) || max < minimum) return 0;
+        const value = Number.isFinite(requested) ? Math.round(requested) : recommended;
+        return Math.min(max, Math.max(minimum, value));
+    }
+    const clampStart = (value, duration, seconds = recommended) => Math.max(0, Math.min(value, Math.max(0, Math.floor(duration - seconds))));
     const time = value => {
         const n = Math.max(0, Math.floor(value));
         return [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
@@ -16,6 +23,21 @@
         if (!window.MediaRecorder?.isTypeSupported) return '';
         return ['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus']
             .find(type => MediaRecorder.isTypeSupported(type)) || '';
+    }
+    // Skip the video payload so a longer reel doesn't require a second copy in RAM.
+    async function checkAudio(file) {
+        for (let offset=0; offset+8<=file.size;) {
+            const view = new DataView(await file.slice(offset,offset+16).arrayBuffer());
+            let size = view.getUint32(0);
+            if (size === 1) size = Number(view.getBigUint64(8));
+            if (!size) size = file.size-offset;
+            if (size < 8 || size > file.size-offset) return false;
+            if (view.getUint32(4) === 0x6d6f6f76) { // moov
+                return hasAacTrack(await file.slice(offset,offset+size).arrayBuffer());
+            }
+            offset += size;
+        }
+        return false;
     }
     // Read the sample descriptions, not arbitrary bytes in the compressed frames.
     function hasAacTrack(buffer) {
@@ -42,7 +64,7 @@
         return scan(0,buffer.byteLength,0);
     }
     // Original 9:16 motion scenes. Playback time drives motion even if frames are skipped.
-    function motionCard(canvas, track, image, start, style) {
+    function motionCard(canvas, track, image, start, style, seconds = recommended) {
         const c = canvas.getContext('2d');
         const tau = Math.PI*2, sin = Math.sin, cos = Math.cos;
         const accent = {techno:'#baff72',industrial:'#ffc04f',anime:'#ff4768'}[style];
@@ -193,7 +215,7 @@
         };
     }
 
-    function drawCard(canvas, track, image, start) {
+    function drawCard(canvas, track, image, start, seconds = recommended) {
         const ctx = canvas.getContext('2d');
         const green = '#adc98a';
         ctx.fillStyle = '#0b0c0c'; ctx.fillRect(0,0,720,1280);
@@ -248,13 +270,21 @@
                     <option value="anime">Dark Anime · Neon Rain</option>
                     <option value="classic">NCC · Original</option>
                 </select>
-                <p class="ig-tip">Elegí el inicio. El recorte dura 20 segundos.</p>
+                <div class="ig-length">
+                    <select class="ig-format" aria-label="Formato de publicación">
+                        <option value="story">Story · 60 s máx.</option>
+                        <option value="reel">Reel · 20 min máx.</option>
+                    </select>
+                    <label><input type="number" class="ig-seconds" min="3" step="1" inputmode="numeric" aria-label="Duración en segundos"> s</label>
+                </div>
+                <div class="ig-presets" role="group" aria-label="Duraciones rápidas"></div>
+                <p class="ig-tip">Recomendado · 20 s</p>
                 <input class="ig-range" type="range" min="0" step="1" value="0" aria-label="Inicio del recorte en segundos">
                 <div class="ig-timing"><button type="button" data-step="-1" aria-label="Retroceder un segundo">−1 s</button>
                     <input class="ig-start" type="text" aria-label="Inicio en minutos y segundos" maxlength="10" spellcheck="false">
                     <button type="button" data-step="1" aria-label="Avanzar un segundo">+1 s</button></div>
                 <p class="ig-window"></p>
-                <button type="button" class="ig-preview">Escuchar 20 s</button>
+                <button type="button" class="ig-preview"></button>
                 <button type="button" class="ig-export">Crear video</button>
                 <div class="ig-result" hidden>
                     <button type="button" class="ig-share">Compartir video…</button>
@@ -282,8 +312,21 @@
         dialog.scrollTop = 0;
         const mime = recordingType();
         const supported = Boolean(mime && canvas.captureStream && (window.AudioContext || window.webkitAudioContext));
-        const exportLabel = mime.startsWith('video/mp4') ? 'Crear MP4 · 20 s' : 'Crear video · 20 s';
-        generate.textContent = exportLabel;
+        const format = find('.ig-format'), lengthInput = find('.ig-seconds');
+        let requested = recommended, seconds = recommended;
+        const exportLabel = () => (mime.startsWith('video/mp4') ? 'Crear MP4 · ' : 'Crear video · ') + seconds + ' s';
+        function presets() {
+            const values = format.value === 'story' ? [10,15,20,30,60] : [20,30,60,90,180];
+            find('.ig-presets').replaceChildren(...values.map(n => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.seconds = n;
+                button.textContent = n + ' s';
+                button.onclick = () => { requested = n; choose(start); };
+                return button;
+            }));
+        }
+        presets();
         const source = new Audio();
         source.preload = 'metadata';
         source.crossOrigin = 'anonymous';
@@ -307,12 +350,12 @@
         function draw() {
             clearInterval(idle);
             const animated = style.value !== 'classic';
-            paint = animated ? motionCard(canvas,track,image,start,style.value) : drawCard(canvas,track,image,start);
+            paint = animated ? motionCard(canvas,track,image,start,style.value,seconds) : drawCard(canvas,track,image,start,seconds);
             paint(0);
             if (animated && !reduceMotion.matches) {
                 const began = performance.now();
                 idle = setInterval(() => {
-                    if (!closed && !operation && !file && !document.hidden) paint(((performance.now()-began)/20000)%1);
+                    if (!closed && !operation && !file && !document.hidden) paint(((performance.now()-began)/(seconds*1000))%1);
                 }, 66);
             }
         }
@@ -320,8 +363,21 @@
             if (operation) return;
             resetFile();
             const known = Number.isFinite(duration) && duration > 0;
-            const valid = known && duration >= seconds;
-            if (known) start = clampStart(Math.round(value),duration);
+            const length = clipLength(requested,duration,format.value);
+            const valid = length > 0;
+            seconds = length || recommended;
+            lengthInput.max = known ? Math.max(minimum,Math.min(formatLimit(format.value),Math.floor(duration))) : formatLimit(format.value);
+            lengthInput.value = seconds;
+            for (const button of box.querySelectorAll('[data-seconds]')) {
+                button.disabled = !valid || Number(button.dataset.seconds) > Number(lengthInput.max);
+                button.setAttribute('aria-pressed', String(valid && Number(button.dataset.seconds) === seconds));
+            }
+            preview.textContent = 'Escuchar ' + seconds + ' s';
+            generate.textContent = exportLabel();
+            find('.ig-tip').textContent = !valid || duration < recommended ? '' : seconds > 60
+                ? 'La exportación se hace en tiempo real. Mantené la pantalla activa.'
+                : 'Recomendado · 20 s';
+            if (known) start = clampStart(Math.round(value),duration,seconds);
             slider.max = valid ? Math.floor(duration - seconds) : 0;
             slider.value = start;
             slider.setAttribute('aria-valuetext',time(start));
@@ -329,7 +385,7 @@
             find('.ig-window').textContent = valid ? time(start) + ' – ' + time(start+seconds) + '  /  ' + time(duration) : '';
             for (const control of box.querySelectorAll('input,[data-step],.ig-preview')) control.disabled = !valid;
             generate.disabled = !supported || !valid;
-            note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 20 segundos.'
+            note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 3 segundos.'
                 : !supported ? 'Este navegador solo permite compartir el enlace.'
                 : mime.startsWith('video/webm') ? 'Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.' : '';
             draw();
@@ -357,6 +413,16 @@
         cover.onload = () => { if (!closed && !operation) { image = cover; draw(); } };
         cover.onerror = () => { cover.onerror = null; cover.src = '/assets/social/calavera-metalica.webp'; };
         cover.src = track.animationPosterUrl || '/assets/social/calavera-metalica.webp';
+        format.onchange = () => {
+            requested = Math.min(seconds,formatLimit(format.value));
+            presets();
+            choose(start);
+        };
+        lengthInput.onchange = () => {
+            requested = clipLength(lengthInput.valueAsNumber,duration,format.value);
+            choose(start);
+        };
+        lengthInput.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); lengthInput.blur(); } };
         style.onchange = () => choose(start);
         slider.oninput = () => choose(+slider.value);
         input.onchange = () => {
@@ -370,8 +436,9 @@
             for (const item of box.querySelectorAll('input,select,[data-step]')) item.disabled = busy;
             preview.disabled = busy && recording;
             generate.disabled = !supported || (busy && !recording);
-            preview.textContent = busy && !recording ? 'Detener escucha' : 'Escuchar 20 s';
-            generate.textContent = busy && recording ? 'Cancelar video' : exportLabel;
+            for (const item of box.querySelectorAll('[data-seconds]')) item.disabled = busy || +item.dataset.seconds > +lengthInput.max;
+            preview.textContent = busy && !recording ? 'Detener escucha' : 'Escuchar ' + seconds + ' s';
+            generate.textContent = busy && recording ? 'Cancelar video' : exportLabel();
         }
         function stop(run) {
             clearTimeout(run.startTimer);
@@ -394,12 +461,13 @@
             if (!run.ended || !run.sound || !run.chunks.length) return cancel('No se pudo completar el video con sonido. Probá otro tramo o navegador.');
             const type = mime.split(';')[0];
             const ext = type === 'video/mp4' ? 'mp4' : 'webm';
-            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + style.value + '.' + ext, { type });
+            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-' + style.value + '.' + ext, { type });
+            run.chunks.length = 0;
             if (ext === 'mp4') {
                 // Reject a video-only recording even when the input analyser saw sound.
                 let hasAAC = false;
                 try {
-                    hasAAC = hasAacTrack(await encoded.arrayBuffer());
+                    hasAAC = await checkAudio(encoded);
                 } catch { /* Discard unreadable output. */ }
                 if (closed || operation !== run) return;
                 if (!hasAAC) return cancel('No se pudo completar el video con sonido. Probá otro tramo o navegador.');
@@ -458,7 +526,9 @@
                 run.remaining = remaining;
                 note.textContent = (run.recorder ? 'Creando video · ' : 'Escuchando · ') + remaining + ' s';
             }
-            if (elapsed >= seconds || source.ended) {
+            // Leave two frames for encoder rounding at platform boundaries.
+            const end = seconds === formatLimit(format.value) && run.recorder ? seconds - .08 : seconds;
+            if (elapsed >= end || source.ended) {
                 run.ended = true;
                 if (elapsed < seconds - 0.25) return cancel('El audio terminó antes de completar el recorte.');
                 if (!run.recorder) return cancel();
@@ -503,7 +573,7 @@
             try {
                 if (recording || (style.value !== 'classic' && (window.AudioContext || window.webkitAudioContext))) prepareAudio();
                 if (recording) prepareRecording(run);
-                run.timeout = setTimeout(() => { if (operation === run) cancel('La carga tardó demasiado. Volvé a intentar.'); },90000);
+                run.timeout = setTimeout(() => { if (operation === run) cancel('La carga tardó demasiado. Volvé a intentar.'); },(seconds+70)*1000);
                 source.currentTime = start;
                 await Promise.all([context?.resume(),source.play()]);
             } catch {

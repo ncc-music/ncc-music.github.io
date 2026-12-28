@@ -102,14 +102,20 @@
         ["No se pudo copiar el enlace.","Couldn’t copy the link.","リンクをコピーできませんでした。"],
         ["Usá Copiar para compartir el enlace.","Use Copy to share the link.","コピーしてリンクを共有してください。"],
         ["El enlace del set todavía no está disponible.","The set link is not available yet.","このセットのリンクはまだありません。"],
-        ["Exportar MP4 · 20 s","Export MP4 · 20 s","MP4を書き出す · 20秒"],
-        ["Recortar video · 20 s","Create clip · 20 s","動画を切り出す · 20秒"],
+        ["Exportar MP4 · Story / Reel","Export MP4 · Story / Reel","MP4を書き出す · ストーリーズ / リール"],
+        ["Recortar video · Story / Reel","Create clip · Story / Reel","動画を切り出す · ストーリーズ / リール"],
         ["Vista previa de la historia","Story preview","ストーリーのプレビュー"],
         ["Animación","Animation","アニメーション"],
         ["Compartir solo el enlace en Facebook","Share just the link on Facebook","Facebookでリンクのみを共有"],
         ["Guardá el video y subilo a Instagram o Facebook.","Save the video and upload it to Instagram or Facebook.","動画を保存し、InstagramまたはFacebookに投稿してください。"],
         ["Compartí el video con Instagram o Facebook. Si la app no aparece, descargalo.","Share the video to Instagram or Facebook. If the app isn’t listed, download it.","InstagramまたはFacebookで動画を共有してください。アプリが表示されない場合は動画を保存してください。"],
-        ["Elegí el inicio. El recorte dura 20 segundos.","Choose a start time for your 20-second clip.","開始位置を選ぶと20秒間の動画になります。"],
+        ["Formato de publicación","Post format","投稿形式"],
+        ["Duraciones rápidas","Duration presets","長さのプリセット"],
+        ["Duración en segundos","Duration in seconds","長さ（秒）"],
+        ["Story · 60 s máx.","Story · 60 s max","ストーリーズ · 最大60秒"],
+        ["Reel · 20 min máx.","Reel · 20 min max","リール · 最大20分"],
+        ["Recomendado · 20 s","Recommended · 20 s","おすすめ · 20秒"],
+        ["La exportación se hace en tiempo real. Mantené la pantalla activa.","Export runs in real time. Keep your screen awake.","書き出しは実時間で行われます。画面をオンにしておいてください。"],
         ["Inicio del recorte en segundos","Clip start in seconds","開始位置（秒）"],
         ["Retroceder un segundo","Back one second","1秒戻す"],
         ["Avanzar un segundo","Forward one second","1秒進める"],
@@ -124,7 +130,7 @@
         ["Copiar enlace del set","Copy set link","セットのリンクをコピー"],
         ["Volver a compartir","Back to sharing","共有画面に戻る"],
         ["Leyendo duración…","Reading duration…","長さを確認中…"],
-        ["Este audio dura menos de 20 segundos.","This audio is shorter than 20 seconds.","この音源は20秒未満です。"],
+        ["Este audio dura menos de 3 segundos.","This audio is shorter than 3 seconds.","この音源は3秒未満です。"],
         ["Este navegador solo permite compartir el enlace.","This browser only supports link sharing.","このブラウザではリンクのみ共有できます。"],
         ["Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.","This browser exports WebM. For MP4, use a compatible version of Safari or Chrome.","このブラウザではWebM形式になります。MP4対応のSafariかChromeを使ってください。"],
         ["No se pudo leer el audio. Volvé a intentar.","Couldn’t read the audio. Try again.","音源を読み取れません。もう一度お試しください。"],
@@ -262,6 +268,13 @@
         ['Ver todo · ','View all · ','すべて見る · ']
     ];
     function translate(value,node) {
+        const clipLabel = /^(Escuchar |Crear MP4 · |Crear video · )(\d+) s$/.exec(value);
+        if (clipLabel) {
+            const n = clipLabel[2];
+            if (clipLabel[1] === 'Escuchar ') return choose(value,'Preview '+n+' s',n+'秒試聴');
+            return clipLabel[1].includes('MP4') ? choose(value,'Create MP4 · '+n+' s','MP4を作成 · '+n+'秒')
+                : choose(value,'Create video · '+n+' s','動画を作成 · '+n+'秒');
+        }
         const row = messages.get(value);
         if (row) return choose(...row);
         if (!value) return value;

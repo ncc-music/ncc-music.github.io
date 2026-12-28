@@ -13,11 +13,11 @@
         <div class="dialog-heading"><h2>Compartir</h2><button class="dialog-close" type="button">Cerrar</button></div>
     </dialog>
 </main>
-<script src="../js/instagram-clip.js"></script>
+<script src="../js/instagram-clip.js?v=20261228length"></script>
 <script>
-    // Browser integration test: a quiet 36-second calibration tone with a silent lead-in.
+    // Browser integration test: a quiet 105-second calibration tone with a silent lead-in.
     function fixture() {
-        const rate = 44100, n = 36 * rate, bytes = new Uint8Array(44 + n * 2);
+        const rate = 44100, n = 105 * rate, bytes = new Uint8Array(44 + n * 2);
         const data = new DataView(bytes.buffer);
         const tag = (offset, text) => bytes.set(new TextEncoder().encode(text),offset);
         const u32 = (offset, value) => data.setUint32(offset,value,true);
@@ -31,7 +31,7 @@
     document.getElementById('start').onclick = () => {
         const url = fixture();
         const player = new Audio();
-        const track = {url, slug:'ncc-test', name:'NCC / TEST', duration:36, peaks:[.3,.5,.6,.4,.7,.8], animationPosterUrl:'../assets/social/calavera-metalica.webp'};
+        const track = {url, slug:'ncc-test', name:'NCC / TEST', duration:105, peaks:[.3,.5,.6,.4,.7,.8], animationPosterUrl:'../assets/social/calavera-metalica.webp'};
         dialog.showModal();
         NCCInstagram.open({dialog,track,url:location.href,player,position:7,copy:()=>false});
         dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
@@ -40,7 +40,8 @@
             const file = await (await fetch(video.src)).blob();
             const bytes = new TextDecoder('latin1').decode(await file.arrayBuffer());
             const mp4 = file.type === 'video/mp4' && bytes.includes('avc1') && bytes.includes('mp4a');
-            const pass = mp4 && video.videoWidth === 720 && video.videoHeight === 1280 && Math.abs(video.duration-20)<0.5 && player.currentTime === 0;
+            const pass = mp4 && video.videoWidth === 720 && video.videoHeight === 1280 && Math.abs(video.duration-Number(dialog.querySelector('.ig-seconds').value))<0.5 && player.currentTime === 0;
+            dialog.querySelector('output')?.remove();
             const result = document.createElement('output');
             result.textContent = [pass?'OK':'Revisar',file.type,video.videoWidth+'×'+video.videoHeight,video.duration.toFixed(2)+' s',mp4?'H.264 + AAC':''].join(' · ');
             dialog.querySelector('.ig-result').append(result);
