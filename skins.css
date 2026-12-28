@@ -831,8 +831,10 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .ig-clip .ig-copy-clip { font-size:13px; min-height:32px; }
 .ig-clip .ig-save { min-height:34px; font-size:13px; }
 .ig-clip .ig-open { color:var(--clip-green); border-color:#b4da8870; }
+.ig-clip.ig-qr-first .ig-phone { background:var(--clip-green); color:#101110; }
+.ig-clip.ig-qr-first:has(.ig-phone:not([hidden])) .ig-export { background:#ffffff0c; color:#eee; }
 @media (pointer:coarse) and (max-width:900px) {
-    .ig-clip .ig-phone, .ig-clip .ig-transfer { display:none; }
+    .ig-clip:not(.ig-qr-first) :is(.ig-phone,.ig-transfer) { display:none; }
 }
 .ig-clip :is(button,a):hover { border-color:var(--clip-green); }
 .ig-clip button:disabled { opacity:.45; cursor:default; }

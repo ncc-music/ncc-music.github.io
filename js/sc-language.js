@@ -126,7 +126,8 @@
         ["Crear video · 20 s","Create video · 20 s","動画を作成 · 20秒"],
         ["Compartir video…","Share video…","動画を共有…"],
         ["Compartir en Instagram…","Share to Instagram…","Instagramで共有…"],
-        ["Continuar en el celular · QR","Continue on phone · QR","スマホで続ける · QR"],
+        ["Instagram en el celular · QR","Instagram on phone · QR","スマホでInstagramへ · QR"],
+        ["Preparar para Instagram","Prepare for Instagram","Instagram用に準備"],
         ["Escaneá el QR y creá el video en el celular. Se conservan el inicio, la duración y el formato.","Scan to create the video on your phone with the same start, duration and format.","QRコードを読み取り、同じ開始位置、長さ、形式でスマホで動画を作成できます。"],
         ["Copiar enlace del recorte","Copy clip link","クリップのリンクをコピー"],
         ["Este navegador no comparte archivos. Abrí el recorte en el celular o guardá el video y elegilo desde Instagram.","This browser cannot share files. Open the clip on your phone or save the video and select it in Instagram.","このブラウザではファイルを共有できません。スマホでクリップを開くか、動画を保存してInstagramで選んでください。"],
@@ -280,6 +281,7 @@
         ['Posición en ','Position in ','再生位置：'], ['Reproducir ','Play ','再生：'], ['Pausar ','Pause ','一時停止：'],
         ['Quitar Favorito: ','Remove favorite: ','お気に入りから削除：'], ['Favorito: ','Favorite: ','お気に入り：'],
         ['Me gusta: ','Like: ','いいね：'], ['Ir a ','Go to ','移動：'],
+        ['Preparando para Instagram · ','Preparing for Instagram · ','Instagram用に準備中 · '],
         ['Creando video · ','Creating video · ','動画を作成中 · '], ['Escuchando · ','Playing · ','試聴中 · '],
         ['Cargando forma de onda… ','Loading waveform… ','波形を読み込み中… '],
         ['Ver todo · ','View all · ','すべて見る · ']

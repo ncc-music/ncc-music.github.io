@@ -5,10 +5,22 @@ const fs = require('node:fs');
 const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports) {
     const MediaRecorder = { isTypeSupported:supports };
-    const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder, btoa});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,clipHash,canSend,shareVideo,directStory,handOffStory,'),ctx);
+    const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder, btoa, File:require('node:buffer').File});
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
     return ctx.window.NCCInstagram;
 }
+test('Instagram checks video sharing without opening a picker or offering a link instead', () => {
+    const {acceptsVideo} = setup();
+    const nav = {share() { assert.fail('not a user share'); },
+        canShare({files}) { return files.length === 1 && files[0].type === 'video/mp4'; }};
+    assert.ok(acceptsVideo(nav,'video/mp4;codecs=avc1'));
+    assert.ok(!acceptsVideo(nav,'video/webm'));
+    assert.ok(!acceptsVideo({},'video/mp4'));
+    nav.canShare = () => false;
+    assert.ok(!acceptsVideo(nav,'video/mp4'));
+    nav.canShare = () => { throw Error('denied'); };
+    assert.ok(!acceptsVideo(nav,'video/mp4'));
+});
 test('native Instagram accepts only short MP4 stories and transfers the exact file before opening', async () => {
     const {directStory,handOffStory} = setup();
     const parts = [];
