@@ -27,6 +27,7 @@
         dispose();
         const controller = new AbortController();
         const expanded = host.id === 'expanded-waveform';
+        let sc = false, maskWidth = 0, envelope = [];
         const frame = document.createElement('div'), canvas = document.createElement('canvas'), markerLayer = document.createElement('div'), guide = document.createElement('span'), hoverTime = document.createElement('span'), commentCue = document.createElement('span'), play = document.createElement('button'), timeRow = document.createElement('div'), currentLabel = document.createElement('span'), durationLabel = document.createElement('span'), status = document.createElement('p');
         host.replaceChildren(); frame.className = 'waveform-frame';
         if (expanded) {
@@ -34,6 +35,21 @@
             heading.className = 'expanded-waveform-heading'; cover.src = track.cover || 'assets/player-cover-clean.jpg'; cover.alt = 'Calavera de NCC';
             eyebrow.className = 'expanded-waveform-eyebrow'; eyebrow.textContent = track.playlistTitle || 'NCC MUSIC'; title.textContent = track.name;
             copy.append(eyebrow, title); heading.append(cover, copy); host.append(heading);
+            const meta = document.createElement('div');
+            meta.className = 'sc-wave-meta';
+            const date = Date.parse(track.date || track.uploaded);
+            if (Number.isFinite(date)) {
+                const stamp = document.createElement('time');
+                stamp.dateTime = new Date(date).toISOString();
+                stamp.textContent = new Intl.DateTimeFormat('es-AR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(date);
+                meta.append(stamp);
+            }
+            if (track.format === 'FLAC' || track.format === 'WAV') {
+                const format = document.createElement('span');
+                format.textContent = track.format;
+                meta.append(format);
+            }
+            heading.append(meta);
         }
         canvas.tabIndex = 0; canvas.setAttribute('role', 'slider');
         canvas.setAttribute('aria-label', 'Reproducir o pausar ' + track.name + '. Mantené presionado y arrastrá para desplazarte.');
@@ -50,6 +66,20 @@
         timeRow.append(currentLabel, durationLabel);
         status.setAttribute('role', 'status'); status.textContent = 'Cargando forma de onda…';
         frame.append(canvas, markerLayer, guide, hoverTime, commentCue, play); host.append(frame, timeRow, status);
+        const defaultLabel = canvas.getAttribute('aria-label');
+        function refreshSkin() {
+            sc = document.documentElement.dataset.skin === 'soundcloud' && Boolean(window.NCCSkins?.waveformPath);
+            canvas.setAttribute('aria-label', sc ? 'Posición en ' + track.name + '. Tocá o arrastrá para desplazarte.' : defaultLabel);
+            if (sc) {
+                if (expanded) host.querySelector('.expanded-waveform-heading').prepend(play);
+                frame.append(timeRow);
+            } else {
+                frame.append(play);
+                status.before(timeRow);
+            }
+            maskWidth = 0;
+            draw();
+        }
         let peaks = [], pointer = null, pendingSeek = null, comments = [], draftPosition = null, pickHandler = null, renderedDuration = -1, loading = true, loadingFrame = 0;
         const active = () => currentTrack()?.key === track.key;
         const position = () => active() && isSeekable(audio) ? audio.currentTime / audio.duration : 0;
@@ -123,7 +153,7 @@
         }
         function syncPlay() {
             const playing = active() && !audio.paused && playerState.isPlaying;
-            play.classList.toggle('is-invisible', playing);
+            play.classList.toggle('is-invisible', playing && !sc);
             play.innerHTML = icon(playing ? 'pause' : 'play');
             play.setAttribute('aria-label', (playing ? 'Pausar ' : 'Reproducir ') + track.name);
             play.title = playing ? 'Pausa' : 'Reproducir';
@@ -147,13 +177,23 @@
             canvas.width = Math.round(width * dpr); canvas.height = height * dpr;
             const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             const ratio = position(), count = Math.max(24, Math.floor(width / 5));
-            if (!peaks.length && loading) drawLoading(ctx, width, height, animationTime);
+            if (sc && envelope.length) {
+                if (maskWidth !== width) {
+                    frame.style.setProperty('--wave-mask', window.NCCSkins.waveformPath(envelope, width));
+                    frame.classList.add('has-sc-wave');
+                    maskWidth = width;
+                }
+                frame.style.setProperty('--played', ratio * 100 + '%');
+            }
+            else if (!peaks.length && loading) drawLoading(ctx, width, height, animationTime);
             else if (peaks.length) for (let i = 0; i < count; i++) {
                 const at = i / (count - 1), h = Math.max(2, samplePeak(peaks, at) * height * .66), x = i * width / count;
                 ctx.fillStyle = at < ratio ? '#9fbe7a' : 'rgba(190,198,193,.5)';
                 ctx.fillRect(x, height * .72 - h, 3, h); ctx.globalAlpha = .35; ctx.fillRect(x, height * .75, 3, h * .34); ctx.globalAlpha = 1;
             }
-            ctx.fillStyle = 'rgba(240,241,242,.34)'; ctx.fillRect(0, Math.round(height * .735), width, 1);
+            if (!sc) {
+                ctx.fillStyle = 'rgba(240,241,242,.34)'; ctx.fillRect(0, Math.round(height * .735), width, 1);
+            }
             currentLabel.textContent = active() && isSeekable(audio) ? formatTime(audio.currentTime) : '0:00';
             durationLabel.textContent = formatTrackDuration(duration());
             canvas.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
@@ -202,6 +242,7 @@
             const ratio = clamp((clientX - rect.left) / rect.width, 0, 1), verticalRatio = clamp((clientY - rect.top) / rect.height, 0, 1);
             const left = `${ratio * 100}%`, total = duration();
             guide.style.left = left;
+            if (sc) frame.style.setProperty('--cursor', left);
             guide.hidden = false;
             hoverTime.style.left = left; hoverTime.textContent = formatTime(total * ratio); hoverTime.hidden = !total;
             const inCommentZone = expanded && verticalRatio >= COMMENT_ZONE_START;
@@ -210,6 +251,7 @@
             return { ratio, inCommentZone, seconds: total * ratio };
         };
         const hidePointerHints = () => {
+            frame.style.removeProperty('--cursor');
             guide.hidden = true; hoverTime.hidden = true; commentCue.hidden = true; frame.classList.remove('is-comment-zone');
         };
         const selectCommentAt = seconds => {
@@ -237,12 +279,16 @@
                 return;
             }
             pointer = { id, startX: event.clientX, lastX: event.clientX, moved: false, held: false, scrubbing: false, holdTimer: 0 };
+            if (sc) {
+                pointer.held = true;
+                canvas.classList.add('is-scrubbing');
+                return;
+            }
             pointer.holdTimer = setTimeout(() => {
                 if (!pointer || pointer.id !== id) return;
                 pointer.held = true; canvas.classList.add('is-scrubbing');
                 if (pointer.moved) { pointer.scrubbing = true; point(pointer.lastX); }
             }, HOLD_TO_SCRUB_MS);
-            showGuide(event.clientX);
         });
         canvas.addEventListener('pointermove', event => {
             if (!pointer || event.pointerId !== pointer.id) {
@@ -273,6 +319,7 @@
                 if (!total) { status.textContent = 'Esperá a que cargue la duración del set.'; return; }
                 cancelCommentPick(); setDraftPosition(ratio * total); callback(ratio * total); return;
             }
+            if (sc) { point(event.clientX); stopScrub(event); return; }
             const wasScrubbing = pointer.scrubbing, wasHeld = pointer.held, wasMoved = pointer.moved; stopScrub(event);
             if (!wasScrubbing && !wasHeld && !wasMoved) togglePlayback();
         });
@@ -303,8 +350,8 @@
             audio.removeEventListener('loadedmetadata', applySeek); audio.removeEventListener('durationchange', applySeek);
             window.removeEventListener('resize', draw);
         };
-        activeView = { host, track, setComments, setDraftPosition, pickCommentPosition, cancelCommentPick, seekTo };
-        frame.classList.add('is-loading'); draw(); loadingFrame = requestAnimationFrame(animateLoading);
+        activeView = { host, track, setComments, setDraftPosition, pickCommentPosition, cancelCommentPick, seekTo, refreshSkin };
+        frame.classList.add('is-loading'); refreshSkin(); loadingFrame = requestAnimationFrame(animateLoading);
         (async () => {
             try {
                 const url = track.waveformUrl || track.url;
@@ -323,6 +370,7 @@
                     }
                 }
                 if (controller.signal.aborted) return;
+                envelope = rawPeaks;
                 waveformState.cache.set(url, rawPeaks); peaks = preparePeaks(rawPeaks); loading = false; frame.classList.remove('is-loading'); status.textContent = ''; draw();
             } catch (error) {
                 if (controller.signal.aborted) return;
@@ -334,6 +382,7 @@
     }
     window.NCCDetailWaveform = {
         mount,
+        refreshSkin: () => activeView?.refreshSkin(),
         dispose: () => dispose(),
         setComments: comments => activeView?.setComments(comments),
         setDraftPosition: seconds => activeView?.setDraftPosition(seconds),

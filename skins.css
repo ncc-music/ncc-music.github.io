@@ -52,10 +52,10 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 .skin-profile::before, .skin-profile::after { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; }
 .skin-profile::before {
     background:radial-gradient(#0b210e40 .75px,transparent 1px) 0 0/4px 4px,linear-gradient(112deg,#465e36,var(--accent) 63%,#759159);
-    clip-path:polygon(58% 0,60% 0,50% 100%,48% 100%,58% 0,62% 0,100% 0,100% 100%,52% 100%,62% 0);
+    clip-path:polygon(53% 0,55% 0,45% 100%,43% 100%,53% 0,57% 0,100% 0,100% 100%,47% 100%,57% 0);
 }
 .skin-profile::after {
-    inset:-28% 0 -28% 54%; background:url('assets/social/calavera-metalica.webp') center / contain no-repeat;
+    inset:-27% -1% -27% 79%; background:url('assets/social/calavera-metalica.webp') center / contain no-repeat;
     transform:rotate(11deg); filter:grayscale(1) contrast(1.35); mix-blend-mode:multiply;
 }
 .skin-avatar { width:clamp(84px,8vw,108px); aspect-ratio:1; background:#050505; border-radius:50%; border:1px solid #ffffff30; }
@@ -66,13 +66,15 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 .skin-city::before { content:""; width:6px; height:6px; background:var(--accent); border-radius:50%; }
 [data-skin="soundcloud"] .skin-info { gap:3px; }
 .sc-tagline {
-    font-size:clamp(11px,1.06vw,14px); color:var(--accent); font-weight:800;
-    line-height:1.3; letter-spacing:.075em; text-transform:uppercase; margin-top:4px;
+    position:absolute; left:55%; width:24%; top:45%; transform:translateY(-50%);
+    text-align:center; color:#080b06; text-transform:uppercase; white-space:nowrap;
 }
+.sc-tagline b { display:block; font:400 clamp(32px,4.7vw,60px)/.94 "Road Rage",Impact,sans-serif; transform:rotate(-3deg); }
+.sc-tagline span { display:block; font:900 clamp(11px,1.65vw,21px)/1.25 Inter,Arial,sans-serif; letter-spacing:-.045em; }
 .sc-formats {
-    position:absolute; right:14px; bottom:12px; padding:4px 9px; background:#0b0f0ae8;
-    color:#d5edbc; border:1px solid #d5edbc66; border-radius:3px;
-    font-size:11px; font-weight:750; letter-spacing:.1em; line-height:1.25;
+    position:absolute; left:67%; top:77%; transform:translateX(-50%); padding:2px 6px;
+    color:#10150e; border:1px solid #10150e99; border-radius:3px;
+    font-size:10px; font-weight:750; letter-spacing:.1em; line-height:1.25;
 }
 [data-skin="soundcloud"] body:has(#sets-section:not([hidden])) .site-header .header-quality { display:none; }
 [data-skin="youtube"] .skin-profile {
@@ -166,11 +168,11 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 .skin-feed .skin-entry.playing .skin-play { background:var(--accent); }
 /* The same mask is used for the unplayed, preview and played sections. */
 .skin-wave {
-    grid-area:wave; position:relative; min-width:0; height:78px; isolation:isolate;
+    grid-area:wave; position:relative; min-width:0; height:88px; isolation:isolate;
 }
-.skin-wave::before {
-    content:""; position:absolute; inset:0;
-    background:linear-gradient(to right, var(--accent) var(--played), #d4e6bd var(--played), #d4e6bd var(--cursor,0%), #999 var(--cursor,0%));
+.skin-wave::before, [data-skin="soundcloud"] .waveform-frame.has-sc-wave::before {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(to right,var(--accent) var(--played),#cfe8b1 var(--played),#cfe8b1 var(--cursor,0%),var(--wave-rest,#bcbcbc) var(--cursor,0%));
     -webkit-mask:var(--wave-mask, none) center / 100% 100% no-repeat;
     mask:var(--wave-mask, none) center / 100% 100% no-repeat;
 }
@@ -197,7 +199,7 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
     content:""; position:absolute; inset:0 auto 0 var(--cursor); width:1px;
     background:#fff; opacity:.92; pointer-events:none;
 }
-[data-skin="soundcloud"] #expanded-skull-toggle { display:none; }
+
 [data-skin="youtube"] #expanded-skull-video { display:none; }
 [data-skin="youtube"] .expanded-skull-control { background:#fff; }
 [data-skin="youtube"] .expanded-skull-control::before, [data-skin="youtube"] .expanded-skull-control::after { content:none; }
@@ -275,12 +277,9 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
     .skin-info span, .skin-city { font-size:12px; }
     [data-skin="soundcloud"] .skin-avatar { display:none; }
     [data-skin="soundcloud"] .skin-info { gap:2px; }
-    .sc-tagline { font-size:clamp(9px,2.6vw,11px); letter-spacing:.04em; margin-top:2px; white-space:nowrap; }
-    .sc-formats { right:6px; bottom:6px; padding:3px 6px; font-size:9px; }
-    .skin-profile::before { clip-path:polygon(69% 0,71% 0,58% 100%,56% 100%,69% 0,73% 0,100% 0,100% 100%,60% 100%,73% 0); }
-    .skin-profile::after { inset:-9% -6% -9% 61%; }
-    [data-skin="youtube"] .skin-info { max-width:100%; }
-    [data-skin="youtube"] .skin-info strong { font-size:32px; }
+    .skin-profile::before { clip-path:polygon(47% 0,49% 0,40% 100%,38% 100%,47% 0,51% 0,100% 0,100% 100%,42% 100%,51% 0); }
+    .sc-tagline { left:49%; width:30%; }
+    .sc-formats { left:64%; top:73%; font-size:9px; }
     [data-skin="youtube"] .skin-profile::after { inset:-6% -8% -18% 45%; mask-image:linear-gradient(#000 30%,transparent 86%); }
     .tv-controls { gap:6px; margin-top:3px; }
     .tv-controls button { min-height:34px; font-size:12px; padding:0 10px; gap:3px; }
@@ -311,7 +310,7 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
     .skin-feed .skin-play { width:40px; height:40px; }
     .skin-feed .skin-credit { font-size:11px; flex-wrap:wrap; gap:2px 6px; }
     .skin-feed .skin-credit span { font-size:11px; }
-    .skin-wave { height:64px; margin:8px 0 2px; }
+    .skin-wave { height:74px; margin:8px 0 2px; }
 }
 @media (min-width:701px) and (max-width:825px), (max-width:477px) {
     .sets-section:not(.tv-list) .skin-grid .skin-list { width:100%; justify-content:center; }
@@ -323,17 +322,20 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
     .skin-info span, .skin-city { font-size:11px; }
 }
 
-@media (max-width:390px) {
+@media (max-width:540px) {
     [data-skin="soundcloud"] .skin-profile::before {
-        clip-path:polygon(76% 0,78% 0,65% 100%,63% 100%,76% 0,80% 0,100% 0,100% 100%,67% 100%,80% 0);
+        clip-path:polygon(58% 0,60% 0,50% 100%,48% 100%,58% 0,62% 0,100% 0,100% 100%,52% 100%,62% 0);
     }
-    [data-skin="soundcloud"] .skin-profile::after { inset:-4% -9% -6% 65%; }
-    .sc-tagline { font-size:clamp(9px,2.5vw,10px); letter-spacing:0; }
+    [data-skin="soundcloud"] .skin-profile::after { inset:46% 0 -28% 55%; }
+    [data-skin="soundcloud"] .skin-info { align-self:flex-start; }
+    .sc-tagline { left:60%; top:24%; width:39%; }
+    .sc-tagline b { font-size:clamp(25px,7.8vw,34px); }
+    .sc-tagline span { font-size:clamp(9px,2.62vw,12px); }
+    .sc-formats { left:4%; top:auto; bottom:7px; color:var(--accent); border-color:#9fbe7a88; transform:none; font-size:9px; }
 }
 @media (min-width:701px) and (max-width:799px) {
     [data-skin="soundcloud"] .skin-avatar { width:72px; }
     [data-skin="soundcloud"] .skin-profile { gap:10px; }
-    .sc-tagline { letter-spacing:.025em; }
 }
 
 /* SC uses the site's original green on charcoal. */
@@ -554,4 +556,90 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
     html[data-skin="soundcloud"] .player-dock:has(.dock-up-next:not([hidden])) .progress-control {
         display:flex; grid-column:2/-1; margin-right:42px; padding:0; gap:6px;
     }
+}
+
+/* SC expanded set, sharing the catalogue's envelope and progress colors. */
+.sc-wave-meta { display:none; }
+[data-skin="soundcloud"] .now-player { background:#111; padding:0 24px 48px; }
+[data-skin="soundcloud"] .now-player-layout { max-width:1160px; }
+[data-skin="soundcloud"] .waveform-community-card { padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+[data-skin="soundcloud"] .now-player-close { top:12px; margin-right:0; }
+[data-skin="soundcloud"] .expanded-player-visual {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(226px,23vw,304px);
+    gap:clamp(20px,3vw,40px); padding:clamp(20px,2.5vw,32px); align-items:stretch;
+    background:linear-gradient(125deg,#242822,#424e3b 61%,#171d15);
+}
+[data-skin="soundcloud"] #expanded-skull-toggle {
+    order:0; aspect-ratio:1; height:auto; align-self:center; background:#080a07;
+    border:0; border-radius:2px; box-shadow:0 5px 26px #0004;
+}
+[data-skin="soundcloud"] #expanded-skull-poster { width:100%; height:100%; }
+[data-skin="soundcloud"] :is(.expanded-skull-control,.expanded-waveform-heading img) { display:none; }
+[data-skin="soundcloud"] #expanded-waveform { display:flex; flex-direction:column; justify-content:space-between; gap:18px; min-width:0; }
+[data-skin="soundcloud"] #expanded-waveform p:empty { display:none; }
+[data-skin="soundcloud"] .expanded-waveform-heading { align-items:flex-start; margin:0; }
+[data-skin="soundcloud"] .expanded-waveform-heading > div:first-of-type { display:grid; justify-items:start; gap:4px; }
+[data-skin="soundcloud"] .expanded-waveform-heading h2 {
+    padding:5px 8px; white-space:normal; overflow-wrap:anywhere; font-size:clamp(21px,2.3vw,32px);
+    font-weight:700; letter-spacing:-.035em; line-height:1.15; color:#fff; background:#090909ef;
+}
+[data-skin="soundcloud"] .expanded-waveform-eyebrow {
+    order:1; padding:3px 7px; margin:0; background:#090909ef; color:#c8c8c8;
+    font-size:14px; font-weight:550; letter-spacing:0;
+}
+[data-skin="soundcloud"] .sc-wave-meta { display:grid; flex:none; justify-items:end; gap:10px; margin-left:auto; color:#fff; font-size:14px; }
+.sc-wave-meta span { background:#121212bd; padding:3px 10px; border-radius:16px; font-size:12px; font-weight:600; }
+[data-skin="soundcloud"] .detail-waveform .waveform-play {
+    position:static; flex:none; transform:none; width:64px; height:64px; background:var(--accent);
+    color:#111; box-shadow:none; border:0; opacity:1; pointer-events:auto;
+}
+[data-skin="soundcloud"] .waveform-play:hover { filter:brightness(1.12); }
+[data-skin="soundcloud"] .expanded-waveform .waveform-play::before,
+[data-skin="soundcloud"] .expanded-waveform .waveform-play::after { content:none; }
+[data-skin="soundcloud"] .waveform-play .icon { width:35px; height:35px; }
+[data-skin="soundcloud"] .waveform-frame { background:none; --wave-rest:#f1f1f1; }
+[data-skin="soundcloud"] .detail-waveform canvas { cursor:pointer; height:clamp(114px,11vw,148px); }
+[data-skin="soundcloud"] .waveform-frame.is-comment-zone canvas { cursor:copy; }
+[data-skin="soundcloud"] .waveform-time-row {
+    position:absolute; inset:72% 0 auto; transform:translateY(-100%); margin:0;
+    pointer-events:none; font:12px/1.4 ui-monospace,monospace;
+}
+[data-skin="soundcloud"] .waveform-time-row span { padding:1px 4px; background:#090909ed; color:#eee; }
+[data-skin="soundcloud"] .waveform-time-row span:first-child { color:var(--accent); }
+[data-skin="soundcloud"] .waveform-guide { top:0; bottom:0; width:1px; box-shadow:none; background:#fff; }
+[data-skin="soundcloud"] .waveform-hover-time { top:-12px; font-size:11px; background:#111; color:#fff; }
+[data-skin="soundcloud"] .waveform-comment-avatar { border-radius:2px; width:24px; height:24px; }
+[data-skin="soundcloud"] #detail-waveform-host .waveform-frame { margin-left:64px; }
+[data-skin="soundcloud"] #detail-waveform-host .waveform-play { position:absolute; left:-60px; top:calc(50% - 22px); width:44px; height:44px; }
+[data-skin="soundcloud"] #detail-waveform-host .waveform-play .icon { width:26px; height:26px; }
+[data-skin="soundcloud"] .waveform-action-row { margin-top:16px; gap:8px; }
+[data-skin="soundcloud"] .waveform-action-row :is(.comment-user-compact,.comment-composer,.track-action) { border-radius:4px; }
+[data-skin="soundcloud"] .waveform-action-row .comment-composer { background:#222; border-color:#ffffff25; }
+[data-skin="soundcloud"] .now-player-tracklist { padding-top:18px; }
+[data-skin="soundcloud"] .now-player-tracklist h3 { color:white; }
+[data-skin="soundcloud"] .now-player-tracklist li { font-size:14px; padding:9px 4px; border-bottom:1px solid #ffffff0f; }
+@media (max-width:960px) {
+    [data-skin="soundcloud"] .sc-wave-meta { display:none; }
+}
+@media (max-width:760px) {
+    [data-skin="soundcloud"] .now-player { padding:env(safe-area-inset-top) 12px max(24px,env(safe-area-inset-bottom)); }
+    [data-skin="soundcloud"] .now-player-close { top:0; }
+    [data-skin="soundcloud"] .expanded-player-visual {
+        grid-template-columns:minmax(0,1fr) clamp(60px,18vw,102px); gap:16px 10px; align-items:center; padding:16px 12px 10px;
+    }
+    [data-skin="soundcloud"] #expanded-waveform { display:contents; }
+    [data-skin="soundcloud"] .expanded-waveform-heading { gap:8px; align-items:center; }
+    [data-skin="soundcloud"] .expanded-waveform-heading h2 { padding:4px 5px; font-size:clamp(14px,4.3vw,21px); }
+    [data-skin="soundcloud"] .expanded-waveform-eyebrow { font-size:11px; padding:2px 5px; }
+    [data-skin="soundcloud"] #expanded-skull-toggle { grid-area:1 / 2; }
+    [data-skin="soundcloud"] #expanded-waveform :is(.waveform-frame,p) { grid-column:1/-1; }
+    [data-skin="soundcloud"] .detail-waveform canvas { height:104px; }
+    [data-skin="soundcloud"] .detail-waveform .waveform-play { width:44px; height:44px; }
+    [data-skin="soundcloud"] .waveform-play .icon { width:25px; height:25px; }
+    [data-skin="soundcloud"] .waveform-action-row { gap:5px; flex-wrap:wrap; margin-top:10px; }
+    [data-skin="soundcloud"] .waveform-action-row .waveform-inline-form { flex:1 0 100%; order:-1; }
+    [data-skin="soundcloud"] .waveform-action-row .comment-composer { height:42px; }
+    [data-skin="soundcloud"] .waveform-action-row .waveform-inline-form textarea { font-size:16px; line-height:19px; padding:3px 0; }
+    [data-skin="soundcloud"] .waveform-action-row .comment-user-compact { margin-right:auto; max-width:170px; }
+    [data-skin="soundcloud"] .waveform-action-row > .track-action { min-height:36px; min-width:38px; }
 }

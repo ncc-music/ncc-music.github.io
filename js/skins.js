@@ -68,7 +68,11 @@
         const available = new Set(tracks.filter(t => t.available !== false && t.published !== false).map(t => t.format));
         const lossless = ['WAV', 'FLAC'].filter(format => available.has(format));
         tagline.hidden = formats.hidden = !lossless.length;
-        tagline.textContent = lossless.length === available.size ? 'Same vibe. Lossless sound.' : 'Lossless audio available';
+        if (lossless.length === available.size) {
+            tagline.replaceChildren(node('b','','Same vibe.'), node('span','','Lossless sound.'));
+        } else {
+            tagline.replaceChildren(node('b','','Lossless'), node('span','','Audio available'));
+        }
         formats.textContent = lossless.join(' / ');
     }
     const tvControls = node('div', 'tv-controls');
@@ -86,8 +90,8 @@
     setView(false);
     tvView.addEventListener('click', () => setView(!listView));
     tvControls.append(tvPlay, tvView);
-    info.append(artist, genre, locationLabel, tvControls, tagline);
-    profile.append(avatar, info, formats);
+    info.append(artist, genre, locationLabel, tvControls);
+    profile.append(avatar, info, tagline, formats);
     section.prepend(profile);
 
     const countLabel = $('playlist-count').nextSibling;
@@ -132,6 +136,7 @@
             player.loop = false;
         }
         root.dataset.skin = theme;
+        window.NCCDetailWaveform?.refreshSkin?.();
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = searchBox.hidden = order.hidden = original;
@@ -221,7 +226,7 @@
     // Sample the saved audio envelope at the actual display width. Mixing the
     // mean with the peak keeps accents distinct on heavily limited recordings.
     function waveformPath(peaks, width) {
-        const count = Math.min(peaks.length, Math.max(1, Math.floor(width / 3)));
+        const count = Math.min(peaks.length, Math.max(1, Math.floor(width / (width < 480 ? 2.5 : 3))));
         const levels = [];
         for (let i = 0; i < count; i++) {
             const from = Math.floor(i * peaks.length / count);
@@ -237,12 +242,12 @@
         const sorted = [...levels].sort((a, b) => a - b);
         const ceiling = Math.max(.01, sorted[Math.floor(count * .99)]);
         const path = levels.map((value, i) => {
-            const height = Math.max(2, Math.round(70 * Math.min(1, value / ceiling) ** 1.65));
+            const height = Math.max(2, Math.round(70 * Math.min(1, value / ceiling) ** 1.32));
             return 'M' + (3 * i) + ' 72v-' + height + 'h2v' + height + 'z';
         }).join('');
         // A shorter, translucent mirror shares the exact same bar positions.
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + count * 3 + ' 100" preserveAspectRatio="none">'
-            + '<path id="bars" d="' + path + '"/><use href="#bars" opacity=".35" transform="translate(0 100) scale(1 -.36)"/></svg>';
+            + '<path id="bars" d="' + path + '"/><use href="#bars" opacity=".44" transform="translate(0 100) scale(1 -.36)"/></svg>';
         return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
     }
     const waveObserver = new ResizeObserver(entries => {
@@ -296,7 +301,7 @@
         const row = node('article', 'skin-entry');
         const open = () => window.NCCSets.open(track);
         const art = node('button', 'skin-art');
-        art.type = 'button'; art.setAttribute('aria-label', 'Abrir ficha de ' + track.name);
+        art.type = 'button';
         const image = node('img', '');
         image.loading = 'lazy'; image.alt = ''; image.src = track.animationPosterUrl || track.cover;
         art.append(image);
@@ -319,8 +324,8 @@
             else if (track.key === currentTrack()?.key) togglePlay();
             else playTrack(playlist.id, index);
         };
-        art.onclick = grid ? () => window.NCCSets.expand(art, track) : open;
-        if (grid) art.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
+        art.onclick = () => window.NCCSets.expand(art, track);
+        art.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
         const stamp = setDate(track);
         const credit = node('span', 'skin-credit');
         credit.append(node('span', '', 'CARDÚ'));
@@ -482,6 +487,7 @@
     apply(initial);
     window.NCCSkins = {
         sync,
+        waveformPath,
         playbackQueue,
         render(container, items) {
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
