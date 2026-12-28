@@ -120,7 +120,7 @@ function renderLatestSets(root, tracks) {
     const header = document.createElement('div'); header.className = 'latest-sets-heading';
     const heading = document.createElement('h2'); heading.textContent = 'LATEST SETS';
     const all = document.createElement('button'); all.type = 'button'; all.textContent = 'VIEW ALL →';
-    all.addEventListener('click', () => (document.querySelector('#sets-section > .latest-all-heading') || root.querySelector('.track-list'))?.scrollIntoView({block:'start'}));
+    all.addEventListener('click', () => (document.querySelector('#sets-section .latest-all-heading') || root.querySelector('.track-list'))?.scrollIntoView({block:'start'}));
     header.append(heading, all);
     const rail = document.createElement('div'); rail.className = 'latest-sets-rail';
     latest.forEach(({track,index,playlist}) => {
@@ -156,8 +156,16 @@ function renderLatestSets(root, tracks) {
         duration.textContent = formatTrackDuration(track.duration);
         const meta = document.createElement('div'); meta.className = 'latest-set-meta';
         meta.append(date,duration);
-        const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
-        card.append(art,title,meta,actions); rail.append(card);
+        if (document.documentElement?.dataset?.layout === 'nns') {
+            // One large play target on the thumbnail. The title opens the set.
+            coverLink.replaceWith(img);
+            title.title = track.name;
+            card.append(art,title,meta);
+        } else {
+            const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
+            card.append(art,title,meta,actions);
+        }
+        rail.append(card);
     });
     section.append(header,rail);
     root.parentElement.insertBefore(section, $('techno-freaks'));
