@@ -22,7 +22,7 @@
         option.addEventListener('click', () => {
             control.open = false;
             trigger.focus({ preventScroll:true });
-            if (value === root.dataset.skin) return;
+            if (value === root.dataset.layout) return;
             apply(value);
             try { localStorage.setItem(key, value); } catch { /* Session only. */ }
             renderCatalogue();
@@ -102,7 +102,9 @@
     pro.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1C5.8 1 1 5.5 1 11c0 4.4 2 6.5 5 7.4V22h3v-3h2v3h2v-3h2v3h3v-3.6c3-1 5-3 5-7.4C23 5.5 18.2 1 12 1ZM6 10a2.5 3.3 0 1 0 5 0 2.5 3.3 0 1 0-5 0Zm7 0a2.5 3.3 0 1 0 5 0 2.5 3.3 0 1 0-5 0Zm-1 3-2 3h4z"/></svg>ARTIST PRO';
     badges.append(pro,formats);
     info.append(artist, genre, locationLabel, tvControls, badges);
-    profile.append(avatar, info, tagline);
+    const mixMark = $('mix-signature').querySelector('img').cloneNode();
+    mixMark.className = 'nns-signature';
+    profile.append(avatar, info, tagline, mixMark);
     section.prepend(profile);
     let sidebar;
     // NCC profile totals are independent of the dated external SoundCloud activity.
@@ -260,9 +262,12 @@
     }
     tvPlay.addEventListener('click', () => tvTarget()?.play.click());
     function apply(value) {
-        const theme = Object.hasOwn(themes, value) ? value : 'original';
+        const layout = Object.hasOwn(themes, value) ? value : 'original';
+        // NNS shares all SC transport, waveform, profile and expanded player behavior.
+        const theme = layout === 'nns' ? 'soundcloud' : layout;
+        root.dataset.layout = layout;
         closeQueue();
-        if ((theme === 'original' || theme === 'nns') && root.dataset.skin && root.dataset.skin !== theme) {
+        if (theme === 'original' && root.dataset.skin && root.dataset.skin !== theme) {
             shuffled = null;
             player.loop = false;
         }
@@ -271,7 +276,7 @@
         window.NCCDetailWaveform?.refreshSkin?.();
         countLabel.textContent = ' sets';
         const original = theme === 'original';
-        profile.hidden = original || theme === 'nns';
+        profile.hidden = original;
         searchBox.hidden = order.hidden = original;
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
@@ -282,8 +287,8 @@
                 section.append(sidebar);
             }
         }
-        trigger.title = 'Skin · ' + themes[theme];
-        for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === theme));
+        trigger.title = 'Skin · ' + themes[layout];
+        for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === layout));
         if (!original) {
             const videos = [...document.querySelectorAll('.latest-set-video')];
             if (theme === 'youtube') {
@@ -313,6 +318,7 @@
     function filter() {
         if (!empty.isConnected) return;
         const term = normalize(search.value);
+        section.classList.toggle('nns-searching', Boolean(term));
         let count = 0;
         for (const { row, keywords } of tracksByKey.values()) {
             row.hidden = !keywords.includes(term);
@@ -643,8 +649,18 @@
             waveObserver.disconnect();
             tracksByKey.clear(); active = null;
             for (const item of ordered) feed.append(entry(item, grid));
+            if (root.dataset.layout === 'nns' && !playerState.favoritesOnly) {
+                renderLatestSets(container, items);
+                const latest = section.querySelector(':scope > .latest-sets');
+                if (latest) {
+                    container.append(latest, section.querySelector(':scope > .latest-all-heading'));
+                    document.querySelector('#main-content .page-heading').before($('mix-signature'));
+                }
+            }
             container.append(feed, empty);
-            filter(); sync();
+            filter();
+            if (root.dataset.layout === 'nns') syncActiveRows();
+            else sync();
             return true;
         }
     };

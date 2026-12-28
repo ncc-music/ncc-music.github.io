@@ -105,13 +105,13 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 #sets-section:not(:has(.skin-grid)) .tv-controls { display:none; }
 
 /* Search, sorting and favorites share the catalogue toolbar. */
-:is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #sets-section #techno-freaks {
+:is([data-skin="soundcloud"],[data-skin="youtube"]) #sets-section #techno-freaks {
     display:flex; align-items:center; gap:14px; margin:0; padding:20px 0;
 }
-:is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #techno-freaks .set-count {
+:is([data-skin="soundcloud"],[data-skin="youtube"]) #techno-freaks .set-count {
     display:inline; margin-right:auto; color:var(--text); font-size:20px; letter-spacing:-.04em; font-weight:660;
 }
-.skin-searchbox, .skin-order, :is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #favorites-filter {
+.skin-searchbox, .skin-order, :is([data-skin="soundcloud"],[data-skin="youtube"]) #favorites-filter {
     display:flex; min-height:40px; align-items:center; gap:9px; margin:0;
     color:#dedee0; border:1px solid #ffffff20; background:#ffffff06; border-radius:6px;
     font-size:14px; font-weight:500; padding:0 12px;
@@ -125,7 +125,7 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 .skin-searchbox input:focus-visible { outline:none; }
 .skin-order { cursor:pointer; font-family:inherit; font-size:14px; }
 .skin-order option { background:var(--surface); }
-:is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #favorites-filter:is(:hover,[aria-pressed="true"]) { border-color:var(--accent); color:var(--accent); }
+:is([data-skin="soundcloud"],[data-skin="youtube"]) #favorites-filter:is(:hover,[aria-pressed="true"]) { border-color:var(--accent); color:var(--accent); }
 [data-skin="youtube"] #techno-freaks :is(.skin-searchbox,.skin-order,#favorites-filter) {
     border:0; border-radius:24px; background:#ffffff19; color:#fff;
 }
@@ -269,7 +269,7 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
     .skin-feed .skin-play { width:42px; height:42px; }
     .skin-profile { padding:10px 3%; gap:14px; }
     .skin-wave { height:68px; }
-    :is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #sets-section #techno-freaks { gap:9px; }
+    :is([data-skin="soundcloud"],[data-skin="youtube"]) #sets-section #techno-freaks { gap:9px; }
 }
 @media (max-width:700px) {
     :is([data-skin="soundcloud"],[data-skin="youtube"]) #main-content:has(#sets-section:not([hidden])) { padding-top:12px; }
@@ -295,13 +295,13 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
         gap:2px 10px; padding:12px 0 4px;
     }
     .tv-list .skin-list { margin-left:auto; }
-    :is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #sets-section #techno-freaks {
+    :is([data-skin="soundcloud"],[data-skin="youtube"]) #sets-section #techno-freaks {
         display:grid; grid-template-columns:minmax(0,1fr) auto auto; padding:14px 0; gap:10px 6px;
     }
     .skin-searchbox { grid-area:1 / 1 / 2 / -1; width:100%; }
     .skin-search { font-size:16px; }
-    :is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #techno-freaks .set-count { font-size:16px; }
-    .skin-order, :is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #favorites-filter { padding:0 7px; min-height:36px; font-size:13px; gap:5px; }
+    :is([data-skin="soundcloud"],[data-skin="youtube"]) #techno-freaks .set-count { font-size:16px; }
+    .skin-order, :is([data-skin="soundcloud"],[data-skin="youtube"]) #favorites-filter { padding:0 7px; min-height:36px; font-size:13px; gap:5px; }
     .skin-entry .track-action { min-width:40px; min-height:42px; }
     .skin-list { min-height:36px; }
     .skin-feed .skin-entry {
@@ -320,7 +320,7 @@ html[data-skin="youtube"] { --accent:#ff1744; --dock-height:76px; --bg:#030303; 
 }
 @media (max-width:360px) {
     .skin-feed .skin-entry { grid-template-columns:54px 38px minmax(0,1fr); gap:3px 7px; }
-    .skin-order, :is([data-skin="soundcloud"],[data-skin="youtube"],[data-skin="nns"]) #favorites-filter { font-size:12px; padding:0 4px; }
+    .skin-order, :is([data-skin="soundcloud"],[data-skin="youtube"]) #favorites-filter { font-size:12px; padding:0 4px; }
     .skin-info span, .skin-city { font-size:11px; }
     [data-skin="soundcloud"] .skin-city { font-size:10px; gap:4px; }
 }
@@ -809,29 +809,46 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     :lang(ja) .sc-stat { font-size:10px; }
 }
 
-/* NNS keeps the NCC signature and transport above and below a compact waveform list. */
-[data-skin="nns"] #main-content:has(#sets-section:not([hidden])) { padding-top:16px; }
-[data-skin="nns"] #main-content:has(#sets-section:not([hidden])) :is(.page-heading,#collections-section) { display:none; }
-[data-skin="nns"] #mix-signature { width:min(100%,640px); margin:0 auto; }
-[data-skin="nns"] #sets-section { margin-top:0; }
-[data-skin="nns"] .skin-feed { --wave-rest:#999e99; }
-[data-skin="nns"] .skin-feed .skin-art { --ink:var(--accent); }
-[data-skin="nns"] .skin-entry.selected { --wave-rest:#ccd1c8; background:linear-gradient(90deg,#a2ef550c,transparent); }
-[data-skin="nns"] .skin-credit span { color:var(--accent); }
-[data-skin="nns"] .skin-wave { height:52px; }
-[data-skin="nns"] .skin-feed .skin-play { width:40px; height:40px; }
-[data-skin="nns"] .skin-feed .skin-play .icon { width:19px; height:19px; }
-@media (min-width:701px) {
-    [data-skin="nns"] .skin-feed .skin-entry {
+/* NNS adds the NCC signature and latest releases to the SC catalogue. */
+.nns-signature, [data-layout="nns"] .sc-tagline { display:none; }
+[data-layout="nns"] .nns-signature {
+    display:block; position:absolute; left:52%; top:44%; transform:translateY(-50%) rotate(-4deg);
+    width:29%; height:auto; filter:brightness(0);
+}
+[data-layout="nns"] #playlist > .latest-sets { margin:0; padding:14px 0; border-top:1px solid var(--line); }
+[data-layout="nns"] .latest-sets-heading { margin:0 0 10px; }
+[data-layout="nns"] .latest-sets-rail {
+    display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:max(106px,calc((100% - 40px)/5));
+    overflow-x:auto; gap:10px; scroll-snap-type:x proximity; padding-bottom:4px;
+}
+[data-layout="nns"] .latest-set-card { scroll-snap-align:start; }
+[data-layout="nns"] .latest-set-title { font-size:12px; }
+[data-layout="nns"] .latest-set-card :is(.latest-set-actions,.latest-set-date),
+[data-layout="nns"] .nns-searching :is(.latest-sets,.latest-all-heading) { display:none; }
+[data-layout="nns"] .latest-set-card .latest-set-meta { min-height:0; }
+[data-layout="nns"] .latest-set-duration { color:var(--accent); }
+[data-layout="nns"] .latest-all-heading { scroll-margin-top:12px; }
+@media (max-width:540px) {
+    [data-layout="nns"] .nns-signature { left:60%; width:39%; top:26%; }
+}
+[data-layout="nns"] .skin-feed { --wave-rest:#999e99; }
+[data-layout="nns"] .skin-feed .skin-art { --ink:var(--accent); }
+[data-layout="nns"] .skin-entry.selected { --wave-rest:#ccd1c8; background:linear-gradient(90deg,#a2ef550c,transparent); }
+[data-layout="nns"] .skin-credit span { color:var(--accent); }
+[data-layout="nns"] .skin-wave { height:52px; }
+[data-layout="nns"] .skin-feed .skin-play { width:40px; height:40px; }
+[data-layout="nns"] .skin-feed .skin-play .icon { width:19px; height:19px; }
+@media (min-width:701px) and (max-width:960px), (min-width:1101px) {
+    [data-layout="nns"] .skin-feed .skin-entry {
         grid-template-columns:106px 40px minmax(0,1fr) auto;
         grid-template-areas:"art play credit actions" "art play title actions" "art wave wave wave";
         gap:2px 14px; padding:14px 0;
     }
-    [data-skin="nns"] .skin-feed .skin-credit { justify-content:start; font-size:12px; gap:12px; }
-    [data-skin="nns"] .skin-feed .skin-title { font-size:19px; }
-    [data-skin="nns"] .skin-list { margin-left:6px; }
+    [data-layout="nns"] .skin-feed .skin-credit { justify-content:start; font-size:12px; gap:12px; }
+    [data-layout="nns"] .skin-feed .skin-title { font-size:19px; }
+    [data-layout="nns"] .skin-list { margin-left:6px; }
 }
-@media (max-width:700px) {
-    [data-skin="nns"] .skin-feed .skin-entry { padding:12px 0 6px; }
-    [data-skin="nns"] .skin-wave { margin:4px 0 0; }
+@media (max-width:700px), (min-width:961px) and (max-width:1100px) {
+    [data-layout="nns"] .skin-feed .skin-entry { padding:12px 0 6px; }
+    [data-layout="nns"] .skin-wave { margin:4px 0 0; }
 }

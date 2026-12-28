@@ -333,7 +333,7 @@
     }
     label.append(indicator,select);
     function apply() {
-        const englishDefault = ['soundcloud', 'nns'].includes(document.documentElement.dataset.skin);
+        const englishDefault = document.documentElement.dataset.skin === 'soundcloud';
         language = selected || (englishDefault ? 'en' : 'es');
         observer.disconnect();
         scan(document.body,false);
