@@ -109,7 +109,7 @@
     function buildSoundCloudSidebar() {
         const base = 'https://soundcloud.com';
         const account = '/nicolascardu';
-        const ncc = { followers:2700, following:221 };
+        const ncc = { followers:2769, following:221 };
         const profileData = {
             date:'28 dic 2026', likes:137,
             favorites:[
@@ -145,7 +145,7 @@
         const aside = node('aside','sc-sidebar');
         aside.setAttribute('aria-label','Perfil de CARDÚ en NCC');
         const stats = node('div','sc-stats');
-        for (const [label, value] of [['Seguidores', ncc.followers], ['Siguiendo', ncc.following], ['Sets', setTotal]]) {
+        for (const [label, value] of [['Seguidores', ncc.followers], ['Siguiendo', ncc.following], ['Pistas', setTotal]]) {
             const stat = node('div','sc-stat');
             stat.append(node('span','',label), typeof value === 'number' ? node('strong','',value.toLocaleString('es-AR')) : value);
             stats.append(stat);

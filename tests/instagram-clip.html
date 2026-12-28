@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de exportación de video NCC</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../skins.css">
+<main>
+    <p>Prueba local con señal sintética, sin usar el catálogo.</p>
+    <button type="button" class="ig-shortcut" id="start">Probar recorte</button>
+    <dialog class="set-dialog share-dialog">
+        <div class="dialog-heading"><h2>Compartir</h2><button class="dialog-close" type="button">Cerrar</button></div>
+    </dialog>
+</main>
+<script src="../js/instagram-clip.js"></script>
+<script>
+    // Browser integration test: a quiet 36-second calibration tone with a silent lead-in.
+    function fixture() {
+        const rate = 44100, n = 36 * rate, bytes = new Uint8Array(44 + n * 2);
+        const data = new DataView(bytes.buffer);
+        const tag = (offset, text) => bytes.set(new TextEncoder().encode(text),offset);
+        const u32 = (offset, value) => data.setUint32(offset,value,true);
+        tag(0,'RIFF'); u32(4,bytes.length - 8); tag(8,'WAVEfmt '); u32(16,16);
+        u32(20,65537); u32(24,rate); u32(28,rate*2); u32(32,1048578); tag(36,'data'); u32(40,n*2);
+        for (let i=rate*7; i<n; i++) data.setInt16(44+i*2,500*Math.sin(2*Math.PI*440*i/rate),true);
+        return URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+    }
+    const dialog = document.querySelector('dialog');
+    dialog.querySelector('button').onclick = () => dialog.close();
+    document.getElementById('start').onclick = () => {
+        const url = fixture();
+        const player = new Audio();
+        const track = {url, slug:'ncc-test', name:'NCC / TEST', duration:36, peaks:[.3,.5,.6,.4,.7,.8], animationPosterUrl:'../assets/social/calavera-metalica.webp'};
+        dialog.showModal();
+        NCCInstagram.open({dialog,track,url:location.href,player,position:7,copy:()=>false});
+        dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+        const video = dialog.querySelector('video');
+        video.onloadedmetadata = async () => {
+            const file = await (await fetch(video.src)).blob();
+            const bytes = new TextDecoder('latin1').decode(await file.arrayBuffer());
+            const mp4 = file.type === 'video/mp4' && bytes.includes('avc1') && bytes.includes('mp4a');
+            const pass = mp4 && video.videoWidth === 720 && video.videoHeight === 1280 && Math.abs(video.duration-20)<0.5 && player.currentTime === 0;
+            const result = document.createElement('output');
+            result.textContent = [pass?'OK':'Revisar',file.type,video.videoWidth+'×'+video.videoHeight,video.duration.toFixed(2)+' s',mp4?'H.264 + AAC':''].join(' · ');
+            dialog.querySelector('.ig-result').append(result);
+        };
+    };
+</script>
+</html>

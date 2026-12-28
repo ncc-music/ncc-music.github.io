@@ -734,6 +734,21 @@
     function openShareDestinations(data, track) {
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
         dialog.querySelector('.share-native')?.remove();
+        dialog.querySelector('.ig-shortcut')?.remove();
+        const canClip = track?.url && track.available !== false && window.NCCInstagram;
+        function editClip() {
+            window.NCCInstagram.open({
+                dialog, track, url:data.url, player:audio, copy:copyShareURL,
+                position:currentTrack()?.key === track.key ? audio.currentTime : 0
+            });
+        }
+        if (canClip) {
+            const mp4 = window.NCCInstagram.recordingType().startsWith('video/mp4');
+            const clip = el('button','ig-shortcut',mp4 ? 'Exportar MP4 · 20 s' : 'Recortar video · 20 s');
+            clip.type = 'button';
+            clip.addEventListener('click',editClip);
+            destinations.after(clip);
+        }
         if (track && typeof navigator.share === 'function') {
             const native = el('button', 'share-native', 'Compartir enlace…'); native.type = 'button';
             native.addEventListener('click', async () => {
@@ -763,7 +778,8 @@
                     window.open(platform.url, '_blank', 'noopener,noreferrer');
                     return;
                 }
-                shareToInstagram(data);
+                if (canClip) editClip();
+                else shareToInstagram(data);
             });
             destinations.append(link);
         }
