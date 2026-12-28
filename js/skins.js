@@ -66,9 +66,12 @@
     signature.alt = 'Same vibe. Lossless sound.';
     signature.src = 'assets/sc-lossless.svg';
     const formats = node('small', 'sc-formats');
-    function updateQuality() {
-        const tracks = getPlaylistById(playerState.filter)?.tracks || [];
-        const available = new Set(tracks.filter(t => t.available !== false && t.published !== false).map(t => t.format));
+    const setTotal = node('strong', '', '—');
+    function updateProfile() {
+        const playlist = getPlaylistById(playerState.filter);
+        const tracks = (playlist?.tracks || []).filter(t => t.available !== false && t.published !== false);
+        setTotal.textContent = playlist && !playlist.error ? tracks.length.toLocaleString('es-AR') : '—';
+        const available = new Set(tracks.map(t => t.format));
         const lossless = ['WAV', 'FLAC'].filter(format => available.has(format));
         tagline.hidden = formats.hidden = !lossless.length;
         if (lossless.length === available.size) {
@@ -102,12 +105,13 @@
     profile.append(avatar, info, tagline);
     section.prepend(profile);
     let sidebar;
-    // Public SoundCloud profile snapshot. Keep the date visible alongside the external links.
+    // NCC profile totals are independent of the dated external SoundCloud activity.
     function buildSoundCloudSidebar() {
         const base = 'https://soundcloud.com';
         const account = '/nicolascardu';
+        const ncc = { followers:2700, following:221 };
         const profileData = {
-            date:'28 dic 2026', followers:69, following:241, tracks:10, likes:137,
+            date:'28 dic 2026', likes:137,
             favorites:[
                 ['Artaphine', 'SDB - Symphony [Artaphine Premiere]', '/artaphine/sdb-symphony-artaphine-premiere', 'artworks-000476637303-whyxgf', '287K reproducciones'],
                 ['Wick', 'V+1032D Wick - Bite Force', '/wild369wick/sets/wick-bite-force', 'artworks-SHiayFjR6Xm2kgPJ-4VF8jg', 'EP · 2026'],
@@ -139,11 +143,11 @@
             return img;
         }
         const aside = node('aside','sc-sidebar');
-        aside.setAttribute('aria-label','Perfil de CARDÚ en SoundCloud');
+        aside.setAttribute('aria-label','Perfil de CARDÚ en NCC');
         const stats = node('div','sc-stats');
-        for (const [label, key] of [['Seguidores','followers'],['Siguiendo','following'],['Pistas','tracks']]) {
-            const stat = link(account + '/' + key);
-            stat.append(node('span','',label),node('strong','',profileData[key]));
+        for (const [label, value] of [['Seguidores', ncc.followers], ['Siguiendo', ncc.following], ['Sets', setTotal]]) {
+            const stat = node('div','sc-stat');
+            stat.append(node('span','',label), typeof value === 'number' ? node('strong','',value.toLocaleString('es-AR')) : value);
             stats.append(stat);
         }
         const details = node('div','sc-activity');
@@ -158,7 +162,7 @@
             aside.classList.toggle('is-open',open);
         };
         stats.append(toggle);
-        const stamp = node('small','sc-stamp','SoundCloud · ' + profileData.date);
+        const stamp = node('small','sc-stamp','NCC.AR');
         const follow = link(account,'Seguir en SoundCloud','sc-follow');
         follow.title = 'Abrir el perfil de CARDÚ en SoundCloud';
         const booking = node('p','sc-booking','Booking · ');
@@ -185,6 +189,7 @@
             details.append(block);
             return block;
         }
+        details.append(node('small','sc-source','SoundCloud · ' + profileData.date));
         const likes = group(profileData.likes + ' Me gusta','likes');
         for (const [artist,title,path,art,meta] of profileData.favorites) {
             const item = link(path,null,'sc-item');
@@ -194,7 +199,7 @@
             item.append(thumbnail(art),copy);
             likes.append(item);
         }
-        const following = group(profileData.following + ' Siguiendo','following');
+        const following = group('Siguiendo en SoundCloud','following');
         for (const [name,path,art,count,tracks] of profileData.artists) {
             const item = link(path,null,'sc-item sc-person');
             const copy = node('span','');
@@ -269,7 +274,7 @@
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
         if (theme === 'soundcloud') {
-            updateQuality();
+            updateProfile();
             if (!sidebar) {
                 sidebar = buildSoundCloudSidebar();
                 section.append(sidebar);
@@ -628,7 +633,7 @@
         render(container, items) {
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
-            if (!grid) updateQuality();
+            if (!grid) updateProfile();
             const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
