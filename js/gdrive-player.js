@@ -113,7 +113,7 @@ function renderLatestSets(root, tracks) {
     if (playerState.filter === 'radio' || playerState.favoritesOnly || !tracks.length) return;
     const compact = document.documentElement?.dataset?.layout === 'nns';
     const latest = tracks.filter(({track}) => track.available && track.published !== false)
-        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0, compact ? 3 : 5);
+        .sort((a,b) => latestSetDate(b.track) - latestSetDate(a.track)).slice(0, compact ? 2 : 5);
     if (!latest.length) return;
     const section = document.createElement('section');
     section.className = 'latest-sets';

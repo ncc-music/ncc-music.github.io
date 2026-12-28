@@ -6,7 +6,7 @@ const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports) {
     const MediaRecorder = { isTypeSupported:supports };
     const ctx = vm.createContext({window:{MediaRecorder}, MediaRecorder});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,motionCard,'),ctx);
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,'),ctx);
     return ctx.window.NCCInstagram;
 }
 test('clip intervals stay inside the track, including sets longer than an hour', () => {
@@ -40,20 +40,37 @@ test('AAC must be in the MP4 sample description, not arbitrary frame data', () =
     assert.equal(hasAacTrack(box('mdat',track).buffer),false);
     assert.equal(hasAacTrack(track.buffer.slice(0,-1)),false);
 });
-test('animated clips draw valid frames and restore the canvas state', () => {
-    const {motionCard} = setup(()=>true);
-    let depth = 0;
-    const ctx = new Proxy({save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
-        {get(target,key){return target[key] || ((...args) => {
-            for(const value of args) if(typeof value==='number') assert.ok(Number.isFinite(value));
-        })}});
-    for (const style of ['techno','industrial','anime']) {
-        const paint = motionCard({getContext:()=>ctx},{name:'CARDÚ TEST'},null,44,style);
-        paint(0);
-        paint(.5,.8,new Uint8Array(512));
-        paint(1);
-        assert.equal(depth,0);
-    }
+test('08:31 waits for metadata, retries ignored seeks and only starts at the cue', () => {
+    const {cueState,parseTime} = setup();
+    const start = parseTime('08:31');
+    const media = {readyState:0,currentTime:0,seeking:false};
+    assert.equal(cueState(media,start),'wait');
+    media.readyState = 1;
+    assert.equal(cueState(media,start),'seek');
+    media.seeking = true; media.currentTime = start;
+    assert.equal(cueState(media,start),'wait');
+    media.seeking = false; media.readyState = 4; media.currentTime = 0;
+    assert.equal(cueState(media,start),'seek');
+    media.currentTime = start - .7;
+    assert.equal(cueState(media,start),'preroll');
+    media.currentTime = start + .02;
+    assert.equal(cueState(media,start),'ready');
+    media.currentTime = start + 1;
+    assert.equal(cueState(media,start),'seek');
+});
+test('NCC artwork keeps static layers and updates the reflected waveform and clock only', () => {
+    const {drawCard} = setup();
+    const labels = [];
+    let images = 0;
+    const ctx = new Proxy({drawImage(){images++},fillText(text){labels.push(text)},
+        measureText(){return {width:40}}, createRadialGradient(){return {addColorStop(){}}}},
+        {get(target,key){return target[key] ?? (()=>{});}});
+    const paint = drawCard({getContext:()=>ctx},{name:'Test',peaks:[0,.4,.9]},
+        {naturalWidth:640,naturalHeight:640},511,30);
+    paint(0); paint(.5); paint(1);
+    assert.equal(images,1);
+    assert.deepEqual(labels.slice(-6),['08:31','09:01','08:46','09:01','09:01','09:01']);
+    assert.doesNotMatch(source,/class="ig-style"/);
 });
 test('stories and reels bound start and length without requiring 20 seconds', () => {
     const {clipLength,clampStart} = setup(()=>true);

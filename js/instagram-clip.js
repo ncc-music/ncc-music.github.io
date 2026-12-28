@@ -63,197 +63,69 @@
         }
         return scan(0,buffer.byteLength,0);
     }
-    // Original 9:16 motion scenes. Playback time drives motion even if frames are skipped.
-    function motionCard(canvas, track, image, start, style, seconds = recommended) {
-        const c = canvas.getContext('2d');
-        const tau = Math.PI*2, sin = Math.sin, cos = Math.cos;
-        const accent = {techno:'#baff72',industrial:'#ffc04f',anime:'#ff4768'}[style];
-        const rand = n => { const r = sin(n*63.37+123)*6174; return r-Math.floor(r); };
-        function rect(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h); }
-        function disc(x,y,r,color) {
-            c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle=color; c.fill();
+    // One static cover. Only the waveform and the clock change during playback.
+    function drawCard(canvas, track, image, start, seconds = recommended) {
+        const ctx = canvas.getContext('2d'), green = '#b4da88';
+        const bg = ctx.createRadialGradient(360,395,20,360,395,470);
+        bg.addColorStop(0,'#394531'); bg.addColorStop(.6,'#1d211f'); bg.addColorStop(1,'#0e1011');
+        ctx.fillStyle = bg; ctx.fillRect(0,0,720,1280);
+        ctx.lineWidth = 1;
+        for (let r = 230; r < 420; r += 9) {
+            ctx.strokeStyle = r % 27 === 14 ? '#cbe3b210' : '#cbe3b207';
+            ctx.beginPath(); ctx.arc(360,409,r,0,Math.PI*2); ctx.stroke();
         }
-        function ring(r,width,color) {
-            c.beginPath(); c.arc(0,0,r,0,tau); c.strokeStyle=color; c.lineWidth=width; c.stroke();
+        if (image) {
+            const scale = 492 / Math.max(image.naturalWidth, image.naturalHeight);
+            const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+            ctx.drawImage(image,360-w/2,409-h/2,w,h);
         }
-        function line(x,y,u,v,width,color) {
-            c.beginPath(); c.moveTo(x,y); c.lineTo(u,v); c.lineWidth=width; c.strokeStyle=color; c.stroke();
+        ctx.fillStyle = green;
+        ctx.beginPath(); ctx.arc(93,753,40,0,2*Math.PI); ctx.fill();
+        ctx.fillStyle = '#101211';
+        ctx.beginPath(); ctx.moveTo(84,734); ctx.lineTo(84,772); ctx.lineTo(113,753); ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 25px Arial, sans-serif'; ctx.fillStyle = green;
+        ctx.fillText('CARDÚ',155,724);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 43px Arial, sans-serif';
+        const lines = [''];
+        for (const word of track.name.split(/\s+/)) {
+            const i = lines.length-1, next = (lines[i] + ' ' + word).trim();
+            if (!i && lines[i] && ctx.measureText(next).width > 510) lines.push(word);
+            else lines[i] = next;
         }
-        function label(text,x,y,font,color,max=590) {
-            c.fillStyle=color; c.font=font; c.textAlign='center'; c.fillText(text,x,y,max);
-        }
-        function gradient(y,end,colors) {
-            const g=c.createLinearGradient(0,y,0,end);
-            colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
-            return g;
-        }
-        function skull(size) {
-            if (!image) return;
-            const a=size/Math.max(image.naturalWidth,image.naturalHeight);
-            const w=image.naturalWidth*a,h=image.naturalHeight*a;
-            c.save(); c.beginPath(); c.arc(0,0,size*.49,0,tau); c.clip();
-            c.drawImage(image,-w/2,-h/2,w,h); c.restore();
-        }
-        function tunnel(t,bass) {
-            rect(0,0,720,1280,'#050c0a');
-            c.save(); c.translate(360,474); c.rotate(.14*sin(t*.72));
-            for(let i=0;i<20;i++) {
-                const z=((i+t*3.2)%20)/20, r=78*Math.pow(8,z);
-                c.save(); c.rotate(z*1.16+.25*sin(t+z*4));
-                c.beginPath();
-                for(let j=0;j<8;j++) {
-                    const a=(j+.5)*tau/8;
-                    c.lineTo(r*cos(a),r*sin(a));
-                }
-                c.closePath(); c.strokeStyle=i%4?'#42867b':accent;
-                c.globalAlpha=(1-z*z)*Math.min(1,z*6);
-                c.lineWidth=i%4?1.6:3+bass*5; c.stroke(); c.restore();
-            }
-            for(let i=0;i<90;i++) {
-                const a=i*2.4, z=(rand(i)+t*.38)%1, r=95+450*z*z;
-                line(r*cos(a),r*sin(a),(r+30*z*z)*cos(a),(r+30*z*z)*sin(a),1.5,'#cdffda99');
-            }
-            disc(0,0,128,'#050a08'); ring(126,2,accent); skull(220);
-            c.restore();
-        }
-        function gear(x,y,r,teeth,angle) {
-            c.save(); c.translate(x,y); c.rotate(angle);
-            const steel=gradient(-r,r,['#191817','#898276','#292929','#625e53','#191919']);
-            c.beginPath();
-            for(let j=0;j<teeth*4;j++) {
-                const a=j*tau/(teeth*4),d=j%4<2?r:r-14;
-                c.lineTo(d*cos(a),d*sin(a));
-            }
-            c.closePath(); c.fillStyle=steel; c.fill(); c.strokeStyle='#a79c80'; c.lineWidth=1.5; c.stroke();
-            ring(r-25,4,'#151412'); ring(r-32,1,'#ddd1ac');
-            for(let j=0;j<12;j++) {
-                c.rotate(tau/12);
-                disc(0,r-48,7,'#100f0c'); disc(0,r-49,4,'#968775');
-            }
-            disc(0,0,r-62,'#100f0e'); ring(r-61,3,'#6f5b42'); c.restore();
-        }
-        function machine(t,bass) {
-            rect(0,0,720,1280,gradient(0,960,['#0f0e0c','#423327','#100e0c']));
-            for(let i=0;i<16;i++) rect(i*48,0,5,1050,'#03040588');
-            for(let i=0;i<2;i++){
-                const x=i?660:36, y=300+sin(t*3+i*Math.PI)*120;
-                rect(x,0,24,860,'#24201b'); rect(x+6,0,6,860,'#897a60');
-                rect(x-12,y,48,174,'#171514');
-                for(let j=0;j<6;j++) line(x-10,y+30+j*22,x+34,y+4+j*22,9,'#cc882c');
-            }
-            gear(76,231,143,24,-t*.72);
-            gear(644,709,143,24,-t*.72);
-            gear(360,470,239,40,t*.432);
-            c.save(); c.translate(360,470); ring(161,3+bass*5,accent);
-            for(let i=0;i<60;i++){c.rotate(tau/60);rect(-1,144,2,i%5?5:10,'#fda94d');}
-            skull(266); c.restore();
-            for(let i=0;i<95;i++) {
-                const a=(t*.87+rand(i))%1, vx=rand(i+130)*540-190;
-                const x=142+vx*a, y=521-350*a*rand(i+300)+590*a*a;
-                line(x,y,x-vx*.018,y+(350*rand(i+300)-1180*a)*.018,1+rand(i),i%4?'#ff8c37':'#fff7bc');
-            }
-        }
-        function night(t,bass) {
-            rect(0,0,720,1280,gradient(0,830,['#09081a','#382255','#ae305e','#141029']));
-            disc(515,343,141,'#fe5566'); disc(560,312,117,'#321932');
-            for(let j=0;j<3;j++){
-                for(let i=0;i<21;i++){
-                    const seed=i+50*j,x=(i*61+1260-(t*(10+j*25))%1281)%1281-90;
-                    const y=390+100*j+rand(seed)*170;
-                    rect(x,y,64,950,['#38203d','#1a1530','#0b0b1c'][j]);
-                    rect(x+26,y-58,2,60,'#141225');
-                    if(i%3===0) disc(x+27,y-58,2+bass*2,accent);
-                    for(let k=0;k<24;k++) if(rand(seed*34+k)>.63)
-                        rect(x+6+k%4*13,y+12+Math.floor(k/4)*21,6,3,k%3?'#fd7173':'#88e4ee');
-                }
-            }
-            // Cel-shaded eye, moving iris and hair in the foreground.
-            c.save(); c.translate(272,470+sin(t*1.7)*5); c.rotate(-.14);
-            const blink=1-.98*Math.pow(Math.max(0,cos(t*1.54+1)),120);
-            c.save(); c.scale(1,blink);
-            c.beginPath(); c.moveTo(-225,-46); c.quadraticCurveTo(-18,-124,195,-18);
-            c.quadraticCurveTo(18,139,-225,-46); c.closePath();
-            c.fillStyle='#f0bcc4'; c.fill(); c.save(); c.clip();
-            c.translate(5+sin(t*.9)*25,-13);
-            disc(0,0,87,'#100921');disc(0,0,75,gradient(-70,66,['#270e3a','#ef225d','#ffb185']));
-            disc(0,0,37+bass*8,'#0e071c'); ring(55,2,'#ffa897');
-            disc(-25,-20,14,'#fff');disc(29,36,6,'#fff0ec');c.restore();
-            c.lineWidth=8;c.strokeStyle='#0c0818';c.stroke();c.restore();
-            c.beginPath(); c.moveTo(-290,-95*blink); c.quadraticCurveTo(-30,-132*blink,215,-12*blink);
-            c.quadraticCurveTo(-24,-90*blink,-226,-23*blink); c.fillStyle='#090615';c.fill();
-            line(-213,-163,-1,-110,13,'#100820');
-            for(let k=0;k<6;k++){
-                const x=-382+k*78,wind=sin(t*2.4+k*.6)*23;
-                c.beginPath(); c.moveTo(x,-610);c.quadraticCurveTo(x+48,-218,x-78+wind,150-k*34);
-                c.quadraticCurveTo(x+137,-139,x+120,-615);c.fillStyle=k%2?'#171028':'#090918';c.fill();
-                c.strokeStyle='#573362';c.lineWidth=2;c.stroke();
-            }
-            c.restore();
-            for(let i=0;i<100;i++){
-                const y=(rand(i)*1280+t*(380+rand(i+132)*470))%1280,x=(rand(i+91)*900-y*.135+900)%900;
-                line(x,y,x-5,y+34,1.5,'#d6c8ff55');
-            }
-            for(let y=0;y<1000;y+=6)rect(0,y,720,2,'#09072330');
-        }
-        const scene={techno:tunnel,industrial:machine,anime:night}[style];
-        const shade=gradient(630,960,['#08090a00','#08090ae0','#08090a']);
-        const title=track.name.toUpperCase();
-        return (fraction,bass=0,bins) => {
-            const t=fraction*seconds;
-            scene(t,bass);
-            rect(0,0,720,290,gradient(0,290,['#08090af0','#08090a00']));
-            rect(0,630,720,330,shade);rect(0,960,720,320,'#08090a');
-            label('C A R D Ú',360,182,'bold 32px Arial', '#ffffff');
-            label(title,360,834,'bold 53px Arial', '#fff',582);
-            label(time(start+t)+'   /   '+time(start+seconds),360,887,'22px monospace','#d6d7da');
-            for(let i=0;i<84;i++){
-                const bin=Math.floor(Math.pow(i/84,2)*215);
-                const h=6+(bins?bins[bin]*.27:12+26*rand(i));
-                rect(110+i*6,955-h/2,4,h,i/84<=fraction?accent:'#676669');
-            }
-            label('NCC.AR',360,1065,'58px "Road Rage",Impact,sans-serif',accent);
+        lines.forEach((line,i) => ctx.fillText(line,155,777+i*47,510));
+        ctx.textAlign = 'center'; ctx.fillStyle = green;
+        ctx.font = '62px "Road Rage", Impact, sans-serif';
+        ctx.fillText('NCC.AR',360,1118);
+        const peaks = track.peaks || [];
+        const bars = Array.from({length:102}, (_,i) => {
+            const peak = Number(peaks[Math.floor(i * peaks.length / 102)]) || 0;
+            return Math.round(5 + 80 * Math.min(1, Math.abs(peak)));
+        });
+        ctx.font = 'bold 23px monospace';
+        return fraction => {
+            ctx.fillStyle = '#0e1011'; ctx.fillRect(0,843,720,193);
+            bars.forEach((h,i) => {
+                ctx.fillStyle = i < fraction * bars.length ? green : '#8b908c';
+                ctx.fillRect(55 + i*6,935-h,4,h);
+                ctx.globalAlpha = .38;
+                ctx.fillRect(55 + i*6,939,4,Math.round(h*.38));
+                ctx.globalAlpha = 1;
+            });
+            ctx.textAlign = 'left'; ctx.fillStyle = green;
+            ctx.fillText(time(start + seconds * fraction),55,1013);
+            ctx.textAlign = 'right'; ctx.fillStyle = '#dde0dc';
+            ctx.fillText(time(start+seconds),665,1013);
         };
     }
 
-    function drawCard(canvas, track, image, start, seconds = recommended) {
-        const ctx = canvas.getContext('2d');
-        const green = '#adc98a';
-        ctx.fillStyle = '#0b0c0c'; ctx.fillRect(0,0,720,1280);
-        const glow = ctx.createRadialGradient(360,455,30,360,480,600);
-        glow.addColorStop(0,'#34462c'); glow.addColorStop(1,'#0b0c0c');
-        ctx.fillStyle = glow; ctx.fillRect(0,0,720,1080);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = green; ctx.font = 'bold 26px Arial, sans-serif';
-        ctx.fillText('C A R D Ú',360,178);
-        if (image) {
-            const scale = 470 / Math.max(image.naturalWidth, image.naturalHeight);
-            const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-            ctx.drawImage(image,360-w/2,465-h/2,w,h);
-        }
-        ctx.fillStyle = '#fafafa'; ctx.font = 'bold 50px Arial, sans-serif';
-        const words = track.name.split(/\s+/);
-        const lines = [''];
-        for (const word of words) {
-            const i = lines.length-1, next = (lines[i] + ' ' + word).trim();
-            if (i === 0 && lines[i] && ctx.measureText(next).width > 590) lines.push(word);
-            else lines[i] = next;
-        }
-        lines.forEach((line,i) => ctx.fillText(line,360,799-(lines.length-1)*27+i*56,600));
-        ctx.font = '22px monospace'; ctx.fillStyle = '#bec1b9';
-        ctx.fillText(time(start) + '  —  ' + time(start + seconds),360,894);
-        ctx.fillStyle = green; ctx.font = '54px "Road Rage", Impact, sans-serif';
-        ctx.fillText('NCC.AR',360,1100);
-        // Reuse the static artwork. Only the progress strip changes on each frame.
-        const peaks = track.peaks || [];
-        return fraction => {
-            ctx.fillStyle = '#0b0c0c'; ctx.fillRect(0,920,720,122);
-            for (let i = 0; i < 100; i++) {
-                const peak = peaks[Math.floor(i * peaks.length / 100)];
-                const h = Math.min(94, 6 + (Number(peak) || 0) * 88);
-                ctx.fillStyle = i < fraction * 100 ? green : '#64685f';
-                ctx.fillRect(61 + i*6,981 - h/2,4,h);
-            }
-        };
+    // Do not trust a pre-metadata currentTime assignment or a stale playing event.
+    function cueState(media, target) {
+        if (media.readyState < 1 || media.seeking) return 'wait';
+        const delta = media.currentTime - target;
+        if (delta < -2 || delta > .35) return 'seek';
+        if (delta < -.04) return 'preroll';
+        return media.readyState >= 2 ? 'ready' : 'wait';
     }
 
     function open({ dialog, track, url, player, position, copy, platform = 'Instagram', facebookURL }) {
@@ -264,12 +136,6 @@
                 <video controls playsinline hidden></video></div>
             <div class="ig-tools">
                 <strong class="ig-name"></strong>
-                <select class="ig-style" aria-label="Animación">
-                    <option value="techno">Techno · Tunnel</option>
-                    <option value="industrial">Industrial · Reactor</option>
-                    <option value="anime">Dark Anime · Neon Rain</option>
-                    <option value="classic">NCC · Original</option>
-                </select>
                 <div class="ig-length">
                     <select class="ig-format" aria-label="Formato de publicación">
                         <option value="story">Story · 60 s máx.</option>
@@ -279,21 +145,21 @@
                 </div>
                 <div class="ig-presets" role="group" aria-label="Duraciones rápidas"></div>
                 <p class="ig-tip">Recomendado · 20 s</p>
-                <input class="ig-range" type="range" min="0" step="1" value="0" aria-label="Inicio del recorte en segundos">
+                <div class="ig-wave"><span aria-hidden="true"></span><input class="ig-range" type="range" min="0" step="1" value="0" aria-label="Inicio del recorte en segundos"></div>
                 <div class="ig-timing"><button type="button" data-step="-1" aria-label="Retroceder un segundo">−1 s</button>
                     <input class="ig-start" type="text" aria-label="Inicio en minutos y segundos" maxlength="10" spellcheck="false">
                     <button type="button" data-step="1" aria-label="Avanzar un segundo">+1 s</button></div>
                 <p class="ig-window"></p>
-                <button type="button" class="ig-preview"></button>
-                <button type="button" class="ig-export">Crear video</button>
+                <div class="ig-actions"><button type="button" class="ig-preview"></button>
+                <button type="button" class="ig-export">Crear video</button></div>
                 <div class="ig-result" hidden>
                     <button type="button" class="ig-share">Compartir video…</button>
                     <a class="ig-save">Descargar video</a>
                 </div>
                 <p class="ig-note" role="status"></p>
-                <button type="button" class="ig-copy">Copiar enlace del set</button>
+                <div class="ig-links"><button type="button" class="ig-copy">Copiar enlace del set</button>
                 <a class="ig-facebook" hidden target="_blank" rel="noopener noreferrer">Compartir solo el enlace en Facebook</a>
-                <button type="button" class="ig-back">Volver a compartir</button>
+                <button type="button" class="ig-back">Volver a compartir</button></div>
             </div>`;
         const find = selector => box.querySelector(selector);
         const canvas = find('canvas'), video = find('video'), slider = find('.ig-range'), input = find('.ig-start');
@@ -301,7 +167,10 @@
         const note = find('.ig-note'), send = find('.ig-share'), save = find('.ig-save');
         const heading = dialog.querySelector('h2'), oldTitle = heading.textContent;
         heading.textContent = platform;
-        const style = find('.ig-style');
+        const wave = find('.ig-wave');
+        if (track.peaks?.length && window.NCCSkins?.waveformPath) {
+            wave.style.setProperty('--bars', window.NCCSkins.waveformPath(track.peaks,380));
+        }
         if (facebookURL) {
             find('.ig-facebook').hidden = false;
             find('.ig-facebook').href = facebookURL;
@@ -333,8 +202,7 @@
         const sources = [...new Set([track.url, track.waveformUrl].filter(Boolean))];
         let duration = Number(track.duration) || 0, start = Math.floor(position || 0);
         let image, paint, context, output, analyser, level, graph, file, objectURL;
-        let operation, closed = false, resumeMain = false, bins, idle;
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let operation, closed = false, resumeMain = false, cueTimer;
         const originalAudio = player.currentSrc;
         function resetFile() {
             video.pause();
@@ -348,15 +216,14 @@
             generate.hidden = false;
         }
         function draw() {
-            clearInterval(idle);
-            const animated = style.value !== 'classic';
-            paint = animated ? motionCard(canvas,track,image,start,style.value,seconds) : drawCard(canvas,track,image,start,seconds);
+            paint = drawCard(canvas,track,image,start,seconds);
             paint(0);
-            if (animated && !reduceMotion.matches) {
-                const began = performance.now();
-                idle = setInterval(() => {
-                    if (!closed && !operation && !file && !document.hidden) paint(((performance.now()-began)/(seconds*1000))%1);
-                }, 66);
+        }
+        function prime() {
+            clearTimeout(cueTimer);
+            if (closed || operation || !source.readyState || !start && !source.currentTime) return;
+            if (Math.abs(source.currentTime - start) > .04) {
+                try { source.currentTime = start; } catch { /* Retry on playback. */ }
             }
         }
         function choose(value) {
@@ -380,6 +247,10 @@
             if (known) start = clampStart(Math.round(value),duration,seconds);
             slider.max = valid ? Math.floor(duration - seconds) : 0;
             slider.value = start;
+            wave.style.setProperty('--cue', (100 * start / (duration || 1)) + '%');
+            wave.style.setProperty('--length', (100 * seconds / (duration || seconds)) + '%');
+            clearTimeout(cueTimer);
+            if (valid) cueTimer = setTimeout(prime,180);
             slider.setAttribute('aria-valuetext',time(start));
             input.value = time(start);
             find('.ig-window').textContent = valid ? time(start) + ' – ' + time(start+seconds) + '  /  ' + time(duration) : '';
@@ -395,14 +266,20 @@
             source.load();
         }
         source.onloadedmetadata = () => {
-            if (closed || operation || file || !Number.isFinite(source.duration)) return;
+            if (closed || file) return;
+            if (operation) { cue(operation); return; }
+            if (!Number.isFinite(source.duration)) return;
             duration = source.duration;
             choose(start);
         };
         source.onerror = () => {
             if (closed) return;
+            if (sources.length) {
+                if (operation && !operation.clock) return retrySource(operation);
+                if (operation) cancel('No se pudo leer el audio. Volvé a intentar.');
+                loadSource(); return;
+            }
             if (operation) cancel('No se pudo leer el audio. Volvé a intentar.');
-            if (sources.length) { loadSource(); return; }
             preview.disabled = generate.disabled = true;
             note.textContent = 'No pudimos cargar el audio. Podés copiar el enlace del set.';
         };
@@ -423,7 +300,6 @@
             choose(start);
         };
         lengthInput.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); lengthInput.blur(); } };
-        style.onchange = () => choose(start);
         slider.oninput = () => choose(+slider.value);
         input.onchange = () => {
             const value = parseTime(input.value);
@@ -444,7 +320,7 @@
             clearTimeout(run.startTimer);
             clearInterval(run.clock);
             clearTimeout(run.timeout);
-            source.pause();
+            source.pause(); source.muted = false;
             if (run.recorder && run.recorder.state !== 'inactive') run.recorder.stop();
             run.stream?.getTracks().forEach(track => track.stop());
             paint(0);
@@ -461,7 +337,7 @@
             if (!run.ended || !run.sound || !run.chunks.length) return cancel('No se pudo completar el video con sonido. Probá otro tramo o navegador.');
             const type = mime.split(';')[0];
             const ext = type === 'video/mp4' ? 'mp4' : 'webm';
-            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-' + style.value + '.' + ext, { type });
+            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-classic.' + ext, { type });
             run.chunks.length = 0;
             if (ext === 'mp4') {
                 // Reject a video-only recording even when the input analyser saw sound.
@@ -492,7 +368,6 @@
                 analyser = context.createAnalyser();
                 analyser.fftSize = 1024;
                 level = new Float32Array(analyser.fftSize);
-                bins = new Uint8Array(analyser.frequencyBinCount);
                 output = context.createMediaStreamDestination();
                 graph.connect(analyser);
                 analyser.connect(output);
@@ -518,9 +393,7 @@
                     run.sound = level.some(sample => Math.abs(sample) > .0001);
                 }
             }
-            if (analyser && style.value !== 'classic') analyser.getByteFrequencyData(bins);
-            const bass = bins ? (bins[1]+bins[2]+bins[3])/765 : 0;
-            paint(Math.min(1, Math.max(0,elapsed / seconds)),bass,bins);
+            paint(Math.min(1, Math.max(0,elapsed / seconds)));
             const remaining = Math.max(0,Math.ceil(seconds - elapsed));
             if (remaining !== run.remaining) {
                 run.remaining = remaining;
@@ -540,42 +413,76 @@
             const rec = operation?.recorder;
             if (rec?.state === 'recording') rec.pause();
         };
-        function begin(run) {
-            if (!run || operation !== run || run.ended || source.seeking) return;
+        function retrySource(run) {
+            if (!sources.length) return cancel('No se pudo ubicar ese momento del audio.');
             clearTimeout(run.startTimer);
-            // A cold audio device can fire "playing" before the media clock advances.
-            if (run.recorder && !run.clock && (context.state !== 'running' || source.currentTime <= start)) {
-                run.startTimer = setTimeout(() => begin(run), 10);
+            run.tries = 0;
+            loadSource();
+            playSource(run);
+        }
+        function cue(run) {
+            if (!run || closed || operation !== run || run.ended || run.clock) return;
+            clearTimeout(run.startTimer);
+            const state = cueState(source,start);
+            if (state === 'seek') {
+                if (run.tries >= 2) return retrySource(run);
+                run.tries++;
+                try { source.currentTime = start; }
+                catch { return retrySource(run); }
+            } else if (state === 'ready' && !source.paused && run.playing &&
+                    (!run.recording || (context.state === 'running' && source.currentTime > start))) {
+                source.muted = false;
+                try {
+                    if (run.recording) {
+                        prepareRecording(run);
+                        run.recorder.start();
+                    }
+                    run.clock = setInterval(() => tick(run),40);
+                    tick(run);
+                } catch { cancel('El navegador no pudo iniciar la grabación.'); }
                 return;
             }
-            try {
-                if (Math.abs(source.currentTime - start) > 0.5 && !run.clock) return cancel('No se pudo ubicar ese momento del audio.');
-                if (run.recorder?.state === 'inactive') {
-                    paint(0);
-                    run.recorder.start();
-                }
-                else if (run.recorder?.state === 'paused') run.recorder.resume();
-                if (!run.clock) run.clock = setInterval(() => tick(run),40);
-                tick(run);
-            } catch { cancel('El navegador no pudo iniciar la grabación.'); }
+            run.startTimer = setTimeout(() => cue(run),state === 'preroll' || state === 'ready' ? 10 : 80);
+        }
+        source.onseeked = () => cue(operation);
+        source.onplaying = () => {
+            const run = operation;
+            if (!run || run.ended) return;
+            if (run.recorder?.state === 'paused') run.recorder.resume();
+            run.playing = true;
+            cue(run);
         };
-        source.onplaying = () => begin(operation);
         source.onended = () => { if (operation) tick(operation); };
-        async function runClip(recording) {
+        function playSource(run) {
+            run.playing = false;
+            source.muted = true;
+            // Keep play() in the click gesture, but don't expose or record pre-roll.
+            const attempt = ++run.attempt;
+            try {
+                if (source.readyState && Math.abs(source.currentTime - start) > .04) source.currentTime = start;
+                source.play().catch(() => {
+                    if (operation === run && attempt === run.attempt && !run.ended) retrySource(run);
+                });
+                cue(run);
+            } catch { retrySource(run); }
+        }
+        function runClip(recording) {
             if (operation) { cancel(); return; }
+            clearTimeout(cueTimer);
             if (!player.paused) { resumeMain = true; player.pause(); }
             video.pause();
             paint(0);
-            const run = { chunks:[], sound:false };
+            const run = { chunks:[], sound:false, recording, tries:0, attempt:0 };
             operation = run;
             lock(true,recording);
             note.textContent = 'Cargando el fragmento…';
             try {
-                if (recording || (style.value !== 'classic' && (window.AudioContext || window.webkitAudioContext))) prepareAudio();
-                if (recording) prepareRecording(run);
+                if (recording) prepareAudio();
+                context?.resume().catch(() => {
+                    if (operation === run) cancel('El navegador no pudo iniciar la grabación.');
+                });
                 run.timeout = setTimeout(() => { if (operation === run) cancel('La carga tardó demasiado. Volvé a intentar.'); },(seconds+70)*1000);
-                source.currentTime = start;
-                await Promise.all([context?.resume(),source.play()]);
+                playSource(run);
             } catch {
                 if (operation === run) cancel('No se pudo iniciar el recorte. Revisá el audio o probá otro navegador.');
             }
@@ -597,7 +504,7 @@
             closed = true;
             dialog.removeEventListener('close',dispose);
             document.removeEventListener('visibilitychange',visibility);
-            clearInterval(idle);
+            clearTimeout(cueTimer);
             cancel(); resetFile();
             source.pause(); source.removeAttribute('src'); source.load();
             output?.stream.getTracks().forEach(t => t.stop());
