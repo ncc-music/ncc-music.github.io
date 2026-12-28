@@ -101,10 +101,13 @@
     const pro = node('small','sc-pro');
     pro.title = 'Artist Pro · NCC edition';
     pro.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1C5.8 1 1 5.5 1 11c0 4.4 2 6.5 5 7.4V22h3v-3h2v3h2v-3h2v3h3v-3.6c3-1 5-3 5-7.4C23 5.5 18.2 1 12 1ZM6 10a2.5 3.3 0 1 0 5 0 2.5 3.3 0 1 0-5 0Zm7 0a2.5 3.3 0 1 0 5 0 2.5 3.3 0 1 0-5 0Zm-1 3-2 3h4z"/></svg>ARTIST PRO';
-    badges.append(pro,formats);
+    badges.append(pro);
     info.append(artist, genre, locationLabel, tvControls, badges);
-    const mixMark = $('mix-signature').querySelector('img').cloneNode();
-    mixMark.className = 'nns-signature';
+    const mixMark = node('div', 'nns-signature');
+    const credit = node('span', 'nns-credit');
+    credit.setAttribute('role', 'img');
+    credit.setAttribute('aria-label', 'Mixed by CARDÚ');
+    mixMark.append(credit);
     profile.append(avatar, info, tagline, mixMark);
     section.prepend(profile);
     let sidebar, refreshComments, updateComments;
@@ -330,6 +333,8 @@
         searchBox.hidden = order.hidden = original;
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
+        const formatHost = layout === 'nns' ? mixMark : badges;
+        formatHost.append(formats);
         if (theme === 'soundcloud') {
             updateProfile();
             if (!sidebar) {

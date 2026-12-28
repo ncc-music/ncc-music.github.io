@@ -837,8 +837,22 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 /* NNS adds the NCC signature and latest releases to the SC catalogue. */
 .nns-signature, [data-layout="nns"] .sc-tagline { display:none; }
 [data-layout="nns"] .nns-signature {
-    display:block; position:absolute; left:52%; top:44%; transform:translateY(-50%) rotate(-4deg);
-    width:29%; height:auto; filter:invert(1) contrast(1.4); mix-blend-mode:multiply;
+    display:grid; justify-items:center; position:absolute; left:55%; top:50%; width:24%;
+    transform:translateY(-50%) rotate(-4deg); color:#080b06; container-type:inline-size;
+}
+/* From the original lettering, show x=0–404 and 723–1000 per 1000 units. */
+.nns-credit {
+    display:flex; justify-content:space-between; width:100%; aspect-ratio:694 / 180;
+    filter:invert(1) contrast(1.4); mix-blend-mode:multiply;
+}
+.nns-credit::before, .nns-credit::after {
+    content:""; width:58.21%; background:url("assets/mixed-by-single-line.webp?v=20260923") left center / 247.525% auto no-repeat;
+}
+.nns-credit::after { width:39.91%; background-position:right center; background-size:361.01% auto; }
+.nns-signature .sc-formats {
+    position:static; transform:none; padding:0; border:0; color:inherit;
+    font:400 clamp(20px,14cqw,40px)/.95 "Road Rage",Impact,sans-serif; letter-spacing:.04em;
+    white-space:nowrap;
 }
 [data-layout="nns"] #playlist > .latest-sets { margin:0; padding:12px 0; border-top:1px solid var(--line); }
 [data-layout="nns"] .latest-sets-heading { margin:0 0 10px; }
@@ -870,7 +884,8 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 [data-layout="nns"] .latest-set-duration { color:var(--accent); }
 [data-layout="nns"] .latest-all-heading { scroll-margin-top:12px; }
 @media (max-width:540px) {
-    [data-layout="nns"] .nns-signature { left:60%; width:39%; top:26%; }
+    [data-layout="nns"] .nns-signature { left:61%; width:37%; top:26%; max-width:148px; }
+    [data-layout="nns"] .skin-profile::after { top:51%; }
 }
 [data-layout="nns"] .skin-feed { --wave-rest:#999e99; }
 [data-layout="nns"] .skin-feed .skin-art { --ink:var(--accent); }
