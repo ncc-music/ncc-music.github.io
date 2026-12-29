@@ -688,7 +688,7 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 .sc-source + .sc-group { margin-top:8px; }
 .sc-more { display:none; }
 .sc-stamp { display:block; font-size:11px; color:#999; margin:9px 0 16px; }
-.sc-sidebar .sc-follow, .sc-install {
+.sc-sidebar .sc-follow {
     display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;
     min-height:34px; border-radius:5px; padding:0 14px; color:#0b0b0b; background:var(--accent);
 }
@@ -710,7 +710,7 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 }
 .sc-follow:is(:hover,:focus-visible) span { color:var(--accent); }
 .sc-sidebar .sc-follow:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.sc-sidebar .sc-follow:hover strong, .sc-install:hover { color:#0b0b0b; filter:brightness(1.1); }
+.sc-sidebar .sc-follow:hover strong { color:#0b0b0b; filter:brightness(1.1); }
 .sc-booking { margin:18px 0; }
 .sc-booking a { color:var(--accent); }
 .sc-networks { display:grid; justify-items:start; gap:6px; }
@@ -734,8 +734,6 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 .sc-person:hover .sc-visit { background:var(--accent); }
 .sc-comment { margin:12px 0; color:#aaa; }
 .sc-comment a { color:white; font-weight:600; }
-.sc-install { margin-top:18px; }
-body:has(#install-app[hidden]) .sc-install { display:none; }
 @media (min-width:961px) and (max-width:1100px) {
     [data-skin="soundcloud"] #sets-section:not([hidden]) { column-gap:20px; }
     [data-skin="soundcloud"] .sc-sidebar { padding-left:16px; }
@@ -902,6 +900,35 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     :lang(ja) .sc-stat { font-size:10px; }
 }
 
+/* Shared home and app controls. */
+.ncc-home { grid-area:home; display:flex; align-items:center; position:relative; justify-self:start; }
+.ncc-home .brand { flex:none; }
+.ncc-home .install-app {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-height:36px; padding:0 11px; background:var(--print-grain,none),var(--accent);
+    color:#10120f; border-radius:3px; line-height:1;
+    font-family:inherit; font-size:12px; font-weight:750; letter-spacing:.025em; white-space:nowrap;
+}
+.install-app .icon { width:17px; height:17px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.install-app:hover { filter:brightness(1.1); }
+.install-app:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
+@media(max-width:1280px) {
+    [data-layout="original"] .ncc-home .install-app { padding:0 7px; font-size:0; gap:0; }
+}
+@media(max-width:760px) {
+    .ncc-home .install-app { padding:0 5px; gap:2px; font-size:0; }
+    .ncc-home .install-app::after { content:"APP"; font-size:10px; }
+    .install-app .icon { width:15px; height:15px; }
+}
+@media(max-width:420px) {
+    [data-layout="original"] .ncc-home .install-app::after { display:none; }
+}
+@media(max-width:359px) {
+    .ncc-home .install-app::after { display:none; }
+    .ncc-home .install-app { min-width:34px; }
+}
+
 /* NNS keeps the banner and its tabs together across routes. */
 [data-layout="nns"] .site-header:has(.skin-control) {
     display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
@@ -949,7 +976,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .nns-settings .skin-choices { top:100%; right:0; border-radius:3px; }
 .site-header .nns-settings .site-language { width:auto; min-width:42px; padding-inline:4px; font-size:13px; }
 @media (max-width:620px) {
-    .site-header .nns-settings .site-language { font-size:12px; border-left:1px solid var(--line); }
+    .site-header .nns-settings .site-language { font-size:12px; border-right:1px solid var(--line); }
 }
 [data-layout="nns"] .site-header .social-links {
     grid-area:social; position:relative; z-index:1; justify-content:center; margin:0; gap:0;

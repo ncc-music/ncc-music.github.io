@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v180`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v181`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261228raw',
-    '/skins.css?v=20261229tags',
-    '/js/sc-language.js?v=20261229view',
-    '/js/skins.js?v=20261229expand',
+    '/skins.css?v=20261229install',
+    '/js/sc-language.js?v=20261229install',
+    '/js/skins.js?v=20261229install',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -28,7 +28,7 @@ const APP_SHELL = [
     '/js/sets.js?v=20261229plays',
     '/js/content.js?v=20261229booking',
     '/js/visits.js?v=20260914',
-    '/js/pwa.js?v=20260923silent'
+    '/js/pwa.js?v=20261229install'
 ];
 
 self.addEventListener('install', event => {

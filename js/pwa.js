@@ -18,7 +18,7 @@
         if (typeof dialog.showModal === 'function') dialog.showModal();
     };
 
-    if (!standalone() && (ios || safari)) installButton.hidden = false;
+    installButton.hidden = standalone();
 
     window.addEventListener('beforeinstallprompt', event => {
         event.preventDefault();
@@ -31,10 +31,15 @@
             openInstructions();
             return;
         }
-        installPrompt.prompt();
-        await installPrompt.userChoice;
+        const prompt = installPrompt;
         installPrompt = null;
-        installButton.hidden = true;
+        try {
+            await prompt.prompt();
+            const choice = await prompt.userChoice;
+            if (choice.outcome === 'accepted') installButton.hidden = true;
+        } catch {
+            openInstructions();
+        }
     });
 
     closeButton.addEventListener('click', () => dialog.close());

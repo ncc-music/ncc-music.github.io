@@ -168,7 +168,7 @@
         ["Enlace copiado para el sticker de Instagram.","Link copied for the Instagram sticker.","Instagram用のリンクをコピーしました。"],
         ["Mantené la página visible durante el recorte.","Keep this page visible while creating your clip.","動画の作成中はこのページを表示したままにしてください。"],
         ["Contador de visitas","Visit counter","訪問者数"],
-        ["[ INSTALAR APP ]","[ INSTALL APP ]","[ アプリをインストール ]"],
+        ["Instalar app","Install app","インストール"],
         ["Instalar NCC Music","Install NCC Music","NCC Musicをインストール"],
         ["La app ocupa muy poco espacio. Los sets se reproducen por internet y no se descargan automáticamente.","The app takes up very little space. Sets stream online and aren’t downloaded automatically.","アプリは軽量です。音源はストリーミング再生され、自動保存されません。"],
         ["En Safari, tocá Compartir y después “Añadir a pantalla de inicio”.","In Safari, tap Share, then Add to Home Screen.","Safariの共有メニューから「ホーム画面に追加」をタップしてください。"],
@@ -397,7 +397,7 @@
         select.title = select.selectedOptions[0].label;
         select.setAttribute('aria-label',choose('Idioma','Language','言語'));
         const menu = document.querySelector('.skin-control');
-        if (menu && !label.isConnected) menu.after(label);
+        if (menu && !label.isConnected) menu.before(label);
         if (selected || englishDefault) {
             scan(document.body,true);
             observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:attributes});

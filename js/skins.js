@@ -155,7 +155,7 @@
     function placeHeader(layout) {
         // Move the live controls so their language and event handlers survive skin changes.
         const language = header.querySelector('.site-language');
-        const controls = language ? [control, language] : [control];
+        const controls = language ? [language, control] : [control];
         if (layout === 'nns') {
             header.prepend(profile);
             header.querySelector('.social-links').before(settings);
@@ -331,10 +331,6 @@
         observer.observe(comments);
         refreshComments = () => { lastKey = ''; generation++; refresh(); };
         updateComments = refresh;
-        const install = node('button','sc-install','Install NCC');
-        install.type = 'button';
-        install.onclick = () => $('install-app').click();
-        details.append(install);
         aside.append(stats, stamp, details);
         return aside;
     }

@@ -83,7 +83,7 @@
             }
         </script>
         <link rel="stylesheet" href="styles.css?v=20261228raw">
-        <link rel="stylesheet" href="skins.css?v=20261229tags">
+        <link rel="stylesheet" href="skins.css?v=20261229install">
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icons/icon-192-v2.png">
         <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icons/apple-touch-icon-v2.png">
@@ -113,7 +113,10 @@
         </defs></svg>
         <a class="skip-link" href="#main-content">Saltar al contenido</a>
         <header class="site-header">
-            <a href="#sets" class="brand" aria-label="NCC Music, inicio"><img src="assets/cardu-skull-mustard.webp?v=20260923" alt="" aria-hidden="true" width="1080" height="1080" decoding="async"></a>
+            <div class="ncc-home">
+                <a href="#sets" class="brand" aria-label="NCC Music, inicio"><img src="assets/cardu-skull-mustard.webp?v=20260923" alt="" aria-hidden="true" width="1080" height="1080" decoding="async"></a>
+                <button id="install-app" class="install-app" type="button" hidden aria-label="Instalar NCC Music" title="Instalar NCC Music"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Instalar app</button>
+            </div>
             <nav class="main-nav" aria-label="Escuchar">
                 <a class="nav-link active" href="#sets" data-view="sets" aria-current="page">[SETS]</a>
                 <a class="nav-link" href="#tracklists" data-view="tracklists">[TRACKLISTS]</a>
@@ -249,7 +252,7 @@
             <footer class="page-footer">
                 <span>© 2026 NCC Music</span>
                 <div class="visit-counter" id="visit-counter" aria-label="Contador de visitas"><span class="visit-label">FREAK ID</span><span id="visit-count">—</span></div>
-                <div class="footer-links"><button id="install-app" class="install-app" type="button" hidden>[ INSTALAR APP ]</button><a class="footer-rabbit rabbit-link" href="#manifesto" data-view="manifesto" aria-label="Manifiesto"><span class="rabbit-glyph" aria-hidden="true"><span>(\_/)</span><span>(·_·)</span></span></a><button id="admin-entry" class="admin-entry" type="button" aria-label="Administrar" title="Administrar">π</button></div>
+                <div class="footer-links"><a class="footer-rabbit rabbit-link" href="#manifesto" data-view="manifesto" aria-label="Manifiesto"><span class="rabbit-glyph" aria-hidden="true"><span>(\_/)</span><span>(·_·)</span></span></a><button id="admin-entry" class="admin-entry" type="button" aria-label="Administrar" title="Administrar">π</button></div>
             </footer>
         </main>
         <dialog class="set-dialog install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
@@ -313,8 +316,8 @@
         <script src="js/sets.js?v=20261229plays"></script>
         <script src="js/content.js?v=20261229booking"></script>
         <script src="js/visits.js?v=20260914"></script>
-        <script src="js/sc-language.js?v=20261229view"></script>
-        <script src="js/skins.js?v=20261229expand"></script>
-        <script src="js/pwa.js?v=20260923silent"></script>
+        <script src="js/sc-language.js?v=20261229install"></script>
+        <script src="js/skins.js?v=20261229install"></script>
+        <script src="js/pwa.js?v=20261229install"></script>
     </body>
 </html>
