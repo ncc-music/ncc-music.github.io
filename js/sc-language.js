@@ -4,8 +4,6 @@
     const messages = new Map();
     for (const row of [
         ["Cambiar vista","Change view","表示を変更"],
-        ["Modo claro","Light mode","ライトモード"],
-        ["Modo oscuro","Dark mode","ダークモード"],
         ["Saltar al contenido","Skip to content","コンテンツへ"],
         ["Escuchar","Listen","聴く"],
         ["Manifiesto","Manifesto","マニフェスト"],

@@ -3,7 +3,6 @@
     const header = document.querySelector('.site-header');
     if (!header) return;
     const key = 'ncc-skin-v1';
-    const modeKey = 'ncc-nns-mode-v1';
     const themes = { nns: 'PRO', original: 'Original' };
     const node = (tag, cls, text) => {
         const element = document.createElement(tag);
@@ -20,7 +19,13 @@
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-label', 'Cambiar vista');
     for (const [value, label] of Object.entries(themes)) {
-        const option = node('button', 'skin-choice', label);
+        const option = node('button', 'skin-choice');
+        option.setAttribute('aria-label', label);
+        option.title = label;
+        const glyph = value === 'nns'
+            ? '<path d="M2 12h1m2-4v8m3-12v16m4-13v10m4-14v18m3-13v8m3-5v2"/>'
+            : '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>';
+        option.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' + glyph + '</svg>';
         option.type = 'button';
         option.dataset.layout = value;
         option.addEventListener('click', () => {
@@ -33,10 +38,6 @@
         });
         choices.append(option);
     }
-    const modeButton = node('button', 'skin-mode');
-    modeButton.type = 'button';
-    const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>';
-    const moon = '<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>';
     const paletteKey = 'ncc-pro-palette';
     const palettes = [['green','Verde NCC'],['mustard','Mostaza'],['graphite','Gris gastado'],['navy','Azul marino'],['rose','Rosa oscuro']];
     let palette = 'green';
@@ -45,41 +46,28 @@
         if (palettes.some(([id]) => id === saved)) palette = saved;
     } catch { /* Session only. */ }
     for (const [id,label] of palettes) {
-        const swatch = node('button', 'skin-palette', label);
+        const swatch = node('button', 'skin-palette');
+        swatch.setAttribute('aria-label', label);
         swatch.type = 'button';
         swatch.dataset.color = id;
         swatch.addEventListener('click', () => {
             palette = id;
-            syncMode();
+            syncPalette();
             try { localStorage.setItem(paletteKey, id); } catch { /* Session only. */ }
             control.open = false;
             trigger.focus({preventScroll:true});
         });
         choices.append(swatch);
     }
-    let light = false;
-    function syncMode() {
+    function syncPalette() {
         const nns = root.dataset.layout === 'nns';
-        modeButton.hidden = !nns;
         if (nns) root.dataset.palette = palette;
         else delete root.dataset.palette;
         for (const button of choices.querySelectorAll('.skin-palette')) {
             button.hidden = !nns;
             button.setAttribute('aria-pressed', String(button.dataset.color === palette));
         }
-        if (nns && light) root.dataset.mode = 'light';
-        else delete root.dataset.mode;
-        modeButton.innerHTML = '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + (light ? moon : sun) + '</svg>';
-        modeButton.append(light ? 'Modo oscuro' : 'Modo claro');
     }
-    modeButton.addEventListener('click', () => {
-        light = !light;
-        syncMode();
-        try { localStorage.setItem(modeKey, light ? 'light' : 'dark'); } catch { /* Session only. */ }
-        control.open = false;
-        trigger.focus({preventScroll:true});
-    });
-    choices.append(modeButton);
     control.append(trigger, choices);
     header.querySelector('.rabbit-link').before(control);
     document.addEventListener('pointerdown', event => {
@@ -94,13 +82,13 @@
             control.open = false;
             trigger.focus();
         }
-        if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+        if (!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(event.key)) return;
         event.preventDefault();
         control.open = true;
         const options = Array.from(choices.children).filter(button => !button.hidden);
         const index = options.indexOf(document.activeElement);
         const next = index < 0 ? options.find(button => button.getAttribute('aria-pressed') === 'true')
-            : options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length];
+            : options[(index + (['ArrowDown','ArrowRight'].includes(event.key) ? 1 : -1) + options.length) % options.length];
         next.focus();
     });
     const root = document.documentElement;
@@ -456,7 +444,7 @@
         // Keep the existing transport and waveform implementation for NNS.
         const theme = layout === 'nns' ? 'soundcloud' : layout;
         root.dataset.layout = layout;
-        syncMode();
+        syncPalette();
         closeQueue();
         if (theme === 'original' && root.dataset.skin && root.dataset.skin !== theme) {
             shuffled = null;
@@ -512,7 +500,6 @@
     let initial;
     try {
         initial = localStorage.getItem(key);
-        light = localStorage.getItem(modeKey) === 'light';
     } catch { /* Private browsing. */ }
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const empty = node('p', 'empty-state', 'No hay sets para esa búsqueda.');
