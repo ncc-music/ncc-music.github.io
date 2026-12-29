@@ -879,8 +879,8 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 
 /* NNS keeps the banner and its tabs together across routes. */
 [data-layout="nns"] .site-header:has(.skin-control) {
-    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
-    grid-template-areas:"banner banner banner" "home sections social";
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-areas:"banner banner banner" "home social .";
     grid-template-rows:auto 52px; gap:0; height:auto; padding-top:0;
     background:none; box-shadow:none; clip-path:none; border:0;
 }
@@ -932,6 +932,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .nns-settings .site-language { border-top:1px solid #9fbe7a44; }
 .nns-settings .site-language > span {
     width:22px; height:15px; border-radius:1px; box-shadow:0 0 0 1px #ffffff30;
+    filter:saturate(.28) brightness(.88);
 }
 .nns-settings .site-language:lang(es) > span {
     background:radial-gradient(circle,#d69b13 1.6px,transparent 2px),linear-gradient(#78b8e7 33%,white 33% 67%,#78b8e7 67%);
@@ -943,13 +944,29 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
         repeating-linear-gradient(#b22234 0 7.693%,white 7.693% 15.385%);
 }
 [data-layout="nns"] .site-header .social-links {
-    grid-area:social; position:relative; gap:5px; padding-inline:12px; border-left:1px solid var(--line);
+    grid-area:social; position:relative; z-index:1; margin:0; gap:8px; justify-content:center;
 }
-[data-layout="nns"] .site-header .social-btn { width:32px; height:32px; }
+/* Keep the public icons centered even when the private admin button is present. */
+[data-layout="nns"] .social-links #matrix-admin { position:absolute; right:calc(100% + 4px); }
+[data-layout="nns"] .site-header .social-btn { width:44px; height:44px; }
+@media (min-width:961px) {
+    /* The home logo and manifesto balance the two pairs of tabs around the social links. */
+    [data-layout="nns"] .site-header .main-nav {
+        grid-area:2 / 1 / 3 / -1; display:grid; margin-inline-start:66px;
+        grid-template-columns:1fr 1.3fr 248px 1.3fr 1fr 66px;
+    }
+    [data-layout="nns"] .site-header .main-nav::before {
+        content:""; grid-column:3; grid-row:1;
+    }
+    [data-layout="nns"] .site-header:has(#matrix-admin:not([hidden])) .main-nav {
+        grid-template-columns:1fr 1.3fr 284px 1.3fr 1fr 66px;
+    }
+    [data-layout="nns"] .site-header .main-nav .nav-link { min-width:0; padding:0; }
+    [data-layout="nns"] .site-header .main-nav .rabbit-link::after { right:0; }
+}
 [data-layout="nns"] #main-content:has(#sets-section:not([hidden])) { padding-top:0; }
 @media (max-width:960px) {
     [data-layout="nns"] .site-header:has(.skin-control) {
-        grid-template-columns:auto minmax(0,1fr) auto;
         grid-template-areas:"home social settings" "banner banner banner" "sections sections sections";
         grid-template-rows:46px auto 46px;
     }
@@ -961,7 +978,8 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     }
     .nns-settings .site-language { border:0; }
     .nns-settings .skin-choices { top:100%; right:0; }
-    [data-layout="nns"] .site-header .social-links { padding:0; border:0; margin:0; justify-content:flex-start; }
+    [data-layout="nns"] .site-header .social-links { gap:5px; }
+    [data-layout="nns"] .site-header .social-btn { width:34px; height:34px; }
     [data-layout="nns"] .site-header .main-nav { overflow:clip; }
     [data-layout="nns"] .site-header .main-nav .nav-link {
         flex:1 0 auto; padding:0 6px; font-size:clamp(10px,3vw,14px); letter-spacing:0;
@@ -975,6 +993,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] #main-content:has(#sets-section:not([hidden])) { padding-inline:14px; }
 }
 @media (max-width:370px) {
+    .nns-settings .skin-trigger, .site-header .nns-settings .site-language { width:35px; }
     [data-layout="nns"] .site-header .social-links { gap:2px; }
     [data-layout="nns"] .site-header .social-btn { width:28px; height:28px; }
     [data-layout="nns"] .site-header .brand { width:30px; height:30px; margin-right:4px; }
