@@ -696,15 +696,16 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
     min-height:34px; border-radius:5px; padding:0 14px; color:#0b0b0b; background:var(--accent);
 }
 .sc-sidebar .sc-follow {
-    width:100%; box-sizing:border-box; gap:10px; min-height:46px; padding:10px 14px;
-    border-radius:3px; clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
-    text-align:center; text-wrap:balance; white-space:normal; overflow-wrap:anywhere;
-    font-size:13.5px; font-weight:750; line-height:1.35; letter-spacing:-.015em;
+    display:inline; padding:4px 8px; border-radius:4px;
+    font-size:13px; font-weight:750; line-height:2.05; letter-spacing:-.015em;
+    text-wrap:balance; overflow-wrap:anywhere;
+    -webkit-box-decoration-break:clone; box-decoration-break:clone;
 }
 .sc-sidebar .sc-follow::before {
-    content:""; flex:0 0 28px; height:28px; background:url("assets/icons/soundcloud.svg") center / contain no-repeat;
+    content:""; display:inline-block; width:20px; height:16px; margin-right:6px;
+    vertical-align:-3px; background:url("assets/icons/soundcloud.svg") center / 100% auto no-repeat;
 }
-.sc-sidebar .sc-follow:focus-visible { outline:2px solid currentColor; outline-offset:-5px; }
+.sc-sidebar .sc-follow:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .sc-sidebar .sc-follow:hover, .sc-sidebar .sc-follow:focus-visible, .sc-install:hover { color:#0b0b0b; filter:brightness(1.13); }
 .sc-booking { margin:18px 0; }
 .sc-booking a { color:var(--accent); }
@@ -1186,12 +1187,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     }
     [data-layout="nns"] .nns-signature { left:56%; width:43%; top:24%; max-width:170px; }
     [data-layout="nns"] .skin-profile::after { inset:46% 56px -28% 51%; }
-    [data-layout="nns"] .sc-sidebar .sc-follow {
-        display:flex; clip-path:none; border-radius:5px; min-height:46px;
-        padding:9px 10px; gap:8px; font-size:clamp(12px,3.45vw,14px);
-        line-height:1.25; letter-spacing:-.02em;
-    }
-    [data-layout="nns"] .sc-sidebar .sc-follow::before { flex-basis:24px; height:24px; }
+    [data-layout="nns"] .sc-sidebar .sc-follow { font-size:clamp(12px,3.5vw,14px); }
     [data-layout="nns"] .sc-networks {
         display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px;
     }
