@@ -1054,6 +1054,65 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     border-radius:8px; padding:12px; font:inherit; margin:8px 0 20px;
 }
 
+/* Private catalogue */
+#admin-section { max-width:1080px; --panel:#171916; --edge:#343831; color:#eee; }
+#admin-section .matrix-panel-heading {
+    display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; border:0;
+    padding:12px 0; background:none;
+}
+#admin-section .matrix-panel-heading h2 { font-size:clamp(23px,3vw,32px); letter-spacing:-.045em; }
+#admin-section .matrix-panel-kicker { padding:7px 12px; margin:0; background:#9fbe7a; color:#10140e; font-weight:900; transform:skewX(-12deg); }
+#admin-section .matrix-panel-status { margin-left:auto; }
+#admin-section .admin-toolbar { grid-template-columns:repeat(4,minmax(0,1fr)); padding:8px 0 18px; gap:6px; }
+#admin-section .admin-toolbar > span { display:none; }
+#admin-section .edit-set, #admin-section :is(input,select) {
+    border:1px solid var(--edge); background:#121411; color:#ddd; font:inherit; font-size:14px;
+    border-radius:4px; padding:8px 12px; min-width:0; min-height:42px; margin:0;
+}
+#admin-section .edit-set { text-align:center; font-weight:600; }
+#admin-section .admin-toolbar button:nth-of-type(-n+4) { color:#bdd69d; background:#1e241a; }
+#admin-section .edit-set:hover:not(:disabled) { border-color:#9fbe7a; color:#c5e1a4; }
+#admin-section :disabled { opacity:.5; cursor:default; }
+#admin-section .admin-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:20px 0 14px; }
+#admin-section [data-category="TECHNO"] { --ink:#9fbe7a; }
+#admin-section [data-category="DARK"] { --ink:#81a6cc; }
+#admin-section [data-category="INDUSTRIAL"] { --ink:#cba339; }
+#admin-section .admin-total {
+    color:var(--ink,#eee); background:var(--panel); border:1px solid var(--edge);
+    border-top:3px solid currentColor; border-radius:4px; padding:12px 16px;
+    font:700 13px/1.3 monospace; letter-spacing:.05em; text-align:left;
+}
+#admin-section .admin-total strong { display:block; font:700 28px/1.2 system-ui,sans-serif; margin-top:4px; }
+#admin-section .admin-total[aria-pressed=true], #admin-section .admin-total:hover {
+    border-color:currentColor; background:color-mix(in srgb,currentColor 12%,#111);
+}
+.admin-filters { display:grid; grid-template-columns:1fr auto auto; gap:8px; }
+#admin-section .admin-result, #admin-section .admin-feedback { font-size:13px; color:#aaa; margin:12px 0; }
+#admin-section .admin-feedback { color:#bdd69d; overflow-wrap:anywhere; }
+#admin-section .admin-feedback:empty { display:none; }
+#admin-section .matrix-set-row {
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(180px,22%) auto;
+    background:var(--panel); border-color:var(--edge); gap:12px; padding:14px;
+}
+#admin-section .matrix-set-info strong { font-size:16px; }
+#admin-section .matrix-set-info span { font-size:13px; }
+#admin-section select { cursor:pointer; }
+#admin-section .admin-category { color:var(--ink); font-weight:700; }
+#admin-section option { background:#151515; color:#eee; }
+.admin-state { color:#c4b89b; font-size:12px; }
+.admin-state[data-state="live"] { color:#9fbe7a; }
+.admin-state[data-state="archive"] { color:#aaa; }
+@media(max-width:760px) {
+    #admin-section .admin-toolbar, #admin-section .admin-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #admin-section .admin-total { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:8px; font-size:12px; }
+    #admin-section .admin-total strong { font-size:19px; margin:0; }
+    #admin-section .matrix-panel-status { display:none; }
+    #admin-section .matrix-set-row, .admin-filters { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+    #admin-section .matrix-set-row { padding:10px; }
+    #admin-section .admin-filters input { grid-column:1/-1; font-size:16px; }
+    #admin-section .edit-set, #admin-section select { font-size:13px; padding:8px 6px; }
+}
+
 /* NNS profile and catalogue. */
 .nns-signature, [data-layout="nns"] :is(.sc-tagline,.skin-avatar) { display:none; }
 [data-layout="nns"] .skin-info { justify-items:start; text-align:left; }

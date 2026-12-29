@@ -473,12 +473,135 @@
         if (admin) { const edit = el('button', 'edit-set', 'Editar ficha'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track)); actions.append(edit); }
         body.append(actions); details.append(body); return details;
     }
+    const adminFilters = { category:'', query:'', status:'' };
+    const pendingCategories = new Set();
+    function categoryUpdate(raw, track, value) {
+        if (!raw || (raw.version || 0) !== track.version) throw new Error('La ficha cambió. Actualizá los audios antes de editar.');
+        const tags = [...(raw.tags || [])];
+        if (categories.includes(tags[0])) tags.shift();
+        if (value) {
+            if (!categories.includes(value)) throw new Error('Categoría inválida.');
+            tags.unshift(value);
+        }
+        const unique = [...new Set(tags)];
+        if (unique.length > 12) throw new Error('Quitá una etiqueta en Editar ficha para guardar la categoría.');
+        // Keep the unmodified tracklist, including note chunks from older catalogues.
+        return { title:raw.name, date:raw.date || '', slug:raw.slug, published:raw.published !== false,
+            tracklist:raw.tracklist || [], version:track.version, tags:unique };
+    }
+    async function saveCategory(track, value) {
+        const data = await request('/admin/sets');
+        const body = categoryUpdate(data.tracks.find(item => item.id === track.id), track, value);
+        const saved = await request('/admin/sets/' + track.id, { method:'PUT', body:JSON.stringify(body) });
+        for (const item of [track, ...adminTracks, ...allTracks(), ...archiveTracks]) {
+            if (item.id === track.id && item.version <= saved.version) {
+                item.tags = body.tags;
+                item.version = saved.version;
+            }
+        }
+    }
+    function adminCatalogue(root) {
+        const summary = el('div','admin-totals');
+        summary.setAttribute('role','group');
+        summary.setAttribute('aria-label','Filtrar por categoría');
+        const counters = new Map();
+        for (const value of ['', ...categories]) {
+            const button = el('button','admin-total');
+            button.type = 'button'; button.dataset.category = value;
+            const count = el('strong');
+            button.append(el('span','',value || 'TODOS'),count);
+            button.addEventListener('click', () => {
+                adminFilters.category = adminFilters.category === value ? '' : value;
+                update();
+            });
+            counters.set(value,{button,count});
+            summary.append(button);
+        }
+        const filters = el('div','admin-filters');
+        const search = el('input'); search.type = 'search'; search.placeholder = 'Buscar set, tema o etiqueta';
+        search.setAttribute('aria-label',search.placeholder); search.value = adminFilters.query;
+        const state = el('select'); state.setAttribute('aria-label','Estado del set');
+        for (const [id,name] of [['','Todos los estados'],['live','Publicados'],['draft','Borradores'],['archive','Archivados']]) state.add(new Option(name,id));
+        state.value = adminFilters.status;
+        const clear = el('button','edit-set','Limpiar'); clear.type = 'button';
+        filters.append(search,state,clear);
+        const result = el('p','admin-result'); result.setAttribute('role','status');
+        const feedback = el('p','admin-feedback'); feedback.setAttribute('role','status');
+        const list = el('div','matrix-set-list');
+        const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+        const rows = adminTracks.map(track => {
+            const row = el('article','matrix-set-row');
+            const info = el('div','matrix-set-info');
+            const status = !track.available ? 'archive' : track.published ? 'live' : 'draft';
+            const badge = el('span','admin-state', {live:'Publicado',draft:'Borrador',archive:'Archivado'}[status]);
+            badge.dataset.state = status;
+            info.append(el('strong','',track.name),el('span','',[track.date, track.format, track.tracklist.length + ' temas'].filter(Boolean).join(' · ')));
+            const select = el('select','admin-category');
+            select.setAttribute('aria-label','Categoría de ' + track.name);
+            select.add(new Option('Automática',''));
+            for (const value of categories) select.add(new Option(value,value));
+            const edit = el('button','edit-set','Editar ficha'); edit.type = 'button';
+            edit.addEventListener('click', () => editSet(track));
+            const sync = () => {
+                const tags = track.tags || [];
+                select.value = categories.includes(tags[0]) ? tags[0] : '';
+                select.options[0].textContent = 'Auto · ' + categoryForSet({...track,tags:select.value ? tags.slice(1) : tags});
+                select.dataset.category = categoryForSet(track);
+                select.disabled = edit.disabled = pendingCategories.has(track.id);
+            };
+            sync();
+            select.addEventListener('change', async () => {
+                if (!admin || pendingCategories.has(track.id)) return;
+                pendingCategories.add(track.id);
+                select.disabled = edit.disabled = true;
+                feedback.textContent = 'Guardando ' + track.name + '…';
+                try {
+                    await saveCategory(track,select.value);
+                    feedback.textContent = track.name + ' · ' + categoryForSet(track) + ' guardado';
+                } catch (error) { feedback.textContent = error.message; }
+                finally {
+                    pendingCategories.delete(track.id);
+                    if (list.isConnected) { sync(); update(); }
+                    else if (!$('admin-section').hidden) renderAdminPanel();
+                }
+            });
+            row.append(info,badge,select,edit); list.append(row);
+            return { track,row,status,keywords:fold([track.name,...track.tracklist].join(' ')) };
+        });
+        function update() {
+            const term = fold(adminFilters.query);
+            let visible = 0;
+            const totals = new Map();
+            for (const {track,row,status,keywords} of rows) {
+                const category = categoryForSet(track);
+                const matches = (!state.value || status === state.value) &&
+                    (!term || keywords.includes(term) || fold([category,...track.tags].join(' ')).includes(term));
+                if (matches) for (const id of ['',category]) totals.set(id,(totals.get(id) || 0) + 1);
+                row.hidden = !matches || Boolean(adminFilters.category && adminFilters.category !== category);
+                if (!row.hidden) visible++;
+            }
+            for (const [id,{button,count}] of counters) {
+                count.textContent = totals.get(id) || 0;
+                button.setAttribute('aria-pressed',String(adminFilters.category === id));
+            }
+            clear.disabled = !term && !state.value && !adminFilters.category;
+            result.textContent = (visible ? visible + ' de ' + rows.length + ' sets' : 'Sin resultados') + ' · Las categorías se guardan al elegirlas.';
+        }
+        search.addEventListener('input', () => { adminFilters.query = search.value; update(); });
+        state.addEventListener('change', () => { adminFilters.status = state.value; update(); });
+        clear.addEventListener('click', () => {
+            adminFilters.category = adminFilters.query = adminFilters.status = search.value = state.value = '';
+            update(); search.focus();
+        });
+        root.append(summary,filters,result,feedback,list);
+        update();
+    }
     function renderAdminPanel() {
         const root = $('admin-section');
         root.replaceChildren();
         if (!admin) return;
         const header = el('div', 'matrix-panel-heading');
-        header.append(el('p', 'matrix-panel-kicker', 'NCC / PRIVATE ACCESS'), el('h2', '', 'CONTROL PANEL'), el('span', 'matrix-panel-status', 'SESSION ACTIVE'));
+        header.append(el('p', 'matrix-panel-kicker', 'NCC'), el('h2', '', 'Panel de control'), el('span', 'matrix-panel-status', 'SESIÓN ACTIVA'));
         root.append(header);
             const tools = el('div', 'admin-toolbar'); tools.append(el('span', '', 'Administración'));
             const refresh = el('button', 'edit-set', 'Actualizar audios'); refresh.type = 'button'; refresh.addEventListener('click', loadAdmin);
@@ -490,16 +613,7 @@
                 const edit = el('button', 'edit-set', 'Editar ' + name); edit.type = 'button'; edit.addEventListener('click', () => window.NCCContent?.edit(key)); tools.append(edit);
             }
             root.append(tools);
-        const title = el('h3', 'matrix-section-title', 'SETS / TRACKLISTS'); root.append(title);
-        const list = el('div', 'matrix-set-list');
-        for (const track of adminTracks) {
-            const row = el('article', 'matrix-set-row');
-            const info = el('div', 'matrix-set-info');
-            info.append(el('strong', '', track.name), el('span', '', [track.date, (track.tracklist?.length || 0) + ' tracks', track.published === false ? 'DRAFT' : 'PUBLISHED'].filter(Boolean).join(' · ')));
-            const edit = el('button', 'edit-set', 'Editar'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track));
-            row.append(info, edit); list.append(row);
-        }
-        root.append(list);
+        adminCatalogue(root);
     }
     function renderTracklists() {
         const root = $('tracklists-content'); if (!root) return;

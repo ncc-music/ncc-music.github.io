@@ -193,6 +193,66 @@ test('the dedicated editor action keeps pending fields separate and can cancel b
     assert.equal($('save-set').disabled, false);
 });
 
+test('Admin dashboard combines category, track search and status, and recovers after a failed save', async () => {
+    function el(tag,cls,textContent) {
+        return {tag,cls,textContent,dataset:{},children:[],options:[],events:{},isConnected:true,
+            append(...nodes){this.children.push(...nodes);},add(option){this.options.push(option);},
+            addEventListener(name,fn){this.events[name]=fn;},setAttribute(name,val){this[name]=val;},focus(){}};
+    }
+    const adminTracks = [
+        {id:1,name:'Mix',tracklist:['Ácido'],available:true,published:true,tags:['DARK']},
+        {id:2,name:'Set',tracklist:[],available:true,published:false,tags:['TECHNO']}
+    ];
+    const ctx = vm.createContext({el,Option:class {},adminTracks,admin:true,
+        request:async()=>{throw new Error('Sin conexión');}});
+    vm.runInContext(client.slice(client.indexOf('const categories ='),client.indexOf('function editSet(')) +
+        client.slice(client.indexOf('const adminFilters ='),client.indexOf('function renderAdminPanel(')),ctx);
+    const root = el('section');
+    ctx.adminCatalogue(root);
+    const [totals,filters,,feedback,list] = root.children;
+    const [search,state,clear] = filters.children;
+    const [first,second] = list.children;
+    totals.children[2].events.click();
+    assert.equal(first.hidden,false);
+    assert.equal(second.hidden,true);
+    search.value='acido'; search.events.input();
+    assert.equal(first.hidden,false);
+    state.value='draft'; state.events.change();
+    assert.equal(first.hidden,true);
+    clear.events.click();
+    assert.equal(second.hidden,false);
+    const picker = first.children[2];
+    picker.value='INDUSTRIAL'; await picker.events.change();
+    assert.equal(picker.value,'DARK');
+    assert.equal(picker.disabled,false);
+    assert.equal(feedback.textContent,'Sin conexión');
+});
+
+test('Admin category saves preserve the original set, resolve conflicts and refresh the public copy', async () => {
+    const raw = { id:'id', version:4, name:'Mix', slug:'mix', date:'2026-12-23', published:false,
+        tags:['TECHNO','live'], tracklist:['01. Track','[NCC:notes:v1] text'] };
+    const track = { ...raw }, copy = { ...raw };
+    let body;
+    const context = vm.createContext({ adminTracks:[track], allTracks:()=>[copy], archiveTracks:[],
+        request:async (path,options) => {
+            if (!options) return {tracks:[raw]};
+            assert.equal(path, '/admin/sets/id');
+            assert.equal(options.method,'PUT');
+            body = JSON.parse(options.body);
+            return {saved:true,version:5};
+        }
+    });
+    vm.runInContext(client.slice(client.indexOf('const categories ='), client.indexOf('function editSet(')) +
+        client.slice(client.indexOf('function categoryUpdate('),client.indexOf('function adminCatalogue(')),context);
+    await context.saveCategory(track,'DARK');
+    assert.deepEqual(body,{title:raw.name,date:raw.date,slug:raw.slug,published:false,version:4,tracklist:raw.tracklist,tags:['DARK','live']});
+    assert.equal(copy.version,5);
+    assert.equal(copy.tags[0],'DARK');
+    assert.throws(()=>context.categoryUpdate(raw,track,'TECHNO'),/cambió/);
+    assert.deepEqual([...context.categoryUpdate(raw,raw,'').tags],['live']);
+    assert.throws(()=>context.categoryUpdate(raw,raw,'bad'),/inválida/);
+});
+
 test('Set categories respect manual choices, preserve tags and use a reversible fallback', () => {
     const context = vm.createContext({});
     vm.runInContext(client.slice(client.indexOf('const categories ='), client.indexOf('function editSet(')), context);
