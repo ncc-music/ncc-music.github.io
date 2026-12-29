@@ -201,7 +201,7 @@
         ["Siguiendo","Following","フォロー中"],
         ["Pistas","Tracks","トラック"],
         ["Perfil","Profile","プロフィール"],
-        ["Seguir en SoundCloud","Follow on SoundCloud","SoundCloudでフォロー"],
+        ["Seguir a Nicolás Cardú en SoundCloud","Follow Nicolás Cardú on SoundCloud","SoundCloudでNicolás Cardúをフォロー"],
         ["Ver todo","View all","すべて見る"],
         ["Ver perfil","View profile","プロフィール"],
         ["Siguiendo en SoundCloud","Following on SoundCloud","SoundCloudでフォロー中"],
