@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v141`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v142`;
 const APP_SHELL = [
     '/',
     '/index.html',
@@ -24,7 +24,7 @@ const APP_SHELL = [
     '/js/gdrive-player.js?v=20261228feed',
     '/js/detail-waveform.js?v=20261228emoji',
     '/js/tracklist-search.js?v=20260921b',
-    '/js/instagram-clip.js?v=20261228raw',
+    '/js/instagram-clip.js?v=20261228raw2',
     '/js/sets.js?v=20261228igshare',
     '/js/content.js?v=20261216sections',
     '/js/visits.js?v=20260914',

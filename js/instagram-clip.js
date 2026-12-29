@@ -83,7 +83,7 @@
     // mustard, neutral metal to NCC green, leaving the recesses nearly black.
     function printCover(ctx,image) {
         const skull = image.src?.includes('calavera-metalica.webp');
-        const scale = (skull ? 528 : 418) / Math.max(image.naturalWidth,image.naturalHeight);
+        const scale = (skull ? 496 : 404) / Math.max(image.naturalWidth,image.naturalHeight);
         const w = image.naturalWidth*scale, h = image.naturalHeight*scale;
         const x = Math.floor(360-w/2), y = Math.floor(517-h/2);
         const plate = document.createElement('canvas');
@@ -150,12 +150,12 @@
 
         // Keep the actual artist wordmark clear of the upper edge of the cover.
         ctx.save();
-        ctx.translate(360,235); ctx.rotate(-.038);
+        ctx.translate(360,231); ctx.rotate(-.026);
         ctx.textAlign = 'center'; ctx.font = '166px "Road Rage",Impact,sans-serif';
         const word = 'CARDÚ', metrics = ctx.measureText(word);
         const ascent = metrics.actualBoundingBoxAscent || 0;
         const descent = metrics.actualBoundingBoxDescent || 0;
-        ctx.scale(572/Math.max(1,metrics.width),146/(ascent+descent || 146));
+        ctx.scale(572/Math.max(1,metrics.width),136/(ascent+descent || 136));
         ctx.fillStyle = accent;
         ctx.fillText(word,0,(ascent-descent)/2);
         ctx.restore();
@@ -182,6 +182,7 @@
         // Set the listening address beside the printed barcode.
         rule(49,998,622,2,accent);
         ctx.fillStyle = accent; ctx.font = 'bold 24px "Courier New",monospace';
+        ctx.textAlign = 'left';
         ctx.fillText('FULL SET',50,1045);
         for (let x=189;x<427;) {
             const width = 1+Math.floor(rnd()*6);

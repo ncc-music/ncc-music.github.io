@@ -145,7 +145,14 @@ test('the printed poster uses the two NCC inks and keeps transparency', () => {
 test('promo cover caches its print, keeps the title, animates the spectrum and advances the clock', () => {
     const labels = [], rays = [];
     let images = 0;
-    const ctx = new Proxy({drawImage(){images++},fillText(text){labels.push(text)},
+    const alignment = [];
+    const ctx = new Proxy({drawImage(){images++},
+        save(){alignment.push(this.textAlign)},
+        restore(){this.textAlign=alignment.pop()},
+        fillText(text){
+            if (text==='FULL SET') assert.equal(this.textAlign,'left');
+            labels.push(text);
+        },
         measureText(text){return {width:text.length*30}},getImageData(){return {data:[]}}},
         {get(target,key){return target[key] ?? (()=>{});}});
     const screen = new Proxy({fillText(text){labels.push(text)},lineTo(x){if (x<360) rays.push(x)}},
@@ -160,7 +167,7 @@ test('promo cover caches its print, keeps the title, animates the spectrum and a
     paint(.5,new Uint8Array(512).fill(240)); paint(1);
     assert.ok(Math.max(...rays) > low);
     assert.equal(images,2); // Image to ink plate, plate to cached sleeve.
-    assert.ok(labels.includes('NCC.AR') && labels.includes('CARDÚ'));
+    assert.ok(labels.includes('NCC.AR') && labels.includes('CARDÚ') && labels.includes('FULL SET'));
     assert.deepEqual(labels.slice(-6),['08:31','09:01','08:46','09:01','09:01','09:01']);
 });
 test('stories and reels bound start and length without requiring 20 seconds', () => {
