@@ -37,10 +37,36 @@
     modeButton.type = 'button';
     const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>';
     const moon = '<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>';
+    const paletteKey = 'ncc-pro-palette';
+    const palettes = [['green','Verde NCC'],['mustard','Mostaza'],['graphite','Gris gastado']];
+    let palette = 'green';
+    try {
+        const saved = localStorage.getItem(paletteKey);
+        if (palettes.some(([id]) => id === saved)) palette = saved;
+    } catch { /* Session only. */ }
+    for (const [id,label] of palettes) {
+        const swatch = node('button', 'skin-palette', label);
+        swatch.type = 'button';
+        swatch.dataset.color = id;
+        swatch.addEventListener('click', () => {
+            palette = id;
+            syncMode();
+            try { localStorage.setItem(paletteKey, id); } catch { /* Session only. */ }
+            control.open = false;
+            trigger.focus({preventScroll:true});
+        });
+        choices.append(swatch);
+    }
     let light = false;
     function syncMode() {
         const nns = root.dataset.layout === 'nns';
         modeButton.hidden = !nns;
+        if (nns) root.dataset.palette = palette;
+        else delete root.dataset.palette;
+        for (const button of choices.querySelectorAll('.skin-palette')) {
+            button.hidden = !nns;
+            button.setAttribute('aria-pressed', String(button.dataset.color === palette));
+        }
         if (nns && light) root.dataset.mode = 'light';
         else delete root.dataset.mode;
         modeButton.innerHTML = '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + (light ? moon : sun) + '</svg>';
@@ -206,7 +232,8 @@
         };
         stats.append(toggle);
         const stamp = node('small','sc-stamp','NCC.AR');
-        const follow = link(account,'Follow Nicolás Cardú\non SoundCloud','sc-follow');
+        const follow = link(account,'','sc-follow');
+        follow.append(node('strong','','Follow Nicolás Cardú'), node('span','','on SoundCloud'));
         follow.title = 'Open CARDÚ’s SoundCloud profile';
         const booking = node('p','sc-booking','Booking · ');
         const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';
