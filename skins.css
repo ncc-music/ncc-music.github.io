@@ -1266,7 +1266,12 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 @media (max-width:700px), (min-width:961px) and (max-width:1100px) {
     [data-layout="nns"] .skin-feed .skin-entry { padding:18px 0 13px; row-gap:5px; }
     [data-layout="nns"] .skin-feed .skin-entry .nns-set-meta { grid-area:credit; align-self:start; font-size:10px; gap:6px; }
-    [data-layout="nns"] .skin-feed .skin-credit { padding-right:106px; flex-wrap:wrap; justify-content:start; }
+    [data-layout="nns"] .skin-feed .skin-credit { flex-wrap:wrap; justify-content:start; padding-right:106px; }
+}
+@media(max-width:420px) {
+    [data-layout="nns"] .skin-feed .skin-credit { padding-right:0; }
+    [data-layout="nns"] .skin-feed .skin-credit time { flex-basis:100%; }
+    [data-layout="nns"] .skin-feed .skin-credit .nns-energy { order:2; flex-basis:100%; }
     [data-layout="nns"] .skin-wave { margin:7px 0 0; }
 }
 
