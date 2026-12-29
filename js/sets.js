@@ -509,7 +509,8 @@
             const button = el('button','admin-total');
             button.type = 'button'; button.dataset.category = value;
             const count = el('strong');
-            button.append(el('span','',value || 'TODOS'),count);
+            const label = value ? 'LEVEL ' + (categories.indexOf(value) + 1) + ' · ' + value : 'TODOS';
+            button.append(el('span','',label),count);
             button.addEventListener('click', () => {
                 adminFilters.category = adminFilters.category === value ? '' : value;
                 update();
@@ -1114,8 +1115,7 @@
         });
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
-    const categories = ['TECHNO', 'DARK', 'INDUSTRIAL'];
-    const darkSets = new Set(['raw-promo002', 'rawcut12-1-fixvol', 'cardu-raw-cut-00']);
+    const categories = ['DEEP', 'TECHNO', 'INDUSTRIAL'];
     const industrialSets = new Set(['raw-preview-001', 'rorganic-mork', 'cardu-raw-cut-01',
         'promo-mix-side-b', '42wick-friends', '45percy']);
     function categoryForSet(track) {
@@ -1123,9 +1123,9 @@
         if (categories.includes(tags[0])) return tags[0];
         const labels = tags.map(tag => tag.trim().toUpperCase().replace(/[-_]+/g, ' '));
         if (labels.some(label => /^(INDUSTRIAL|INDUSTRIAL TECHNO)$/.test(label))) return 'INDUSTRIAL';
-        if (labels.includes('DARK') || labels.includes('DARK TECHNO')) return 'DARK';
-        if (labels.some(label => /^(TECHNO|CHILL|CHILL ?OUT|AMBIENT)$/.test(label))) return 'TECHNO';
-        if (darkSets.has(track.slug) || darkSets.has(track.legacySlug)) return 'DARK';
+        if (labels.some(label => /^(DEEP|DEEP TECHNO|LOUNGE|OPENING( SET)?|WARM ?UP|CHILL|CHILL ?OUT|AMBIENT)$/.test(label))) return 'DEEP';
+        if (labels.includes('TECHNO') || labels.includes('DARK TECHNO')) return 'TECHNO';
+        if (/\b(warm[ -]?up|opening|lounge)\b/i.test(track.name)) return 'DEEP';
         if (industrialSets.has(track.slug) || industrialSets.has(track.legacySlug)) return 'INDUSTRIAL';
         return 'TECHNO';
     }

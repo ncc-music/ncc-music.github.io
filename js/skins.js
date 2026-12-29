@@ -350,7 +350,9 @@
         filter();
     }
     for (const category of window.NCCSets.categories) {
-        const button = node('button', 'nns-category', category);
+        const button = node('button', 'nns-category');
+        const level = window.NCCSets.categories.indexOf(category) + 1;
+        button.append(node('span', 'nns-level', 'LEVEL ' + level), node('span', '', category));
         button.type = 'button';
         button.value = category;
         button.setAttribute('aria-pressed', 'false');

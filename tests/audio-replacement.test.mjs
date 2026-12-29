@@ -200,7 +200,7 @@ test('Admin dashboard combines category, track search and status, and recovers a
             addEventListener(name,fn){this.events[name]=fn;},setAttribute(name,val){this[name]=val;},focus(){}};
     }
     const adminTracks = [
-        {id:1,name:'Mix',tracklist:['Ácido'],available:true,published:true,tags:['DARK']},
+        {id:1,name:'Mix',tracklist:['Ácido'],available:true,published:true,tags:['DEEP']},
         {id:2,name:'Set',tracklist:[],available:true,published:false,tags:['TECHNO']}
     ];
     const ctx = vm.createContext({el,Option:class {},adminTracks,admin:true,
@@ -212,7 +212,7 @@ test('Admin dashboard combines category, track search and status, and recovers a
     const [totals,filters,,feedback,list] = root.children;
     const [search,state,clear] = filters.children;
     const [first,second] = list.children;
-    totals.children[2].events.click();
+    totals.children[1].events.click();
     assert.equal(first.hidden,false);
     assert.equal(second.hidden,true);
     search.value='acido'; search.events.input();
@@ -223,7 +223,7 @@ test('Admin dashboard combines category, track search and status, and recovers a
     assert.equal(second.hidden,false);
     const picker = first.children[2];
     picker.value='INDUSTRIAL'; await picker.events.change();
-    assert.equal(picker.value,'DARK');
+    assert.equal(picker.value,'DEEP');
     assert.equal(picker.disabled,false);
     assert.equal(feedback.textContent,'Sin conexión');
 });
@@ -244,10 +244,10 @@ test('Admin category saves preserve the original set, resolve conflicts and refr
     });
     vm.runInContext(client.slice(client.indexOf('const categories ='), client.indexOf('function editSet(')) +
         client.slice(client.indexOf('function categoryUpdate('),client.indexOf('function adminCatalogue(')),context);
-    await context.saveCategory(track,'DARK');
-    assert.deepEqual(body,{title:raw.name,date:raw.date,slug:raw.slug,published:false,version:4,tracklist:raw.tracklist,tags:['DARK','live']});
+    await context.saveCategory(track,'DEEP');
+    assert.deepEqual(body,{title:raw.name,date:raw.date,slug:raw.slug,published:false,version:4,tracklist:raw.tracklist,tags:['DEEP','live']});
     assert.equal(copy.version,5);
-    assert.equal(copy.tags[0],'DARK');
+    assert.equal(copy.tags[0],'DEEP');
     assert.throws(()=>context.categoryUpdate(raw,track,'TECHNO'),/cambió/);
     assert.deepEqual([...context.categoryUpdate(raw,raw,'').tags],['live']);
     assert.throws(()=>context.categoryUpdate(raw,raw,'bad'),/inválida/);
@@ -259,15 +259,18 @@ test('Set categories respect manual choices, preserve tags and use a reversible 
     const { categoryForSet, editorTags } = context;
     const track = { slug:'45percy', name:'RAW CUT / PERCY', tags:['live', 'club'] };
     assert.equal(categoryForSet(track), 'INDUSTRIAL');
-    assert.equal(categoryForSet({ name:'WARM-UP PROMO MIX' }), 'TECHNO');
-    assert.equal(categoryForSet({ slug:'raw-promo002' }), 'DARK');
-    assert.equal(categoryForSet({ tags:['dark techno'] }), 'DARK');
+    assert.equal(categoryForSet({ name:'WARM-UP PROMO MIX' }), 'DEEP');
+    assert.equal(categoryForSet({ name:'Opening Set' }), 'DEEP');
+    assert.equal(categoryForSet({ tags:['DARK'] }), 'TECHNO');
+    assert.equal(categoryForSet({ tags:['TECHNO'], name:'Opening Set' }), 'TECHNO');
+    assert.equal(categoryForSet({ slug:'raw-promo002' }), 'TECHNO');
+    assert.equal(categoryForSet({ tags:['dark techno'] }), 'TECHNO');
     assert.equal(categoryForSet({ name:'New set' }), 'TECHNO');
     const tags = editorTags('live, #club, live', 'TECHNO');
     assert.deepEqual([...tags], ['TECHNO', 'live', 'club']);
     assert.equal(categoryForSet({ ...track, tags }), 'TECHNO');
     assert.deepEqual([...editorTags('live, club', '')], track.tags);
-    assert.throws(() => editorTags('a,b,c,d,e,f,g,h,i,j,k,l', 'DARK'), /12/);
+    assert.throws(() => editorTags('a,b,c,d,e,f,g,h,i,j,k,l', 'DEEP'), /12/);
 });
 
 test('Editar ficha opens at the top with an audio picker before the form, including on repeated opens', () => {
