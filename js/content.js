@@ -13,6 +13,9 @@
         let result;
         try { result = await response.json(); } catch { throw new Error('La edición todavía no está disponible.'); }
         if (!response.ok) throw new Error(result.error || 'No pudimos guardar los cambios.');
+        if (['info@ncc.ar', 'bookings@ncc.ar'].includes(result.content?.about?.bookingEmail)) {
+            result.content.about.bookingEmail = 'zara@ncc.ar';
+        }
         return result;
     }
     function node(tag, text, className) {
@@ -122,7 +125,12 @@
         $('tour-title').textContent = content.tour.title;
         renderTourDates(document.querySelector('.tour-dates-list'), content.tour.body);
 
-        const bookingEmail = !content.about.bookingEmail || content.about.bookingEmail === 'bookings@ncc.ar' ? 'info@ncc.ar' : content.about.bookingEmail;
+        const bookingEmail = content.about.bookingEmail || 'zara@ncc.ar';
+        const profileLink = document.querySelector('.sc-booking a');
+        if (profileLink) {
+            profileLink.href = 'mailto:' + bookingEmail;
+            profileLink.textContent = bookingEmail;
+        }
         for (const booking of document.querySelectorAll('.about-section .booking-link, .tour-section .booking-link')) {
             booking.href = 'mailto:' + bookingEmail;
             booking.querySelector('strong').textContent = bookingEmail;

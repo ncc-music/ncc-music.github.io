@@ -19,7 +19,7 @@ test('Tour Dates and About put one prominent booking link in the heading before 
         const heading = section.match(/<header class="booking-heading">([^]*?)<\/header>/)[1];
         assert.ok(section.indexOf(heading) < section.indexOf('class="' + content + '"'));
         assert.equal(section.match(/class="booking-link"/g)?.length, 1);
-        assert.match(heading, /<\/h2>\s*<a class="booking-link" href="mailto:info@ncc\.ar">[^]*BOOK ME[^]*<strong>info@ncc\.ar<\/strong>\s*<\/a>/);
+        assert.match(heading, /<\/h2>\s*<a class="booking-link" href="mailto:zara@ncc\.ar">[^]*BOOK ME[^]*<strong>zara@ncc\.ar<\/strong>\s*<\/a>/);
     }
     assert.match(css, /\.booking-link \{[^}]*min-height: 56px;[^}]*background: var\(--accent\);/);
     assert.match(css, /@media \(max-width: 640px\) \{\s*\.booking-link \{ width: 100%;/);

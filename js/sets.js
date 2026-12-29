@@ -1349,7 +1349,7 @@
         }
         form.querySelector('#insert-contact').addEventListener('click', () => {
             const field = $('edit-notes');
-            const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'info@ncc.ar';
+            const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';
             const contact = [
                 'Booking & contact · ' + email,
                 ...['Instagram', 'SoundCloud'].map(name => document.querySelector('.social-btn[aria-label="' + name + '"]')?.href).filter(Boolean)

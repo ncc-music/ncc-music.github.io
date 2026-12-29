@@ -209,7 +209,8 @@
         const follow = link(account,'Follow on SoundCloud','sc-follow');
         follow.title = 'Open CARDÚ’s SoundCloud profile';
         const booking = node('p','sc-booking','Booking · ');
-        booking.append(link('mailto:info@ncc.ar','info@ncc.ar'));
+        const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';
+        booking.append(link('mailto:' + email, email));
         const socials = node('div','sc-networks');
         for (const name of ['Instagram','Facebook','Telegram']) {
             const original = header.querySelector('a[aria-label^="' + name + '"]');
