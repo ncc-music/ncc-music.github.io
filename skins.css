@@ -904,30 +904,16 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 .ncc-home { grid-area:home; display:flex; align-items:center; position:relative; justify-self:start; }
 .ncc-home .brand { flex:none; }
 .ncc-home .install-app {
-    display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    min-height:36px; padding:0 11px; background:var(--print-grain,none),var(--accent);
-    color:#10120f; border-radius:3px; line-height:1;
-    font-family:inherit; font-size:12px; font-weight:750; letter-spacing:.025em; white-space:nowrap;
+    display:grid; place-items:center; width:42px; height:42px; padding:0;
+    background:transparent; color:#9fbe7a; border:0; border-radius:4px; cursor:pointer;
 }
-.install-app .icon { width:17px; height:17px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.install-app:hover { filter:brightness(1.1); }
-.install-app:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.install-app .icon { width:21px; height:21px; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.install-app:hover { color:#c2db9e; }
+.install-app:focus-visible { outline:1px solid currentColor; outline-offset:-3px; }
 html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
-@media(max-width:1280px) {
-    [data-layout="original"] .ncc-home .install-app { padding:0 7px; font-size:0; gap:0; }
-}
-@media(max-width:760px) {
-    .ncc-home .install-app { padding:0 5px; gap:2px; font-size:0; }
-    .ncc-home .install-app::after { content:"APP"; font-size:10px; }
-    .install-app .icon { width:15px; height:15px; }
-}
-@media(max-width:420px) {
-    [data-layout="original"] .ncc-home .install-app::after { display:none; }
-}
 @media(max-width:460px) {
-    .ncc-home .install-app { flex-direction:column; gap:1px; width:34px; padding:0; }
-    .ncc-home .install-app::after { font-size:9px; line-height:1; letter-spacing:.05em; }
-    [data-layout="nns"] .site-header .brand { width:30px; height:30px; margin-right:4px; }
+    [data-layout="nns"] .site-header .brand { width:30px; height:30px; margin-right:0; }
+    .install-app .icon { width:19px; height:19px; }
 }
 
 /* NNS keeps the banner and its tabs together across routes. */
