@@ -1276,26 +1276,41 @@ html[data-mode="light"] body:not(:has(#admin-section:not([hidden]))) { backgroun
 /* PRO palettes keep the controls readable against the printed banner. */
 [data-layout="nns"] {
     --print-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='64'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.52 .74' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 -1.77'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.64' filter='url(%23grain)' d='M0 0h180v64H0z'/%3E%3C/svg%3E");
-    --pro-paper:#9fbe7a;
-    --pro-preview:#cfe8b1;
+    --green-ink:#748e58;
+    --mustard-ink:#ac8936;
+    --graphite-ink:#50514f;
+    --navy-ink:#233e5b;
+    --rose-ink:#813c56;
+    --banner-ink:var(--green-ink);
+    --pro-paper:#86a969;
+    --pro-preview:#bbd59e;
 }
-html[data-layout="nns"][data-palette="mustard"] {
-    --accent:#c6a046; --pro-paper:#c6a046; --pro-preview:#e1cd91; --pro-dark:#71530f;
-    --banner-ink:#b48d33;
+html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
+[data-layout="nns"][data-palette="mustard"] {
+    --pro-paper:#bf9e53; --pro-preview:#dec997; --pro-dark:#705418;
+    --banner-ink:var(--mustard-ink);
 }
-html[data-layout="nns"][data-palette="graphite"] {
-    --accent:#b2b3ad; --pro-paper:#b2b3ad; --pro-preview:#e9e9e5; --pro-dark:#464744;
-    --banner-ink:#50514f;
+[data-layout="nns"][data-palette="graphite"] {
+    --pro-paper:#b2b3ad; --pro-preview:#e9e9e5; --pro-dark:#464744;
+    --banner-ink:var(--graphite-ink);
 }
-[data-layout="nns"]:is([data-palette="mustard"],[data-palette="graphite"]) .skin-profile::before {
+[data-layout="nns"][data-palette="navy"] {
+    --pro-paper:#82a6c9; --pro-preview:#bad2e8; --pro-dark:#274d73;
+    --banner-ink:var(--navy-ink);
+}
+[data-layout="nns"][data-palette="rose"] {
+    --pro-paper:#cf869e; --pro-preview:#e7b3c5; --pro-dark:#80334e;
+    --banner-ink:var(--rose-ink);
+}
+[data-layout="nns"][data-palette] .skin-profile::before {
     background:var(--print-grain),radial-gradient(#09090740 .75px,transparent 1px) 0 0/4px 4px,var(--banner-ink);
 }
-[data-palette="graphite"] .skin-profile::after { mix-blend-mode:luminosity; opacity:.83; }
-[data-palette="graphite"] .skin-profile .nns-signature { mix-blend-mode:screen; }
-[data-palette="graphite"] .nns-credit { filter:contrast(1.35); }
+:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile::after { mix-blend-mode:luminosity; opacity:.83; }
+:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-signature { mix-blend-mode:screen; }
+:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-credit { filter:contrast(1.35); }
 @media(max-width:700px) {
     @supports (mask-mode:luminance) {
-        [data-palette="graphite"] .nns-credit::before, [data-palette="graphite"] .nns-credit::after { background:#eee; }
+        :is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-credit::before, :is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-credit::after { background:#eee; }
     }
 }
 [data-layout="nns"] .sc-more { border-color:color-mix(in srgb,var(--accent) 50%,transparent); }
@@ -1304,9 +1319,11 @@ html[data-layout="nns"][data-palette="graphite"] {
     display:flex; align-items:center; gap:10px; background:transparent; width:100%; min-height:40px;
     text-align:left; font-size:14px; font-weight:600; padding:6px 12px; color:#ccc;
 }
-.skin-palette[data-color="green"] { --swatch:#9fbe7a; border-top:1px solid var(--line); }
-.skin-palette[data-color="mustard"] { --swatch:#c6a046; }
-.skin-palette[data-color="graphite"] { --swatch:#555654; }
+.skin-palette[data-color="green"] { --swatch:var(--green-ink); border-top:1px solid var(--line); }
+.skin-palette[data-color="mustard"] { --swatch:var(--mustard-ink); }
+.skin-palette[data-color="graphite"] { --swatch:var(--graphite-ink); }
+.skin-palette[data-color="navy"] { --swatch:var(--navy-ink); }
+.skin-palette[data-color="rose"] { --swatch:var(--rose-ink); }
 .skin-palette::before {
     content:""; flex:0 0 23px; height:16px; border-radius:2px;
     background:var(--print-grain),var(--swatch); border:1px solid #ffffff30;

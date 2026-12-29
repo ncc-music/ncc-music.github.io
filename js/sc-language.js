@@ -204,6 +204,8 @@
         ["Seguir a Nicolás Cardú","Follow Nicolás Cardú","Nicolás Cardúを"],
         ["en SoundCloud","on SoundCloud","SoundCloudでフォロー"],
         ["Mostaza","Mustard","マスタード"],
+        ["Azul marino","Navy blue","ネイビー"],
+        ["Rosa oscuro","Dark pink","ダークピンク"],
         ["Gris gastado","Worn gray","ダークグレー"],
         ["Ver todo","View all","すべて見る"],
         ["Ver perfil","View profile","プロフィール"],
