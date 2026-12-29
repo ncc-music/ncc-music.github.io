@@ -1032,7 +1032,10 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 }
 .nns-plays { display:inline-flex; align-items:center; gap:5px; }
 .nns-plays::before { content:""; border:4px solid transparent; border-left:6px solid currentColor; border-right:0; }
-.nns-genre { color:var(--category-color); letter-spacing:.04em; }
+.nns-genre {
+    color:color-mix(in srgb,var(--category-color) 70%,#868686);
+    font-size:9px; font-weight:500; letter-spacing:.01em; text-transform:lowercase;
+}
 .nns-category {
     --category-color:#94b47a;
     position:relative; display:flex; align-items:center; justify-content:center; gap:9px;

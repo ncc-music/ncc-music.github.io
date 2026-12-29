@@ -372,7 +372,6 @@
     }
     const albums = new Map([
         ["RAW CUT'S", isRawCut],
-        ['LIVE', track => hasLabel(track, /\blive\b/i)],
         ['PROMO MIXES', track => hasLabel(track, /\bpromo(?:\s*mix(?:es)?)?\b/i)
             || /^side b$/i.test(track.name)]
     ]);
