@@ -21,9 +21,9 @@
         option.dataset.layout = value;
         option.addEventListener('click', () => {
             control.open = false;
-            trigger.focus({ preventScroll:true });
-            if (value === root.dataset.layout) return;
+            if (value === root.dataset.layout) return trigger.focus({ preventScroll:true });
             apply(value);
+            trigger.focus({ preventScroll:true });
             try { localStorage.setItem(key, value); } catch { /* Session only. */ }
             renderCatalogue();
         });
@@ -111,6 +111,22 @@
     mixMark.append(credit);
     profile.append(avatar, info, tagline, mixMark);
     section.prepend(profile);
+    const settings = node('div', 'nns-settings');
+    const manifestoLink = header.querySelector('.rabbit-link');
+    function placeHeader(layout) {
+        // Move the live controls so their language and event handlers survive skin changes.
+        const language = header.querySelector('.site-language');
+        const controls = language ? [control, language] : [control];
+        if (layout === 'nns') {
+            header.prepend(profile);
+            header.querySelector('.social-links').before(settings);
+            settings.append(...controls);
+        } else if (settings.isConnected) {
+            section.prepend(profile);
+            manifestoLink.before(...controls);
+            settings.remove();
+        }
+    }
     let sidebar, refreshComments, updateComments;
     // NCC profile totals are independent of the dated external SoundCloud activity.
     function buildSoundCloudSidebar() {
@@ -328,6 +344,7 @@
         }
         root.dataset.skin = theme;
         window.NCCLanguage?.apply();
+        placeHeader(layout);
         window.NCCDetailWaveform?.refreshSkin?.();
         countLabel.textContent = ' sets';
         const original = theme === 'original';
