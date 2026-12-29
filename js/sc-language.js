@@ -369,12 +369,14 @@
     });
     const label = document.createElement('label');
     label.className = 'site-language';
+    label.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>';
     const indicator = document.createElement('span');
     indicator.setAttribute('aria-hidden','true');
     const select = document.createElement('select');
     for (const [code,name] of [['en','English'],['es','Español'],['ja','日本語']]) {
         const option = new Option(name,code);
         option.lang = code;
+        option.label = code.toUpperCase() + ' · ' + name;
         select.add(option);
     }
     label.append(indicator,select);
@@ -385,14 +387,8 @@
         scan(document.body,false);
         document.documentElement.lang = language;
         select.value = language;
-        indicator.textContent = '[' + choose('ES','EN','日本語') + ']';
-        const compact = document.documentElement.dataset.layout === 'nns';
-        for (const option of select.options) {
-            const code = option.value.toUpperCase();
-            option.label = compact ? code + ' · ' + option.text : option.text;
-        }
-        if (compact) select.title = select.selectedOptions[0].label;
-        else select.removeAttribute('title');
+        indicator.textContent = language.toUpperCase();
+        select.title = select.selectedOptions[0].label;
         select.setAttribute('aria-label',choose('Idioma','Language','言語'));
         const menu = document.querySelector('.skin-control');
         if (menu && !label.isConnected) menu.after(label);

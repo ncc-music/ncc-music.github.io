@@ -866,6 +866,10 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     position:relative; display:inline-flex; align-items:center; flex:none; justify-content:center;
     min-height:42px; font-size:13px; font-weight:700; color:var(--accent); white-space:nowrap;
 }
+.site-language .icon { width:18px; height:18px; margin-right:5px; flex:none; }
+@media (max-width:620px) {
+    .site-language .icon { display:none; }
+}
 .site-language select {
     position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; font-size:16px;
 }
@@ -928,18 +932,9 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     background:#9fbe7a22;
 }
 .nns-settings .skin-choices { top:100%; right:0; border-radius:3px; }
-.nns-settings .site-language > span {
-    width:22px; height:15px; border-radius:1px; box-shadow:0 0 0 1px #ffffff30;
-    filter:saturate(.28) brightness(.88);
-}
-.nns-settings .site-language:lang(es) > span {
-    background:radial-gradient(circle,#d69b13 1.6px,transparent 2px),linear-gradient(#78b8e7 33%,white 33% 67%,#78b8e7 67%);
-}
-.nns-settings .site-language:lang(ja) > span { background:radial-gradient(circle,#bc002d 4px,white 4.6px); }
-.nns-settings .site-language:lang(en) > span {
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8'%3E%3Cpath stroke='white' stroke-dasharray='1 1' d='M1 1h8M1 3h8M1 5h8M1 7h8'/%3E%3C/svg%3E") left top no-repeat,
-        linear-gradient(#354675,#354675) 0 0 / 10px 8px no-repeat,
-        repeating-linear-gradient(#b22234 0 7.693%,white 7.693% 15.385%);
+.site-header .nns-settings .site-language { width:auto; min-width:42px; padding-inline:4px; font-size:13px; }
+@media (max-width:620px) {
+    .site-header .nns-settings .site-language { font-size:12px; border-left:1px solid var(--line); }
 }
 [data-layout="nns"] .site-header .social-links {
     grid-area:social; position:relative; z-index:1; justify-content:center; margin:0; gap:0;
@@ -992,7 +987,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] #main-content:has(#sets-section:not([hidden])) { padding-inline:14px; }
 }
 @media (max-width:370px) {
-    .nns-settings .skin-trigger, .site-header .nns-settings .site-language { width:35px; }
+    .nns-settings .skin-trigger, .site-header .nns-settings .site-language { width:35px; min-width:35px; }
     [data-layout="nns"] .site-header .social-btn { width:clamp(32px,10.3vw,38px); height:33px; }
     [data-layout="nns"] .social-btn img { width:28px; height:28px; }
     [data-layout="nns"] .site-header .brand { width:30px; height:30px; margin-right:4px; }

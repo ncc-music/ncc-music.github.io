@@ -4,7 +4,7 @@
     if (!header) return;
     const key = 'ncc-skin-v1';
     const modeKey = 'ncc-nns-mode-v1';
-    const themes = { nns: 'NNS', original: 'NCC' };
+    const themes = { nns: 'PRO', original: 'Original' };
     const node = (tag, cls, text) => {
         const element = document.createElement(tag);
         element.className = cls;
