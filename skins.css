@@ -879,8 +879,8 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 
 /* NNS keeps the banner and its tabs together across routes. */
 [data-layout="nns"] .site-header:has(.skin-control) {
-    display:grid; grid-template-columns:auto minmax(0,1fr) auto auto;
-    grid-template-areas:"banner banner banner banner" "home sections settings social";
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"banner banner banner" "home sections social";
     grid-template-rows:auto 52px; gap:0; height:auto; padding-top:0;
     background:none; box-shadow:none; clip-path:none; border:0;
 }
@@ -909,9 +909,39 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 [data-layout="nns"] .main-nav .nav-link.active { color:#10140e; outline-color:currentColor; opacity:1; }
 [data-layout="nns"] .main-nav .nav-link.active::after { background:var(--accent); }
 [data-layout="nns"] .main-nav .rabbit-link.active .rabbit-glyph { color:inherit; }
-.nns-settings { grid-area:settings; display:flex; align-items:center; height:100%; gap:18px; padding-inline:14px; }
-.nns-settings .skin-trigger { font-size:13px; min-height:42px; }
-.nns-settings .skin-choices { top:100%; left:0; right:auto; }
+/* Keep controls outside the tabs and the profile's clipping region. */
+.nns-settings {
+    grid-area:banner; align-self:start; justify-self:end; z-index:5;
+    display:flex; flex-direction:column; margin:8px 10px 0 0;
+    background:#111510f5; color:var(--accent); border-radius:3px;
+}
+.nns-settings .skin-trigger, .site-header .nns-settings .site-language {
+    display:grid; place-items:center; width:42px; height:42px; min-height:0;
+    gap:0; font-size:0; letter-spacing:0; color:var(--accent); outline-offset:-3px;
+}
+.nns-settings .skin-control { height:auto; }
+.nns-settings .skin-trigger::after { display:none; }
+.nns-settings .skin-trigger::before {
+    content:""; width:21px; height:21px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fbe7a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.nns-settings :is(.skin-trigger,.site-language):hover, .nns-settings .skin-control[open] .skin-trigger {
+    background:#9fbe7a22;
+}
+.nns-settings .skin-choices { top:0; right:calc(100% + 5px); border-radius:3px; }
+.nns-settings .site-language { border-top:1px solid #9fbe7a44; }
+.nns-settings .site-language > span {
+    width:22px; height:15px; border-radius:1px; box-shadow:0 0 0 1px #ffffff30;
+}
+.nns-settings .site-language:lang(es) > span {
+    background:radial-gradient(circle,#d69b13 1.6px,transparent 2px),linear-gradient(#78b8e7 33%,white 33% 67%,#78b8e7 67%);
+}
+.nns-settings .site-language:lang(ja) > span { background:radial-gradient(circle,#bc002d 4px,white 4.6px); }
+.nns-settings .site-language:lang(en) > span {
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8'%3E%3Cpath stroke='white' stroke-dasharray='1 1' d='M1 1h8M1 3h8M1 5h8M1 7h8'/%3E%3C/svg%3E") left top no-repeat,
+        linear-gradient(#354675,#354675) 0 0 / 10px 8px no-repeat,
+        repeating-linear-gradient(#b22234 0 7.693%,white 7.693% 15.385%);
+}
 [data-layout="nns"] .site-header .social-links {
     grid-area:social; position:relative; gap:5px; padding-inline:12px; border-left:1px solid var(--line);
 }
@@ -920,14 +950,18 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 @media (max-width:960px) {
     [data-layout="nns"] .site-header:has(.skin-control) {
         grid-template-columns:auto minmax(0,1fr) auto;
-        grid-template-areas:"home settings social" "banner banner banner" "sections sections sections";
+        grid-template-areas:"home social settings" "banner banner banner" "sections sections sections";
         grid-template-rows:46px auto 46px;
     }
     [data-layout="nns"] .site-header::before { grid-row:3; }
     [data-layout="nns"] .site-header .brand { width:36px; height:36px; margin:0 8px 0 0; }
-    .nns-settings { padding:0; gap:12px; }
-    .nns-settings .skin-trigger, [data-layout="nns"] .site-header .site-language { font-size:12px; }
-    [data-layout="nns"] .site-header .social-links { padding:0; border:0; }
+    .nns-settings {
+        grid-area:settings; align-self:center; margin:0; flex-direction:row;
+        align-items:center; background:none;
+    }
+    .nns-settings .site-language { border:0; }
+    .nns-settings .skin-choices { top:100%; right:0; }
+    [data-layout="nns"] .site-header .social-links { padding:0; border:0; margin:0; justify-content:flex-start; }
     [data-layout="nns"] .site-header .main-nav { overflow:clip; }
     [data-layout="nns"] .site-header .main-nav .nav-link {
         flex:1 0 auto; padding:0 6px; font-size:clamp(10px,3vw,14px); letter-spacing:0;
@@ -944,7 +978,6 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] .site-header .social-links { gap:2px; }
     [data-layout="nns"] .site-header .social-btn { width:28px; height:28px; }
     [data-layout="nns"] .site-header .brand { width:30px; height:30px; margin-right:4px; }
-    .nns-settings { gap:7px; }
     [data-layout="nns"] .site-header .main-nav .nav-link { padding:0 3px; }
 }
 

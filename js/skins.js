@@ -118,10 +118,12 @@
         const language = header.querySelector('.site-language');
         const controls = language ? [control, language] : [control];
         if (layout === 'nns') {
+            trigger.setAttribute('aria-label', 'Cambiar skin');
             header.prepend(profile);
             header.querySelector('.social-links').before(settings);
             settings.append(...controls);
         } else if (settings.isConnected) {
+            trigger.removeAttribute('aria-label');
             section.prepend(profile);
             manifestoLink.before(...controls);
             settings.remove();

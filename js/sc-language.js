@@ -384,6 +384,13 @@
         document.documentElement.lang = language;
         select.value = language;
         indicator.textContent = '[' + choose('ES','EN','日本語') + ']';
+        const compact = document.documentElement.dataset.layout === 'nns';
+        for (const option of select.options) {
+            const code = option.value.toUpperCase();
+            option.label = compact ? code + ' · ' + option.text : option.text;
+        }
+        if (compact) select.title = select.selectedOptions[0].label;
+        else select.removeAttribute('title');
         select.setAttribute('aria-label',choose('Idioma','Language','言語'));
         const menu = document.querySelector('.skin-control');
         if (menu && !label.isConnected) menu.after(label);
