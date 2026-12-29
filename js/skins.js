@@ -356,39 +356,51 @@
     const categoryBar = node('div', 'nns-categories');
     categoryBar.setAttribute('role', 'group');
     categoryBar.setAttribute('aria-label', 'Filtrar por categoría');
-    const album = node('button', 'nns-album', 'RAW CUTS');
-    album.type = 'button';
-    album.value = 'raw-cuts';
-    album.setAttribute('aria-pressed','false');
-    album.setAttribute('aria-controls','playlist');
-    album.addEventListener('click', () => selectCategory(selectedCategory === album.value ? '' : album.value));
+    const albumBar = node('div', 'nns-albums');
+    albumBar.setAttribute('role','group');
+    albumBar.setAttribute('aria-label','Filtrar por colección');
     const rawLabel = /\braw[\s_-]*cut(?:['’]?s)?(?=$|[^a-z])/i;
     function isRawCut(track) {
         return rawLabel.test(track.name) || (track.tags || []).some(tag => rawLabel.test(tag))
             || [track.slug, track.legacySlug].includes('rorganic-mork')
             || /^rorganic\s*\/\s*mork$/i.test(track.name);
     }
+    function hasLabel(track, pattern) {
+        return [track.name, track.slug, track.legacySlug, ...(track.tags || [])]
+            .some(value => value && pattern.test(value.replace(/[_-]+/g, ' ')));
+    }
+    const albums = new Map([
+        ["RAW CUT'S", isRawCut],
+        ['LIVE', track => hasLabel(track, /\blive\b/i)],
+        ['PROMO MIXES', track => hasLabel(track, /\bpromo(?:\s*mix(?:es)?)?\b/i)
+            || /^side b$/i.test(track.name)]
+    ]);
     let selectedCategory = '';
     function selectCategory(value) {
-        if ((selectedCategory === album.value) !== (value === album.value)) shuffled = null;
+        if (albums.has(selectedCategory) || albums.has(value)) shuffled = null;
         selectedCategory = value;
-        album.setAttribute('aria-pressed', String(value === album.value));
-        for (const button of categoryBar.children) {
+        for (const button of [...albumBar.children, ...categoryBar.children]) {
             button.setAttribute('aria-pressed', String(button.value === value));
         }
         filter();
         syncDock();
     }
+    function addFilter(bar, button, value) {
+        button.type = 'button';
+        button.value = value;
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-controls', 'playlist');
+        button.addEventListener('click', () => selectCategory(selectedCategory === value ? '' : value));
+        bar.append(button);
+    }
+    for (const label of albums.keys()) {
+        addFilter(albumBar, node('button', 'nns-album', label), label);
+    }
     for (const category of window.NCCSets.categories) {
         const button = node('button', 'nns-category');
         const level = window.NCCSets.categoryLevel(category);
         button.append(node('span', 'nns-level', level), node('span', '', category));
-        button.type = 'button';
-        button.value = category;
-        button.setAttribute('aria-pressed', 'false');
-        button.setAttribute('aria-controls', 'playlist');
-        button.addEventListener('click', () => selectCategory(selectedCategory === category ? '' : category));
-        categoryBar.append(button);
+        addFilter(categoryBar, button, category);
     }
     const searchToggle = node('button', 'nns-search-toggle');
     searchToggle.type = 'button';
@@ -399,7 +411,7 @@
     searchPanel.id = 'catalogue-search';
     searchPanel.append(searchBox, order);
     searchToggle.setAttribute('aria-controls', searchPanel.id);
-    favorites.before(categoryBar, album, searchToggle, searchPanel);
+    favorites.before(albumBar, categoryBar, searchToggle, searchPanel);
     function toggleSearch(open) {
         searchToggle.setAttribute('aria-expanded', String(open));
         searchPanel.hidden = !open;
@@ -457,7 +469,7 @@
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = original;
-        categoryBar.hidden = album.hidden = searchToggle.hidden = original;
+        categoryBar.hidden = albumBar.hidden = searchToggle.hidden = original;
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);
@@ -506,9 +518,10 @@
     function filter() {
         if (!empty.isConnected) return;
         const term = normalize(search.value);
+        const inAlbum = albums.get(selectedCategory);
         let count = 0;
         for (const { row, keywords, category, track } of tracksByKey.values()) {
-            const matches = selectedCategory === album.value ? isRawCut(track) : !selectedCategory || category === selectedCategory;
+            const matches = inAlbum ? inAlbum(track) : !selectedCategory || category === selectedCategory;
             row.hidden = !matches || !keywords.includes(term);
             if (!row.hidden) count++;
         }
@@ -737,13 +750,15 @@
         if (!playlist?.tracks.length) return;
         if (shuffled?.tracks !== playlist.tracks) shuffled = null;
         const items = shuffled ? [...shuffled.items] : sortSets(playlist.tracks.map((track, index) => ({ track, index, playlistId:playlist.id })));
-        if (selectedCategory !== album.value) return items;
-        const cuts = items.filter(item => isRawCut(item.track));
+        const inAlbum = albums.get(selectedCategory);
+        if (!inAlbum) return items;
+        const queue = items.filter(item => inAlbum(item.track));
+        if (!queue.length) return items;
         // Keep the current set playing until the listener advances into the album.
         const index = playerState.currentTrackIndex;
         const track = playlist.tracks[index];
-        if (track && !isRawCut(track)) cuts.unshift({track, index, playlistId:playlist.id});
-        return cuts;
+        if (track && !inAlbum(track)) queue.unshift({track, index, playlistId:playlist.id});
+        return queue;
     }
     const symbols = {
         shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3.5m4-5C16 7 17 6 19 6h2m-3-3 3 3-3 3',
