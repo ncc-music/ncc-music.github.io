@@ -206,7 +206,7 @@
         };
         stats.append(toggle);
         const stamp = node('small','sc-stamp','NCC.AR');
-        const follow = link(account,'Follow Nicolás Cardú on SoundCloud','sc-follow');
+        const follow = link(account,'Follow Nicolás Cardú\non SoundCloud','sc-follow');
         follow.title = 'Open CARDÚ’s SoundCloud profile';
         const booking = node('p','sc-booking','Booking · ');
         const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';

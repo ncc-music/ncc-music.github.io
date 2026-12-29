@@ -696,14 +696,13 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
     min-height:34px; border-radius:5px; padding:0 14px; color:#0b0b0b; background:var(--accent);
 }
 .sc-sidebar .sc-follow {
-    display:inline; padding:4px 8px; border-radius:4px;
-    font-size:13px; font-weight:750; line-height:2.05; letter-spacing:-.015em;
-    text-wrap:balance; overflow-wrap:anywhere;
-    -webkit-box-decoration-break:clone; box-decoration-break:clone;
+    width:fit-content; max-width:100%; padding:5px 10px; gap:8px; border-radius:4px;
+    font-size:13px; font-weight:750; line-height:1.2; letter-spacing:-.015em;
+    text-align:center; white-space:pre-line; overflow-wrap:anywhere;
 }
 .sc-sidebar .sc-follow::before {
-    content:""; display:inline-block; width:20px; height:16px; margin-right:6px;
-    vertical-align:-3px; background:url("assets/icons/soundcloud.svg") center / 100% auto no-repeat;
+    content:""; flex:0 0 23px; height:22px;
+    background:url("assets/icons/soundcloud.svg") center / 100% auto no-repeat;
 }
 .sc-sidebar .sc-follow:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .sc-sidebar .sc-follow:hover, .sc-sidebar .sc-follow:focus-visible, .sc-install:hover { color:#0b0b0b; filter:brightness(1.13); }
