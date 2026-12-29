@@ -487,7 +487,22 @@ async function handleSetService(request, env) {
             return reply({ saved: true, version: input.version + 1, slug: input.slug });
         }
         if (path === '/content' && request.method === 'GET') return reply(await siteContent(env));
-        if (path === '/sets' && request.method === 'GET') return reply({ tracks: await catalogue(env, url.origin) });
+        if (path === '/sets' && request.method === 'GET') {
+            const tracks = await catalogue(env, url.origin);
+            if (env.SITE_DB) {
+                try {
+                    await ensureAnalyticsSchema(env);
+                    const { results } = await env.SITE_DB.prepare(
+                        "SELECT set_id, SUM(count) AS total FROM analytics_daily WHERE event='play_start' GROUP BY set_id"
+                    ).all();
+                    const totals = new Map(results.map(row => [row.set_id, row.total]));
+                    for (const track of tracks) track.playCount = totals.get(track.id) ?? 0;
+                } catch {
+                    // Keep playback available if analytics cannot be read.
+                }
+            }
+            return reply({ tracks });
+        }
         if (path === '/analytics' && request.method === 'POST') {
             if (!env.SITE_DB) return reply({ error: 'Analytics unavailable' }, 503);
             if (!writeOriginAllowed(request, env)) return reply({ error: 'Origin not allowed' }, 403);

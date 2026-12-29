@@ -442,6 +442,23 @@
     updateArtist();
     new MutationObserver(updateArtist).observe($('techno-title').parentElement, { subtree:true, childList:true });
     const tracksByKey = new Map();
+    const playCounts = new Map();
+    function setPlayCount(id, count) {
+        if (!id || !Number.isSafeInteger(count) || count < 0) return;
+        playCounts.set(id, count);
+        for (const {track, row} of tracksByKey.values()) {
+            if (track.id === id) paintPlays(row.querySelector('.nns-plays'), id);
+        }
+    }
+    function paintPlays(el, id) {
+        if (!el) return;
+        const lang = document.documentElement.lang || 'en';
+        const label = ({es:'Reproducciones', ja:'再生回数'})[lang] || 'Plays';
+        const count = playCounts.get(id)?.toLocaleString(lang) ?? '—';
+        el.textContent = count;
+        el.setAttribute('aria-label', label + ' ' + count);
+        el.title = label + ' ' + count;
+    }
     let active, pending;
     function tvTarget() {
         if (active && !active.row.hidden && (playerState.isPlaying || player.currentTime > 0)) return active;
@@ -725,6 +742,14 @@
         const wave = grid ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
         const category = window.NCCSets.categoryForSet(track);
+        if (root.dataset.layout === 'nns') {
+            const meta = node('div','nns-set-meta');
+            const plays = node('span','nns-plays');
+            paintPlays(plays, track.id);
+            meta.dataset.level = category;
+            meta.append(plays, node('span','nns-genre','#' + window.NCCSets.categoryLabel(category)));
+            row.append(meta);
+        }
         const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...(track.tags || []), ...(track.tracklist || [])].join(' '));
         tracksByKey.set(track.key, { track, row, play, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
@@ -883,6 +908,10 @@
     }
     apply(initial);
     window.NCCSkins = {
+        setPlayCount,
+        countedPlay(id) {
+            if (playCounts.has(id)) setPlayCount(id, playCounts.get(id) + 1);
+        },
         refreshComments: () => refreshComments?.(),
         sync,
         waveformPath,

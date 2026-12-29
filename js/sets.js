@@ -33,6 +33,10 @@
             method: 'POST', credentials: 'same-origin', keepalive: true,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ event, setId: track.id, detail })
+        }).then(async response => {
+            if (event === 'play_start' && response.ok && (await response.json()).counted) {
+                window.NCCSkins?.countedPlay?.(track.id);
+            }
         }).catch(() => { if (once) analyticsOnce.delete(key); });
     }
     function action(label, symbol, handler) {
@@ -290,6 +294,7 @@
             if (!Array.isArray(data.tracks)) throw new Error('Invalid catalogue');
             if (requestId !== catalogueRequest) return;
             const selected = currentTrack();
+            for (const item of data.tracks) window.NCCSkins?.setPlayCount?.(item.id, item.playCount);
             const normalized = enabledPlaylistSources.map(source => ({ source, tracks: normalizeR2Playlist({ tracks: data.tracks.filter(track => track.key.startsWith(source.prefix)) }, source) }));
             archiveTracks = normalized.flatMap(group => group.tracks).filter(track => track.playlistId !== 'radio');
             playerState.playlists = normalized.map(group => ({ ...group.source, error: '', tracks: group.tracks.filter(track => track.available) }));
