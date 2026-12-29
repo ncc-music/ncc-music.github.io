@@ -7,12 +7,12 @@
 <style>
     body { margin:0; background:#090a0b; color:#eee; }
     .prints { display:flex; justify-content:center; gap:1.2vw; margin:3vh auto; flex-wrap:wrap; }
-    .prints canvas { width:min(31vw,51dvh); height:auto; }
+    .prints canvas { width:min(46vw,51dvh); height:auto; }
     #covers:target ~ main { display:none; }
     @media(max-width:620px) { .prints canvas { width:90vw; } .prints { gap:4vw; } }
 </style>
 <link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="../skins.css?v=20261228promo">
+<link rel="stylesheet" href="../skins.css?v=20261228raw">
 <section id="covers" class="prints" aria-label="CARDÚ · NCC Stories"></section>
 <main>
     <p>Prueba local con señal sintética, sin usar el catálogo.</p>
@@ -21,13 +21,13 @@
         <div class="dialog-heading"><h2>Compartir</h2><button class="dialog-close" type="button">Cerrar</button></div>
     </dialog>
 </main>
-<script src="../js/instagram-clip.js?v=20261228promo"></script>
+<script src="../js/instagram-clip.js?v=20261228raw"></script>
 <script>
     // Review the same renderer used for export, without loading any audio.
     const skull = new Image();
     skull.src = '../assets/social/calavera-metalica.webp';
     Promise.all([skull.decode(),document.fonts.load('166px "Road Rage"')]).then(() => {
-        for (const ink of ['acid','heat','ice']) {
+        for (const ink of ['ncc','mustard']) {
             const canvas = document.createElement('canvas');
             canvas.width = 720; canvas.height = 1280;
             canvas.setAttribute('aria-label',ink);

@@ -6,7 +6,7 @@ const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports,document) {
     const MediaRecorder = { isTypeSupported:supports };
     const ctx = vm.createContext({window:{MediaRecorder}, document, MediaRecorder, btoa, File:require('node:buffer').File});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,titleLines,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,printCover,titleLines,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
     return ctx.window.NCCInstagram;
 }
 test('Instagram checks video sharing without opening a picker or offering a link instead', () => {
@@ -72,8 +72,10 @@ test('phone handoff restores clip selection and rejects malformed lengths', () =
     assert.equal(clip.start,511);
     assert.equal(clip.seconds,30);
     assert.equal(clip.format,'story');
-    assert.equal(clip.ink,'acid');
-    for (const ink of ['acid','ice','heat']) {
+    assert.equal(clip.ink,'ncc');
+    assert.equal(readClip('#ig=story,0,20,set,heat').ink,'mustard');
+    assert.equal(readClip('#ig=story,0,20,set,ice').ink,'ncc');
+    for (const ink of ['ncc','mustard']) {
         const reel = readClip(clipHash('set,ñ','reel',511,60,ink));
         assert.equal(reel.ink,ink);
         assert.equal(reel.slug,'set,ñ');
@@ -133,14 +135,20 @@ test('08:31 waits for metadata, retries ignored seeks and only starts at the cue
     media.currentTime = start + 1;
     assert.equal(cueState(media,start),'seek');
 });
+test('the printed poster uses the two NCC inks and keeps transparency', () => {
+    const pixels = new Uint8ClampedArray([249,195,21,255, 245,245,245,255, 0,0,0,0]);
+    const plate = {drawImage(){},getImageData(){return {data:pixels}},putImageData(){}};
+    const {printCover} = setup(null,{createElement:()=>({getContext:()=>plate})});
+    printCover({drawImage(){}},{naturalWidth:3,naturalHeight:1});
+    assert.deepEqual([...pixels],[157,124,35,255,159,190,122,255,0,0,0,0]);
+});
 test('promo cover caches its print, keeps the title, animates the spectrum and advances the clock', () => {
     const labels = [], rays = [];
     let images = 0;
-    const gradient = () => ({addColorStop(){}});
     const ctx = new Proxy({drawImage(){images++},fillText(text){labels.push(text)},
-        measureText(text){return {width:text.length*30}},createRadialGradient:gradient,createLinearGradient:gradient},
+        measureText(text){return {width:text.length*30}},getImageData(){return {data:[]}}},
         {get(target,key){return target[key] ?? (()=>{});}});
-    const screen = new Proxy({fillText(text){labels.push(text)},lineTo(x,y){rays.push(Math.hypot(x,y))}},
+    const screen = new Proxy({fillText(text){labels.push(text)},lineTo(x){if (x<360) rays.push(x)}},
         {get(target,key){return target[key] ?? (()=>{});}});
     const {drawCard,titleLines} = setup(null,{createElement:()=>({getContext:()=>ctx})});
     const name = 'WICK & FRIENDS / TECHNO SESSION';
@@ -151,7 +159,7 @@ test('promo cover caches its print, keeps the title, animates the spectrum and a
     const low = Math.max(...rays);
     paint(.5,new Uint8Array(512).fill(240)); paint(1);
     assert.ok(Math.max(...rays) > low);
-    assert.equal(images,1);
+    assert.equal(images,2); // Image to ink plate, plate to cached sleeve.
     assert.ok(labels.includes('NCC.AR') && labels.includes('CARDÚ'));
     assert.deepEqual(labels.slice(-6),['08:31','09:01','08:46','09:01','09:01','09:01']);
 });

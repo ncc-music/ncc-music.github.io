@@ -45,7 +45,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .rabbit-link:hover, .rabbit-link.active { opacity: .78; }
 .rabbit-link:hover .rabbit-glyph, .rabbit-link.active .rabbit-glyph { color: var(--accent); transform: translateY(-1px); }
 main { max-width: 1120px; margin: 0 auto; padding: 54px 40px calc(var(--dock-height) + 36px); outline: none; }
-.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
+.page-heading { display: flex; align-items: center; justify-content: flex-end; gap: 18px; margin-bottom: 30px; }
+.page-heading:has(#page-quality[hidden]) { margin: 0; }
 h1 { font-size: 40px; font-weight: 620; letter-spacing: -1.5px; line-height: 1.2; }
 .quality-label { display: inline-block; color: var(--muted); border: 1px solid #ffffff20; border-radius: 3px; padding: 3px 6px; font-size: 10px; font-weight: 550; letter-spacing: 1px; width: fit-content; }
 #page-quality, .site-header .header-quality {
@@ -306,8 +307,7 @@ input[type=range]:disabled { opacity: .4; cursor: default; }
 .tour-section, .tracklists-section, .about-section {
     max-width: 820px;
     margin: 0 auto;
-    padding: 24px 0 48px;
-    border-top: 1px solid var(--line);
+    padding: 0 0 48px;
     --row-inset: 18px;
     --row-gap: 20px;
     --date-width: minmax(112px,150px);
@@ -373,7 +373,7 @@ input[type=range]:disabled { opacity: .4; cursor: default; }
 .about-art img { display: block; width: 100%; height: auto; mix-blend-mode: screen; }
 @media (max-width: 540px) {
     .tour-section, .tracklists-section, .about-section {
-        padding: 16px 0 30px;
+        padding: 0 0 30px;
         --row-inset: 10px;
         --row-gap: 12px;
         --date-width: minmax(78px,96px);
@@ -839,7 +839,7 @@ main { padding-bottom: calc(var(--dock-height) + 64px); }
 }
 
 /* Tracklists remains the archive name and adds a compact, searchable index. */
-.tracklist-search { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin: 24px 0 4px; padding-top: 4px; }
+.tracklist-search { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin: 0 0 4px; }
 .tracklist-search input { width: 100%; min-width: 0; min-height: 48px; padding: 12px 15px; color: var(--text); background: var(--surface); border: 1px solid #ffffff2b; border-radius: 8px; }
 .tracklist-search:has(.tracklist-clear[hidden]) input { grid-column: 1 / -1; }
 .tracklist-search input::placeholder { color: var(--muted); }

@@ -62,11 +62,7 @@
         }
         return scan(0,buffer.byteLength,0);
     }
-    const inks = {
-        acid: ['#c0ff35','#76d63d'],
-        heat: ['#ff6139','#e41525'],
-        ice: ['#6af5ff','#4766ff']
-    };
+    const inks = {ncc:'#9fbe7a', mustard:'#9d7c23'};
 
     // Choose a balanced line break without ever truncating the set name.
     function titleLines(ctx, name, width) {
@@ -83,104 +79,138 @@
         return lines;
     }
 
-    // Cache the print and cover at export resolution. Only the spectrum,
-    // turntable marks and waveform need drawing on each video frame.
-    function drawCard(canvas, track, image, start, seconds = recommended, ink = 'acid') {
+    // Print the supplied poster in two inks. Map warm metal to the skull's
+    // mustard, neutral metal to NCC green, leaving the recesses nearly black.
+    function printCover(ctx,image) {
+        const skull = image.src?.includes('calavera-metalica.webp');
+        const scale = (skull ? 528 : 418) / Math.max(image.naturalWidth,image.naturalHeight);
+        const w = image.naturalWidth*scale, h = image.naturalHeight*scale;
+        const x = Math.floor(360-w/2), y = Math.floor(517-h/2);
+        const plate = document.createElement('canvas');
+        plate.width = Math.ceil(w); plate.height = Math.ceil(h);
+        const c = plate.getContext('2d');
+        c.drawImage(image,0,0,w,h);
+        const copy = c.getImageData(0,0,plate.width,plate.height);
+        const pixels = copy.data;
+        const [green,ochre] = Object.values(inks).map(hex => hex.match(/\w\w/g).map(part => parseInt(part,16)));
+        for (let p=0; p<pixels.length; p+=4) {
+            if (!pixels[p+3]) continue;
+            const r = pixels[p], g = pixels[p+1], b = pixels[p+2];
+            const warm = r > g && g-b > 20;
+            const tone = warm ? ochre : green;
+            const exposure = warm ? (r-52)/122 : (.28*r+.59*g+.13*b-58)/148;
+            const grain = ((p*71 >>> 2)%97/97-.5)*.12;
+            const amount = Math.max(0,Math.min(1,exposure+grain));
+            for (let k=0;k<3;k++) pixels[p+k] = 5+(tone[k]-5)*amount;
+        }
+        c.putImageData(copy,0,0);
+        ctx.drawImage(plate,x,y);
+    }
+
+    // The static layer is printed once, so the grain stays fixed through the
+    // recording and dragging the cue does not have to reprocess the cover.
+    function printSleeve(track,image,ink) {
         const layer = document.createElement('canvas');
         layer.width = 720; layer.height = 1280;
-        const ctx = layer.getContext('2d'), screen = canvas.getContext('2d');
-        const [accent,deep] = inks[ink], black = '#090a0b', paper = '#faf9ed';
-        const tau = Math.PI*2, cx = 360, cy = 512;
-        const circle = (x,y,r,color) => {
-            ctx.beginPath(); ctx.arc(x,y,r,0,tau); ctx.fillStyle = color; ctx.fill();
-        };
-        const bg = ctx.createLinearGradient(90,20,570,910);
-        bg.addColorStop(0,accent); bg.addColorStop(.72,deep); bg.addColorStop(1,black);
-        ctx.fillStyle = bg; ctx.fillRect(0,0,720,1280);
-        // Oversized screen-printed patterns run off the edges of the poster.
+        const ctx = layer.getContext('2d'), black = '#070806';
+        const accent = inks[ink], second = ink === 'ncc' ? inks.mustard : inks.ncc;
+        let seed = 83711;
+        const rnd = () => ((seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296);
+        const rule = (x,y,w,h,color) => { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); };
+        const mono = 'bold 23px "Courier New",monospace';
+        ctx.textBaseline = 'middle';
+        rule(0,0,720,1280,black);
+
+        // Torn edges and broad dry roller passes behind the metal mask.
         ctx.save();
-        ctx.translate(cx,cy);
-        ctx.fillStyle = '#08090927';
-        if (ink === 'heat') {
-            ctx.rotate(.6);
-            for (let i=-750;i<750;i+=96) {
-                ctx.fillRect(i,-760,48,1500); ctx.fillRect(i+55,-760,5,1500);
-            }
-        } else if (ink === 'ice') {
-            ctx.rotate(-.38); ctx.strokeStyle = '#ffffff57'; ctx.lineWidth = 2;
-            for (let i=0;i<52;i++) {
-                ctx.rotate(.032); ctx.strokeRect(-120-i*9,-120-i*9,240+i*18,240+i*18);
-            }
-        } else {
-            for (let i=0;i<54;i++) {
-                ctx.rotate(tau/54);
-                ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(800,0); ctx.lineTo(800,38); ctx.fill();
+        ctx.translate(360,518); ctx.rotate(-.04);
+        ctx.beginPath();
+        for (let i=-305;i<=305;i+=4) ctx.lineTo(i,-199+rnd()*10+Math.sin(i*.08)*3);
+        for (let i=305;i>=-305;i-=4) ctx.lineTo(i,202-rnd()*12+Math.sin(i*.07)*4);
+        ctx.closePath(); ctx.clip();
+        rule(-306,-208,612,420,accent+'29');
+        ctx.transform(1,0,-.42,1,0,0);
+        for (let i=-432;i<440;i+=152) {
+            rule(i,-210,84,420,accent+'58');
+            rule(i+91,-210,5,420,accent+'88');
+            for (let n=0;n<70;n++) {
+                rule(i+rnd()*90,-215+rnd()*410,1+rnd()*5,8+rnd()*190,black+'68');
             }
         }
         ctx.restore();
-        for (let y=0;y<885;y+=10) {
-            const radius = 1.8 + 1.5*Math.cos(y*.012);
-            for (let x=(y%20)/2;x<720;x+=10) circle(x,y,radius,'#0b0e102a');
+        // Register marks at the edges of the print.
+        for (const x of [48,672]) for (const y of [113,1104]) {
+            rule(x-10,y,21,2,accent); rule(x,y-10,2,22,accent);
         }
-        const fade = ctx.createLinearGradient(0,580,0,823);
-        fade.addColorStop(0,'#090a0b00'); fade.addColorStop(1,black);
-        ctx.fillStyle = fade; ctx.fillRect(0,580,720,700);
-        circle(cx,cy,278,black);
-        for (let r=203;r<273;r+=4) {
-            ctx.strokeStyle = r%3 ? '#242629' : '#383a3d';
-            ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx,cy,r,0,tau); ctx.stroke();
-        }
-        const glow = ctx.createRadialGradient(cx,cy,65,cx,cy,222);
-        glow.addColorStop(0,deep); glow.addColorStop(1,black);
-        circle(cx,cy,222,glow);
-        if (image) {
-            const edge = track.animationPosterUrl && !image.src?.includes('calavera-metalica.webp') ? 322 : 454;
-            const scale = edge / Math.max(image.naturalWidth, image.naturalHeight);
-            const w = image.naturalWidth*scale, h = image.naturalHeight*scale;
-            ctx.drawImage(image,cx-w/2,cy-h/2,w,h);
-        }
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        rule(72,113,576,2,accent);
+        ctx.fillStyle = accent; ctx.font = mono;
+        ctx.fillText('MIXED BY',58,143);
+        ctx.textAlign = 'right'; ctx.fillText('BUENOS AIRES',662,143);
+        for (let i=0;i<5;i++) rule(334+i*12,135,6,15,second);
+
+        // Keep the actual artist wordmark clear of the upper edge of the cover.
         ctx.save();
-        ctx.translate(cx,211); ctx.rotate(-.065);
-        ctx.fillStyle = black;
-        ctx.font = '900 23px Arial,sans-serif';
-        ctx.fillText('M I X E D   B Y',0,-70);
-        ctx.fillRect(-185,-72,82,4); ctx.fillRect(103,-72,82,4);
-        ctx.font = '166px "Road Rage",Impact,sans-serif';
+        ctx.translate(360,235); ctx.rotate(-.038);
+        ctx.textAlign = 'center'; ctx.font = '166px "Road Rage",Impact,sans-serif';
         const word = 'CARDÚ', metrics = ctx.measureText(word);
-        const y = ((metrics.actualBoundingBoxAscent || 0) - (metrics.actualBoundingBoxDescent || 0))/2;
-        ctx.scale(408/Math.max(1,metrics.width),1);
-        ctx.strokeStyle = black; ctx.lineWidth = 13; ctx.lineJoin = 'round';
-        ctx.strokeText(word,0,y+12); ctx.fillStyle = paper; ctx.fillText(word,0,y+12);
+        const ascent = metrics.actualBoundingBoxAscent || 0;
+        const descent = metrics.actualBoundingBoxDescent || 0;
+        ctx.scale(572/Math.max(1,metrics.width),146/(ascent+descent || 146));
+        ctx.fillStyle = accent;
+        ctx.fillText(word,0,(ascent-descent)/2);
         ctx.restore();
+        if (image) printCover(ctx,image);
 
-        // A play mark and high-contrast title are readable even in a small preview.
-        const headline = '900 61px Arial, sans-serif';
-        ctx.font = headline;
-        const lines = titleLines(ctx,track.name,540);
-        const size = lines.length > 1 ? 51 : 61;
-        const titleWidth = Math.min(526,Math.max(...lines.map(s => ctx.measureText(s).width))*size/61);
-        const x = cx - (titleWidth+96)/2;
-        circle(x+36,799,36,accent);
-        ctx.beginPath(); ctx.moveTo(x+27,782); ctx.lineTo(x+53,799); ctx.lineTo(x+27,816);
-        ctx.fillStyle = black; ctx.fill();
-        ctx.fillStyle = paper; ctx.textAlign = 'left'; ctx.font = '900 '+size+'px Arial,sans-serif';
-        lines.forEach((line,i) => ctx.fillText(line,x+96,803+(i-(lines.length-1)/2)*54,526));
-
+        // Rubber-stamped title on an uneven strip of ink.
         ctx.save();
-        ctx.translate(cx,1055); ctx.rotate(-.035);
-        ctx.fillStyle = accent; ctx.fillRect(-395,-43,790,86);
-        ctx.fillStyle = black; ctx.textAlign = 'right'; ctx.font = '900 25px Arial,sans-serif';
-        ctx.fillText('FULL SET',-54,1);
-        ctx.fillRect(-30,-2,42,5);
-        ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(16,0); ctx.lineTo(0,13);
-        ctx.lineWidth = 5; ctx.strokeStyle = black; ctx.stroke();
-        ctx.textAlign = 'left'; ctx.font = '78px "Road Rage",Impact,sans-serif';
-        ctx.fillText('NCC.AR',40,3,190);
-        ctx.transform(1,0,-.38,1,0,0);
-        for (let i=0;i<10;i++) for (const sign of [-1,1]) ctx.fillRect(sign*(245+i*15),-43,7,86);
+        ctx.translate(360,793); ctx.rotate(-.023);
+        ctx.font = '900 67px Arial,sans-serif';
+        const lines = titleLines(ctx,track.name,559);
+        const double = lines.length > 1, half = double ? 60 : 47;
+        rule(-313,-half,626,2*half,accent);
+        for (let i=0;i<500;i++) {
+            const side = rnd()>.5 ? 1 : -1;
+            rule(-313+rnd()*610,side*half-2,rnd()*19,1+rnd()*4,rnd()>.45 ? black : accent);
+        }
+        ctx.fillStyle = black;
+        ctx.beginPath(); ctx.moveTo(-290,-17); ctx.lineTo(-263,0); ctx.lineTo(-290,17); ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.font = '900 '+(double ? 51 : 67)+'px Arial,sans-serif';
+        lines.forEach((line,i) => ctx.fillText(line,-237,4+(i-(lines.length-1)/2)*53,534));
         ctx.restore();
 
+        // Set the listening address beside the printed barcode.
+        rule(49,998,622,2,accent);
+        ctx.fillStyle = accent; ctx.font = 'bold 24px "Courier New",monospace';
+        ctx.fillText('FULL SET',50,1045);
+        for (let x=189;x<427;) {
+            const width = 1+Math.floor(rnd()*6);
+            rule(x,1022,width,43,accent); x += width+2+Math.floor(rnd()*5);
+        }
+        ctx.font = '99px "Road Rage",Impact,sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('NCC.AR',669,1045,208);
+        rule(72,1104,576,2,accent);
+
+        // Stable flecks, scratched emulsion and seams like a photocopied sleeve.
+        for (let i=0;i<118;i++) {
+            const x=rnd()*720, y=rnd()*1280;
+            const width = rnd()>.5 ? 1 : 2;
+            rule(x,y,width,8+rnd()*165,rnd()<.65 ? black+'80' : accent+'2a');
+        }
+        for (let i=0;i<40;i++) {
+            const x=rnd()*720, y=rnd()*1280;
+            for (let j=0;j<85;j++) rule(x+(rnd()-.5)*98,y+(rnd()-.5)*8,rnd()*5,rnd()*2,black+'99');
+        }
+        for (let i=0;i<22000;i++) {
+            const size = rnd()**4*2+.7;
+            rule(rnd()*720,rnd()*1280,size,size*.8,i%3 ? black+'c7' : accent+'44');
+        }
+        return layer;
+    }
+
+    function drawCard(canvas,track,image,start,seconds = recommended,ink = 'ncc') {
+        const layer = printSleeve(track,image,ink), screen = canvas.getContext('2d');
+        const accent = inks[ink], second = ink === 'ncc' ? inks.mustard : inks.ncc;
         const peaks = track.peaks || [];
         const bars = Array.from({length:104}, (_,i) => {
             const from = Math.floor(i*peaks.length/104), to = Math.ceil((i+1)*peaks.length/104);
@@ -188,45 +218,31 @@
             for (let j=from;j<to;j++) peak = Math.max(peak,Math.abs(peaks[j]) || 0);
             return 4+Math.round(42*Math.min(1,peak));
         });
-        const marks = Array.from({length:144},(_,i) => {
-            const angle = tau*i/144;
-            return [Math.cos(angle),Math.sin(angle)];
-        });
-        return (fraction,bins) => {
-            const elapsed = fraction*seconds;
+        return (fraction,bins,from=start,length=seconds) => {
             screen.drawImage(layer,0,0);
-            screen.save();
-            screen.translate(cx,cy);
-            screen.lineWidth = 4;
-            screen.strokeStyle = accent;
-            screen.beginPath();
-            marks.forEach(([dx,dy],i) => {
-                // Leave space at the top for the artist and below for the title.
-                if (Math.abs(dy) > .82) return;
-                const band = Math.round(2+Math.pow(Math.abs(dy),2)*166);
-                const loudness = bins ? bins[band]/255 : .3;
-                const outer = 236 + 32*loudness + (i%4 === 0 ? 5 : 0);
-                screen.moveTo(dx*229,dy*229); screen.lineTo(dx*outer,dy*outer);
-            });
-            screen.stroke();
-            screen.strokeStyle = paper; screen.lineWidth = 3;
-            for (let i=0;i<2;i++) {
-                const angle = (elapsed*.8+i*Math.PI);
-                screen.beginPath(); screen.arc(0,0,221,angle,angle+.88); screen.stroke();
+            // Left and right frequency meters, facing the mask.
+            screen.lineWidth = 3;
+            screen.strokeStyle = accent; screen.beginPath();
+            for (let i=0;i<55;i++) {
+                const bin = Math.round(2+(i/54)**2*166);
+                const level = bins ? bins[bin]/255 : .35;
+                const y = 682-i*6, width = (i%5 ? 7 : 14)+Math.round(29*level);
+                screen.moveTo(52,y); screen.lineTo(52+width,y);
+                screen.moveTo(668,y); screen.lineTo(668-width,y);
             }
-            screen.restore();
+            screen.stroke();
             bars.forEach((height,i) => {
                 const h = peaks.length ? height : 5+((bins?.[i+2] || 0)/255)*39;
-                screen.fillStyle = i < fraction*bars.length ? accent : '#e4e4df';
-                screen.fillRect(50+i*6,912-h,4,h);
-                screen.globalAlpha = .45; screen.fillRect(50+i*6,916,4,Math.round(h*.55)); screen.globalAlpha = 1;
+                screen.fillStyle = i < fraction*bars.length ? accent : second;
+                screen.fillRect(50+i*6,920-h,4,h);
+                screen.globalAlpha = .45; screen.fillRect(50+i*6,924,4,Math.round(h*.5)); screen.globalAlpha = 1;
             });
             screen.fillStyle = accent;
-            screen.fillRect(49+fraction*624,861,3,85);
+            screen.fillRect(49+fraction*624,870,3,83);
             screen.textAlign = 'left'; screen.font = 'bold 22px monospace';
-            screen.fillText(time(start+elapsed),50,976);
-            screen.textAlign = 'right'; screen.fillStyle = paper;
-            screen.fillText(time(start+seconds),672,976);
+            screen.fillText(time(from+fraction*length),50,979);
+            screen.textAlign = 'right';
+            screen.fillText(time(from+length),672,979);
         };
     }
 
@@ -240,15 +256,15 @@
     }
 
     // Transfer only an edit decision, never a private blob URL or an arbitrary media URL.
-    function clipHash(slug, format, start, seconds, ink = 'acid') {
+    function clipHash(slug, format, start, seconds, ink = 'ncc') {
         const fields = [format, start, seconds, encodeURIComponent(slug)];
-        if (ink !== 'acid') fields.push(ink);
+        if (ink === 'mustard') fields.push(ink);
         return '#ig=' + fields.join(',');
     }
     function readClip(hash) {
-        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(acid|heat|ice))?$/.exec(hash);
+        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(ncc|mustard|acid|heat|ice))?$/.exec(hash);
         if (!m || +m[3] < minimum || +m[3] > maximum) return null;
-        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3], ink:m[5] || 'acid' }; }
+        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3], ink:m[5] === 'mustard' || m[5] === 'heat' ? 'mustard' : 'ncc' }; }
         catch { return null; }
     }
     function canSend(nav, file) {
@@ -362,11 +378,11 @@
         const format = find('.ig-format'), lengthInput = find('.ig-seconds');
         if (selection) format.value = selection.format;
         let requested = selection?.seconds ?? recommended, seconds = recommended;
-        let ink = selection?.ink || 'acid';
-        const swatches = Object.entries(inks).map(([name,[color]]) => {
+        let ink = selection?.ink === 'mustard' ? 'mustard' : 'ncc';
+        const swatches = Object.entries(inks).map(([name,color]) => {
             const button = document.createElement('button');
             button.type = 'button';
-            button.setAttribute('aria-label',{acid:'Verde ácido',heat:'Rojo industrial',ice:'Azul hielo'}[name]);
+            button.setAttribute('aria-label',name === 'ncc' ? 'Verde NCC' : 'Mostaza oscuro');
             button.style.setProperty('--ink',color);
             button.dataset.ink = name;
             button.onclick = () => {
@@ -449,8 +465,14 @@
             canvas.hidden = false;
             generate.hidden = false;
         }
+        let printed, printedImage, printedInk;
         function draw() {
-            paint = drawCard(canvas,track,image,start,seconds,ink);
+            if (!printed || printedImage !== image || printedInk !== ink) {
+                printed = drawCard(canvas,track,image,start,seconds,ink);
+                printedImage = image;
+                printedInk = ink;
+            }
+            paint = (fraction,spectrum) => printed(fraction,spectrum,start,seconds);
             paint(0);
         }
         function prime() {
@@ -528,6 +550,7 @@
         let fontPending = Boolean(document.fonts && !document.fonts.check('166px "Road Rage"'));
         if (fontPending) document.fonts.load('166px "Road Rage"').catch(() => {}).finally(() => {
             fontPending = false;
+            printed = null;
             if (!closed && !operation?.clock) draw();
         });
         const cover = new Image();
