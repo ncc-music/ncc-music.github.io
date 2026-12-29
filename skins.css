@@ -1161,6 +1161,20 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
         background:radial-gradient(#0b210e40 .75px,transparent 1px) 0 0/4px 4px, var(--accent);
     }
     [data-layout="nns"] .nns-signature { left:44%; width:28%; }
+    /* Draw only the signature ink; keep the halftone continuous beneath it. */
+    @supports (mask-mode:luminance) {
+        [data-layout="nns"] .nns-signature { mix-blend-mode:normal; }
+        .nns-credit { filter:none; }
+        .nns-credit::before, .nns-credit::after {
+            background:#030503;
+            mask-image:url("assets/mixed-by-single-line.webp?v=20260923");
+            mask-mode:luminance;
+            mask-repeat:no-repeat;
+            mask-position:left center;
+            mask-size:247.525% auto;
+        }
+        .nns-credit::after { mask-position:right center; mask-size:361.01% auto; }
+    }
     [data-layout="nns"] .skin-profile::after { left:calc(76% - 28px); right:42px; }
     [data-layout="nns"] .skin-profile > .sc-formats { right:7px; bottom:7px; padding:2px 4px; }
     [data-layout="nns"] .nns-flac::before { width:44px; }
