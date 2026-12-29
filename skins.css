@@ -1375,3 +1375,22 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .nns-reactions { justify-content:space-between; gap:0; }
     [data-layout="nns"] .nns-reactions button { min-height:42px; }
 }
+
+/* Albums are NCC collections in the right rail, not top-bar genre filters. */
+[data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:minmax(0,1fr) auto minmax(44px,1fr); }
+[data-layout="nns"] .nns-albums { display:none; }
+[data-layout="nns"] .nns-plays::before { content:none; }
+[data-layout="nns"] .nns-plays { font-size:inherit; color:inherit; }
+[data-layout="nns"] .skin-entry .admin-edit-action { min-width:32px; min-height:32px; }
+[data-layout="nns"] .skin-entry .admin-edit-action .icon { width:15px; height:15px; }
+@media(max-width:960px) {
+    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:auto minmax(0,1fr) 40px; }
+    [data-layout="nns"] .nns-categories { grid-column:2; grid-row:1; }
+    [data-layout="nns"] .sc-more { grid-column:1; grid-row:1; }
+    [data-layout="nns"] .nns-search-toggle { grid-column:3; grid-row:1; }
+    [data-layout="nns"] .nns-search-panel { grid-row:2; }
+    [data-layout="nns"] #sets-section .sc-sidebar:not(.is-open) { display:block; }
+    [data-layout="nns"] .sc-sidebar:not(.is-open) :is(.sc-stats,.sc-stamp,.sc-activity) { display:none; }
+    [data-layout="nns"] .ncc-album-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    [data-layout="nns"] .ncc-albums { margin-bottom:10px; }
+}

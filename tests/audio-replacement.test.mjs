@@ -283,9 +283,9 @@ test('Editar ficha opens at the top with an audio picker before the form, includ
     editor.showModal = () => { editor.scrollTop = 500; };
     const context = vm.createContext({ $, adminTracks: [] });
     $('edit-category').options = [{}];
-    vm.runInContext(client.slice(client.indexOf('const categories ='), client.indexOf('async function saveSet(')), context);
-    context.editSet({ key:'test.flac', name:'Test', tags:['DARK', 'live'], tracklist:[] });
-    assert.equal($('edit-category').value, 'DARK');
+    vm.runInContext(client.slice(client.indexOf('const setAlbums ='), client.indexOf('async function saveSet(')), context);
+    context.editSet({ key:'test.flac', name:'Test', tags:['DEEP', 'live'], tracklist:[] });
+    assert.equal($('edit-category').value, 'DEEP');
     assert.equal($('edit-tags').value, 'live');
     const track = { key: 'techno-freaks/test.flac', tracklist: [], name: 'Test' };
     for (const available of [true, false, undefined]) {
@@ -298,4 +298,14 @@ test('Editar ficha opens at the top with an audio picker before the form, includ
     }
     assert.match(client, /replacement\.innerHTML = .<button[^>]*id="choose-audio"[^>]*autofocus>.*Reemplazar audio/);
     assert.match(client, /editor\.append\(replacement\);[\s\S]*id="edit-title"[\s\S]*editor\.append\(form\)/);
+});
+
+test('local album grouping uses NCC metadata and accepts an explicit editorial album', () => {
+    const context = vm.createContext({});
+    vm.runInContext(client.slice(client.indexOf('const setAlbums ='), client.indexOf('function editSet(')), context);
+    assert.equal(context.belongsToAlbum({ name:'Promo Mix 039' }, 'PROMO MIXES'), true);
+    assert.equal(context.belongsToAlbum({ name:'Raw Cut / Percy' }, 'RAW CUTS'), true);
+    assert.equal(context.belongsToAlbum({ name:'Rorganic / Mork' }, 'RAW CUTS'), true);
+    assert.equal(context.belongsToAlbum({ name:'Raw Cut / Percy', tags:['Promo Mixes'] }, 'RAW CUTS'), false);
+    assert.deepEqual([...context.editorTags('warehouse, Raw Cuts', 'TECHNO', 'PROMO MIXES')], ['TECHNO', 'Promo Mixes', 'warehouse']);
 });

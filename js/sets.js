@@ -1,14 +1,14 @@
 // Shared set details, administration and social actions; one persistent audio element.
 (() => {
     const api = '/api';
+    const maxSetVideoMB = 90;
     let admin = false, adminTracks = [], archiveTracks = [], detailTrack = null, editorTrack = null, reordering = false;
     let tracklistQuery = '', nowPlayerOpen = false, nowPlayerTrackKey = '', nowPlayerTrack = null, playerReturnFocus = null;
     let socialLikes = new Set(), pendingLikes = new Set(), commentLikes = new Set(), communityRequest = 0;
     let commentDraftPosition = null, commentDraftTrackKey = '';
     let resetNowPlayerSwipe = () => {};
     const communityCache = new Map();
-    const analyticsOnce = new Set();
-    let analyticsPlayingTrack = null;
+    let analyticsPlayingTrack = null, analyticsPlaybackId = null;
     try { socialLikes = new Set(JSON.parse(localStorage.getItem('ncc-public-likes-v1') || '[]')); } catch {}
     try { commentLikes = new Set(JSON.parse(localStorage.getItem('ncc-comment-likes-v1') || '[]')); } catch {}
     const el = (tag, className, text) => {
@@ -24,24 +24,162 @@
         if (!response.ok) throw new Error(data.error || 'No pudimos completar la operación.');
         return data;
     }
-    function recordAnalytics(event, track, detail = '', once = true) {
-        if (!track?.id) return;
-        const key = `${event}:${track.id}:${detail}`;
-        if (once && analyticsOnce.has(key)) return;
-        if (once) analyticsOnce.add(key);
-        fetch(api + '/analytics', {
-            method: 'POST', credentials: 'same-origin', keepalive: true,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ event, setId: track.id, detail })
-        }).then(async response => {
-            if (event === 'play_start' && response.ok && (await response.json()).counted) {
-                window.NCCSkins?.countedPlay?.(track.id);
+    // Share the existing session check with the counter and early player events.
+    // This local flag only opts out of counting. It never grants access.
+    const excludeKey = 'ncc-exclude-admin-traffic';
+    let sessionCheck;
+    function rememberExclusion() {
+        // A single opt-out bit also covers visits to ncc.ar after editing on admin.ncc.ar.
+        try {
+            if (['admin.ncc.ar', 'ncc.ar', 'www.ncc.ar'].includes(location.hostname)) {
+                document.cookie = excludeKey + '=1; Domain=ncc.ar; Path=/; Max-Age=31536000; Secure; SameSite=Lax';
+                return;
             }
-        }).catch(() => { if (once) analyticsOnce.delete(key); });
+            localStorage.setItem(excludeKey, '1');
+        } catch {}
+    }
+    function checkSession() {
+        return sessionCheck ??= request('/admin/session').then(data => {
+            if (data.admin !== true) return false;
+            rememberExclusion();
+            return true;
+        }).catch(() => false);
+    }
+    async function excludeTraffic() {
+        if (admin || globalThis.NCCStudio) return true;
+        try { if (document.cookie.split(/;\s*/).includes(excludeKey + '=1')) return true; } catch {}
+        try { if (localStorage.getItem(excludeKey) === '1') return true; } catch {}
+        return checkSession();
+    }
+    function recordAnalytics(event, track, detail = '') {
+        if (track?.id) sendAnalytics({ event, setId: track.id, detail });
+    }
+    async function sendAnalytics(payload) {
+        if (usesHostedProxy || globalThis.NCCStudio) return;
+        if (await excludeTraffic()) return;
+        fetch(api + '/analytics', {
+            method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, mode: clientMode() })
+        }).then(async response => {
+            if (payload.event === 'play_start' && response?.ok) {
+                const result = await response.json();
+                if (result.counted) updatePlayCount(payload.setId, result.playCount);
+            }
+        }).catch(() => {});
+    }
+    function favoriteChanged(track, saved) {
+        recordAnalytics(saved ? 'favorite_add' : 'favorite_remove', track);
+    }
+    function trackPlayback() {
+        // The player changes requestId on selection, never on pause, seek or buffering.
+        if (analyticsPlaybackId === playerState.requestId) return;
+        analyticsPlayingTrack = currentTrack();
+        if (!analyticsPlayingTrack?.id) return;
+        analyticsPlaybackId = playerState.requestId;
+        recordAnalytics('play_start', analyticsPlayingTrack);
+    }
+    function trackEnd() {
+        // The player's ended handler can already have selected the following set.
+        recordAnalytics('play_complete', analyticsPlayingTrack);
+        analyticsPlayingTrack = null;
+        analyticsPlaybackId = null;
+    }
+    const manifesto = { id: 'manifesto', likes: null };
+    let manifestoLanguage = '', manifestoObserver = null, manifestoLikesRequest = 0;
+    const selectedLanguage = () => $('manifesto-es').hidden ? 'en' : 'es';
+    function recordManifesto(event, detail = '', source) {
+        sendAnalytics({ event: 'manifesto_' + event, detail, language: selectedLanguage(), source });
+    }
+    function syncManifestoLikes() {
+        const liked = socialLikes.has(manifesto.id);
+        document.querySelectorAll('[data-like-manifesto]').forEach(button => {
+            button.disabled = pendingLikes.has(manifesto.id);
+            button.setAttribute('aria-pressed', String(liked));
+            const count = manifesto.likes ?? '—';
+            button.querySelector('.like-count').textContent = count;
+            button.setAttribute('aria-label', (liked ? 'Quitar mi like del manifiesto' : 'Me gusta el manifiesto') + ' · ' + count);
+        });
+    }
+    async function loadManifestoLikes() {
+        if (pendingLikes.has(manifesto.id)) return;
+        const version = ++manifestoLikesRequest;
+        try {
+            const data = await request('/manifesto/likes');
+            if (version === manifestoLikesRequest) manifesto.likes = data.count;
+        } catch { if (version === manifestoLikesRequest) manifesto.likes = null; }
+        if (version === manifestoLikesRequest) syncManifestoLikes();
+    }
+    function updateManifesto(visible, initial = false) {
+        if (!visible) {
+            manifestoLanguage = '';
+            manifestoObserver?.disconnect();
+            manifestoObserver = null;
+            return;
+        }
+        const language = selectedLanguage();
+        if (language === manifestoLanguage) return;
+        const opening = !manifestoLanguage;
+        manifestoLanguage = language;
+        document.querySelectorAll('[data-share-manifesto] span').forEach(label => {
+            label.textContent = language === 'es' ? 'COMPARTIR MANIFIESTO' : 'SHARE MANIFESTO';
+        });
+        if (!opening) {
+            recordManifesto('language');
+            return;
+        }
+        const source = initial ? (typeof visitSource === 'function' ? visitSource() : undefined) : 'internal';
+        recordManifesto('view', '', source);
+        loadManifestoLikes();
+        if (typeof IntersectionObserver !== 'function') return;
+        const observer = new IntersectionObserver(entries => {
+            if (manifestoObserver !== observer || !entries.some(entry => entry.isIntersecting)) return;
+            recordManifesto('end');
+            observer.disconnect();
+            manifestoObserver = null;
+        }, { rootMargin: '0px 0px -110px 0px' });
+        manifestoObserver = observer;
+        observer.observe(document.querySelector('.manifesto-share-bottom'));
     }
     function action(label, symbol, handler) {
         const button = el('button', 'track-action'); button.type = 'button'; button.setAttribute('aria-label', label); button.title = label;
         button.innerHTML = icon(symbol); button.addEventListener('click', handler); return button;
+    }
+    function paintPlayCount(node, count) {
+        const language = document.documentElement.lang || 'en';
+        const label = ({es:'Reproducciones',ja:'再生回数'})[language] || 'Plays';
+        const value = Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString(language) : '—';
+        node.querySelector('.play-count-number').textContent = value;
+        node.title = label + ': ' + value;
+        node.setAttribute('aria-label', node.title);
+    }
+    function playCountBadge(track) {
+        const badge = el('span', 'set-play-count');
+        badge.dataset.playCount = track?.id || '';
+        badge.innerHTML = '<span class="play-count-icon" aria-hidden="true"></span><span class="play-count-number"></span>';
+        paintPlayCount(badge, track?.playCount);
+        return badge;
+    }
+    function updatePlayCount(id, count) {
+        const tracks = [...allTracks(), ...adminTracks, ...archiveTracks, detailTrack, nowPlayerTrack, editorTrack].filter(track => track?.id === id);
+        if (!Number.isSafeInteger(count) || count < 0) {
+            const previous = tracks.find(track => Number.isSafeInteger(track.playCount))?.playCount;
+            if (!Number.isSafeInteger(previous)) return;
+            count = previous + 1;
+        }
+        for (const track of tracks) track.playCount = count;
+        document.querySelectorAll('[data-play-count]').forEach(node => {
+            if (node.dataset.playCount === id) paintPlayCount(node, count);
+        });
+    }
+    function editAction(track) {
+        const button = el('button', 'track-action admin-edit-action');
+        button.type = 'button';
+        button.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg><span>Editar</span>';
+        button.title = 'Editar set';
+        button.setAttribute('aria-label', 'Editar ' + track.name);
+        button.addEventListener('click', () => { if (admin) editSet(track); });
+        return button;
     }
     function likeButton(track) {
         const button = action('Me gusta: ' + track.name, 'heart', () => toggleLike(track));
@@ -56,14 +194,23 @@
             visitor = localStorage.getItem('ncc-like-visitor');
             if (!visitor) { visitor = crypto.randomUUID(); localStorage.setItem('ncc-like-visitor', visitor); }
         } catch { showMessage('El navegador no permite guardar tu like.'); return; }
-        const liked = !socialLikes.has(track.id); pendingLikes.add(track.id); syncSocial();
+        const isManifesto = track === manifesto;
+        if (isManifesto) manifestoLikesRequest++;
+        const path = isManifesto ? '/manifesto/likes' : `/sets/${track.id}/likes`;
+        const sync = isManifesto ? syncManifestoLikes : syncSocial;
+        const liked = !socialLikes.has(track.id); pendingLikes.add(track.id); sync();
         try {
-            const result = await request(`/sets/${track.id}/likes`, { method: 'PUT', body: JSON.stringify({ visitor, liked }) });
+            const result = await request(path, { method: 'PUT', body: JSON.stringify({ visitor, liked, mode: clientMode() }) });
             if (result.liked) socialLikes.add(track.id); else socialLikes.delete(track.id);
-            for (const item of [...allTracks(), ...adminTracks, detailTrack].filter(Boolean)) if (item.id === track.id) item.likes = result.count;
+            track.likes = result.count;
+            if (!isManifesto) {
+                for (const item of [...allTracks(), ...archiveTracks, ...adminTracks, detailTrack, nowPlayerTrack]) {
+                    if (item?.id === track.id) item.likes = result.count;
+                }
+            }
             try { localStorage.setItem('ncc-public-likes-v1', JSON.stringify([...socialLikes])); } catch {}
         } catch (error) { showMessage(error.message); }
-        finally { pendingLikes.delete(track.id); syncSocial(); }
+        finally { pendingLikes.delete(track.id); sync(); }
     }
     function communityVisitor() {
         try {
@@ -261,6 +408,12 @@
             button.setAttribute('aria-pressed', String(socialLikes.has(item?.id)));
             const count = button.querySelector('.like-count'); if (count) count.textContent = item?.likes ?? '—';
         });
+        const dockCount = $('player-play-count');
+        if (dockCount) {
+            dockCount.dataset.playCount = track?.id || '';
+            dockCount.hidden = !track?.id;
+            paintPlayCount(dockCount, track?.playCount);
+        }
         if ($('player-share')) $('player-share').disabled = !track?.slug;
         $('track-name').disabled = !track;
         $('track-name').setAttribute('aria-label', track ? `Abrir reproductor ampliado: ${track.name}` : 'Elegí un set para abrir el reproductor');
@@ -277,7 +430,7 @@
         const actions = originalActions(track);
         actions.querySelector('[data-preference="likes"]').replaceWith(likeButton(track));
         const share = action('Compartir ' + track.name, 'share', () => shareSet(track)); share.disabled = !track.slug;
-        actions.append(share); return actions;
+        actions.append(share, playCountBadge(track)); return actions;
     };
     const originalPreferences = syncPlayerPreferences;
     syncPlayerPreferences = () => { originalPreferences(); syncSocial(); };
@@ -290,13 +443,14 @@
         $('loading-initial').hidden = false;
         $('loading-initial').textContent = 'Cargando sets…';
         try {
-            const data = await request('/sets');
+            const editing = window.NCCStudio?.editing;
+            const data = await request(editing ? '/admin/sets' : '/sets');
             if (!Array.isArray(data.tracks)) throw new Error('Invalid catalogue');
             if (requestId !== catalogueRequest) return;
             const selected = currentTrack();
-            for (const item of data.tracks) window.NCCSkins?.setPlayCount?.(item.id, item.playCount);
             const normalized = enabledPlaylistSources.map(source => ({ source, tracks: normalizeR2Playlist({ tracks: data.tracks.filter(track => track.key.startsWith(source.prefix)) }, source) }));
             archiveTracks = normalized.flatMap(group => group.tracks).filter(track => track.playlistId !== 'radio');
+            if (editing) setAdminTracks(data.tracks);
             playerState.playlists = normalized.map(group => ({ ...group.source, error: '', tracks: group.tracks.filter(track => track.available) }));
             playerState.loaded = true;
             const playlist = getPlaylistById(playerState.activePlaylistId);
@@ -307,7 +461,17 @@
                     if (nowPlayerOpen && nowPlayerTrack?.key === selected.key) {
                         nowPlayerTrack = playlist.tracks[index]; renderNowPlayer();
                     }
-                } else playerState.currentTrackIndex = index;
+                } else {
+                    playerState.currentTrackIndex = index;
+                    if (nowPlayerOpen && nowPlayerTrack?.key === selected.key) {
+                        nowPlayerTrack = playlist.tracks[index];
+                        const metrics = $('expanded-set-metrics');
+                        if (metrics) {
+                            metrics.replaceChildren(playCountBadge(nowPlayerTrack));
+                            if (admin) metrics.append(editAction(nowPlayerTrack));
+                        }
+                    }
+                }
                 $('track-name').textContent = playlist.tracks[index].name;
                 $('track-artist').textContent = playlist.id === 'radio' ? playlist.tracks[index].artist : 'CARDÚ';
             } else {
@@ -319,13 +483,22 @@
         } catch {
             // Keep an already playing catalogue intact during a transient outage.
             if (requestId !== catalogueRequest) return;
-            if (!playerState.loaded) await originalCatalogue();
+            if (window.NCCStudio) window.NCCStudio.loadFailed();
+            else if (!playerState.loaded) await originalCatalogue();
             else showMessage('No pudimos actualizar los sets. Volvé a intentar.');
         } finally {
             if (requestId === catalogueRequest) { $('loading-initial').hidden = true; renderCatalogue(); renderTracklists(); route(); restoreExpandedPlayer(); syncSocial(); }
         }
     };
-    function navigate(path, state = {}) { history.pushState(state, '', path); route(); window.scrollTo({ top: 0 }); }
+    function navigate(path, state = {}) {
+        if (window.NCCStudio && !window.NCCStudio.editing) {
+            const target = new URL(path, location.href);
+            target.searchParams.set('vista', 'publica');
+            path = target.pathname + target.search + target.hash;
+        }
+        history.pushState(state, '', path);
+        route(); window.scrollTo({ top: 0 });
+    }
     function openSet(track, focusIndex = null) {
         if (!track?.slug) return;
         if (location.pathname === '/set/' + track.slug) return;
@@ -433,7 +606,7 @@
         const actions = el('div', 'set-card-actions');
         const play = action('Reproducir ' + track.name, 'play', () => playSet(track)); play.dataset.playSet = track.id; play.classList.add('set-play'); play.append(el('span', '', track.available ? 'Reproducir' : 'Audio no disponible')); play.disabled = !track.published || !track.available || !allTracks().some(item => item.key === track.key);
         if (!detailed) actions.append(play);
-        actions.append(likeButton(track), action('Compartir ' + track.name, 'share', () => shareSet(track)));
+        actions.append(likeButton(track), action('Compartir ' + track.name, 'share', () => shareSet(track)), playCountBadge(track));
         if (admin) { const edit = el('button', 'edit-set admin-ficha-button', 'Editar ficha'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track)); actions.append(edit); }
         if (!track.published) card.append(el('p', 'draft-label', 'No publicado'));
         card.append(actions);
@@ -474,7 +647,7 @@
         const actions = el('div', 'set-card-actions');
         const play = action('Reproducir ' + track.name, 'play', () => playSet(track)); play.dataset.playSet = track.id; play.classList.add('set-play'); play.append(el('span', '', track.available ? 'Reproducir set' : 'Audio no disponible')); play.disabled = !track.available;
         const view = el('button', 'track-action', 'Ver ficha'); view.type = 'button'; view.addEventListener('click', () => openSet(track, searching && matches.length ? matches[0].index : null));
-        actions.append(play, view);
+        actions.append(play, view, likeButton(track));
         if (admin) { const edit = el('button', 'edit-set', 'Editar ficha'); edit.type = 'button'; edit.addEventListener('click', () => editSet(track)); actions.append(edit); }
         body.append(actions); details.append(body); return details;
     }
@@ -541,7 +714,7 @@
             const status = !track.available ? 'archive' : track.published ? 'live' : 'draft';
             const badge = el('span','admin-state', {live:'Publicado',draft:'Borrador',archive:'Archivado'}[status]);
             badge.dataset.state = status;
-            info.append(el('strong','',track.name),el('span','',[track.date, track.format, track.tracklist.length + ' temas'].filter(Boolean).join(' · ')));
+            info.append(el('strong','',track.name),el('span','',[track.date, track.format, track.tracklist.length + ' temas', Number.isSafeInteger(track.playCount) ? track.playCount + ' reproducciones' : 'Reproducciones —'].filter(Boolean).join(' · ')));
             const select = el('select','admin-category');
             select.setAttribute('aria-label','Categoría de ' + track.name);
             select.add(new Option('Automática',''));
@@ -609,16 +782,18 @@
         const header = el('div', 'matrix-panel-heading');
         header.append(el('p', 'matrix-panel-kicker', 'NCC'), el('h2', '', 'Panel de control'), el('span', 'matrix-panel-status', 'SESIÓN ACTIVA'));
         root.append(header);
-            const tools = el('div', 'admin-toolbar'); tools.append(el('span', '', 'Administración'));
-            const refresh = el('button', 'edit-set', 'Actualizar audios'); refresh.type = 'button'; refresh.addEventListener('click', loadAdmin);
-            const backup = el('button', 'edit-set', 'Exportar contenido'); backup.type = 'button'; backup.addEventListener('click', exportSets);
-            const moderation = el('button', 'edit-set', 'Moderar comentarios'); moderation.type = 'button'; moderation.addEventListener('click', showModeration);
-            const analytics = el('button', 'edit-set', 'Ver estadísticas'); analytics.type = 'button'; analytics.addEventListener('click', showAnalytics);
-            tools.append(refresh, backup, moderation, analytics);
-            for (const [key, name] of [['sets', 'Sets'], ['about', 'About'], ['tour', 'Tour Dates'], ['manifesto', 'Manifesto']]) {
-                const edit = el('button', 'edit-set', 'Editar ' + name); edit.type = 'button'; edit.addEventListener('click', () => window.NCCContent?.edit(key)); tools.append(edit);
-            }
-            root.append(tools);
+        const tools = el('div', 'admin-toolbar'); tools.append(el('span', '', 'Administración'));
+        const refresh = el('button', 'edit-set', 'Actualizar audios'); refresh.type = 'button'; refresh.addEventListener('click', loadAdmin);
+        const backup = el('button', 'edit-set', 'Exportar contenido'); backup.type = 'button'; backup.addEventListener('click', exportSets);
+        const moderation = el('button', 'edit-set', 'Moderar comentarios'); moderation.type = 'button'; moderation.addEventListener('click', showModeration);
+        const analytics = el('button', 'edit-set admin-ficha-button', 'Métricas de la web');
+        analytics.type = 'button'; analytics.title = 'Ver estadísticas · datos agregados, sin perfiles personales';
+        analytics.addEventListener('click', showAnalytics);
+        tools.append(analytics, refresh, backup, moderation);
+        for (const [key, name] of [['sets', 'Sets'], ['about', 'About'], ['tour', 'Tour Dates'], ['manifesto', 'Manifesto']]) {
+            const edit = el('button', 'edit-set', 'Editar ' + name); edit.type = 'button'; edit.addEventListener('click', () => window.NCCContent?.edit(key)); tools.append(edit);
+        }
+        root.append(tools);
         adminCatalogue(root);
     }
     function renderTracklists() {
@@ -666,8 +841,8 @@
         nowPlayerTrackKey = track.key;
         const poster = $('expanded-skull-poster'), animation = $('expanded-skull-video');
         const posterSource = track.animationPosterUrl || 'assets/social/calavera-metalica.webp';
-        const isRawCut = /\braw[\s_-]*cut\b/i.test(track.name || '');
-        const animationSource = isRawCut || document.documentElement.dataset.skin === 'soundcloud' ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
+        const animationSource = document.documentElement.dataset.skin === 'soundcloud'
+            ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
         if (poster.getAttribute('src') !== posterSource) poster.src = posterSource;
         animation.poster = posterSource;
         if (allowSetVideo() && animation.getAttribute('src') !== animationSource) { animation.src = animationSource; animation.load(); }
@@ -678,10 +853,14 @@
         const section = list.parentElement;
         section.querySelector('.set-notes')?.remove();
         appendSetNotes(section, track.notes);
-
         $('expanded-tracklist-empty').hidden = Boolean(track.tracklist?.length);
         for (const line of track.tracklist || []) { const item = el('li'); appendTracklistLine(item, line); list.append(item); }
         $('expanded-like').dataset.likeId = track.id || '';
+        const metrics = $('expanded-set-metrics');
+        if (metrics) {
+            metrics.replaceChildren(playCountBadge(track));
+            if (admin) metrics.append(editAction(track));
+        }
         $('expanded-waveform').replaceChildren(); window.NCCDetailWaveform.mount(track, $('expanded-waveform'));
         clearCommentPosition();
         $('comment-body').value = ''; $('comment-count').textContent = '0/280'; $('comment-status').textContent = '';
@@ -707,13 +886,7 @@
         mediaToggle.setAttribute('aria-label', `${playing ? 'Pausar' : 'Reproducir'} ${track.name}`);
         mediaToggle.title = playing ? 'Pausar' : 'Reproducir';
         mediaToggle.querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play');
-        if (animate && animation.paused && !animation.dataset.starting) {
-            animation.dataset.starting = '1';
-            animation.play().catch(() => {
-                if (allowSetVideo() && animation.getAttribute('src') !== 'assets/skull-pieces.mp4') { animation.src = 'assets/skull-pieces.mp4'; animation.load(); }
-                animation.hidden = true; poster.hidden = false;
-            }).finally(() => { delete animation.dataset.starting; });
-        }
+        if (animate && animation.paused) animation.play().catch(() => { animation.hidden = true; poster.hidden = false; });
         else if (!animate && !animation.paused) animation.pause();
         syncCommentPosition();
     }
@@ -767,8 +940,11 @@
         playerReturnFocus?.focus?.({ preventScroll: true }); playerReturnFocus = null;
     }
     const originalRoute = route;
+    let initialRoute = true;
     route = () => {
         parkWaveform(); originalRoute();
+        updateManifesto(!$('manifesto-section').hidden && !location.pathname.startsWith('/set/'), initialRoute);
+        initialRoute = false;
         const root = $('set-detail-section'); if (!root) return;
         const adminView = admin && location.hash === '#control' && !location.pathname.startsWith('/set/');
         $('matrix-admin').hidden = !admin;
@@ -897,7 +1073,7 @@
             : 'Copiá el enlace de abajo y pegalo en el sticker Enlace de tu historia o en un mensaje.'));
         const field = document.createElement('input');
         field.type = 'url'; field.readOnly = true; field.value = data.url;
-        field.className = 'instagram-share-url'; field.setAttribute('aria-label', 'Enlace para Instagram');
+        field.className = 'instagram-link-field'; field.setAttribute('aria-label', 'Enlace para Instagram');
         field.addEventListener('click', () => field.select());
         const open = document.createElement('a');
         open.className = 'instagram-share-open'; open.href = 'https://www.instagram.com/';
@@ -914,6 +1090,7 @@
         }
     }
     function openShareDestinations(data, track, selection) {
+        const reportShare = destination => track ? recordAnalytics('share', track, destination) : recordManifesto('share', destination);
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
         dialog.querySelector('.share-native')?.remove();
         dialog.querySelector('.ig-shortcut')?.remove();
@@ -955,7 +1132,7 @@
             icon.innerHTML = sharePlatformSVG[platform.id];
             link.append(icon, el('span', 'destination-label', platform.name));
             link.addEventListener('click', () => {
-                recordAnalytics('share', track, platform.id, false);
+                reportShare(platform.id);
                 if (platform.id === 'facebook' && canClip) {
                     editClip(platform.name, platform.url);
                     return;
@@ -973,27 +1150,37 @@
         const copyIcon = el('span', 'destination-mark share-copy-mark'); copyIcon.innerHTML = icon('link');
         copy.append(copyIcon, el('span', 'destination-label', 'Copiar'));
         copy.addEventListener('click', async () => {
-            try { if (!(await copyShareURL(data.url))) throw new Error('copy'); recordAnalytics('share', track, 'copy', false); $('share-status').textContent = 'Enlace copiado.'; }
+            try { if (!(await copyShareURL(data.url))) throw new Error('copy'); reportShare('copy'); $('share-status').textContent = 'Enlace copiado.'; }
             catch { $('share-status').textContent = 'No se pudo copiar el enlace.'; }
         });
         destinations.append(copy);
         $('share-status').textContent = ''; dialog.showModal();
         if (canClip && selection) editClip();
     }
+    function setAdminTracks(tracks) {
+        adminTracks = tracks.map(track => {
+            const source = playlistSources.find(source => track.key.startsWith(source.prefix));
+            return source && normalizeR2Playlist({ tracks: [track] }, source)[0];
+        }).filter(Boolean);
+        admin = true;
+        if (window.NCCStudio) rememberExclusion();
+        document.body.classList.add('admin-mode');
+    }
     async function loadAdmin() {
+        if (window.NCCStudio) return loadCatalogue();
         try {
             const result = await request('/admin/sets');
-            admin = true; adminTracks = result.tracks.map(track => {
-                const source = playlistSources.find(source => track.key.startsWith(source.prefix));
-                return normalizeR2Playlist({ tracks: [track] }, source)[0];
-            }).filter(Boolean);
-            document.body.classList.add('admin-mode'); renderCatalogue(); renderTracklists(); route();
+            setAdminTracks(result.tracks);
+            for (const track of adminTracks) {
+                if (Number.isSafeInteger(track.playCount)) updatePlayCount(track.id, track.playCount);
+            }
+            renderCatalogue(); renderTracklists(); route();
         } catch (error) { showMessage(error.message); }
     }
     async function uploadSetMedia(id, kind, file) {
         const response = await fetch(`${api}/admin/sets/${id}/media/${kind}`, {
             method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': file.type }, body: file,
-            signal: AbortSignal.timeout(120000)
+            signal: AbortSignal.timeout(kind === 'video' ? 15 * 60 * 1000 : 120000)
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'No se pudo subir el archivo.');
@@ -1120,6 +1307,49 @@
         });
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
+    const setAlbums = [
+        { id: 'PROMO MIXES', title: 'Promo Mixes', cover: 'assets/cardu-skull-mustard.webp' },
+        { id: 'RAW CUTS', title: 'Raw Cuts', cover: 'assets/skull-pieces.webp' }
+    ];
+    function belongsToAlbum(track, album) {
+        const explicit = (track.tags || []).find(value => setAlbums.some(item => item.title.toLowerCase() === value.toLowerCase()));
+        if (explicit) return setAlbums.find(item => item.title.toLowerCase() === explicit.toLowerCase()).id === album;
+        const labels = [track.name, track.slug, track.legacySlug, ...(track.tags || [])].filter(Boolean);
+        if (album === 'RAW CUTS') {
+            return labels.some(value => /\braw[\s_-]*cut(?:['’]?s)?(?=$|[^a-z])/i.test(value))
+                || labels.includes('rorganic-mork') || /^rorganic\s*\/\s*mork$/i.test(track.name);
+        }
+        return album === 'PROMO MIXES' && (labels.some(value => /\bpromo(?:\s*mix(?:es)?)?\b/i.test(value.replace(/[_-]+/g, ' ')))
+            || /^side b$/i.test(track.name));
+    }
+    function albumCards(onSelect) {
+        const section = el('section','ncc-albums');
+        section.append(el('h3','','Álbumes'));
+        const list = el('div','ncc-album-list');
+        const cards = setAlbums.map(album => {
+            const button = el('button','ncc-album-card');
+            button.type = 'button'; button.value = album.id; button.setAttribute('aria-pressed','false');
+            button.setAttribute('aria-controls','playlist');
+            const art = el('img'); art.alt = ''; art.loading = 'lazy'; art.src = album.cover;
+            const info = el('span','ncc-album-copy');
+            const count = el('small','','—');
+            info.append(el('strong','',album.title),count);
+            button.append(art,info);
+            button.addEventListener('click',() => onSelect(album.id));
+            list.append(button);
+            return {album,button,art,count};
+        });
+        section.append(list);
+        return {section, update(tracks, selected) {
+            for (const {album,button,art,count} of cards) {
+                const items = tracks.filter(track => belongsToAlbum(track,album.id));
+                const latest = [...items].sort((a,b) => latestSetDate(b)-latestSetDate(a))[0];
+                art.src = latest?.animationPosterUrl || album.cover;
+                count.textContent = items.length + (items.length === 1 ? ' set' : ' sets');
+                button.setAttribute('aria-pressed',String(selected === album.id));
+            }
+        }};
+    }
     const categories = ['DEEP', 'TECHNO', 'INDUSTRIAL'];
     // Preserve the existing API tag for sets already assigned to level III.
     const categoryLabel = value => value === 'INDUSTRIAL' ? 'PEAK' : value;
@@ -1137,8 +1367,13 @@
         if (industrialSets.has(track.slug) || industrialSets.has(track.legacySlug)) return 'INDUSTRIAL';
         return 'TECHNO';
     }
-    function editorTags(value, category) {
-        const tags = value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
+    function editorTags(value, category, album) {
+        let tags = value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
+        if (album !== undefined) {
+            tags = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
+            const selection = setAlbums.find(item => item.id === album);
+            if (selection) tags.unshift(selection.title);
+        }
         if (categories.includes(category)) tags.unshift(category);
         const unique = [...new Set(tags)];
         if (unique.length > 12) throw new Error('Se admiten hasta 12 etiquetas, incluida la categoría.');
@@ -1146,12 +1381,17 @@
     }
     function editSet(track) {
         editorTrack = { ...(adminTracks.find(item => item.id === track.id) || track) };
+        $('edit-cover-preview').src = editorTrack.animationPosterUrl || editorTrack.cover || 'assets/social/calavera-metalica.webp';
+        $('edit-current-name').textContent = editorTrack.name;
+        $('edit-current-format').textContent = [editorTrack.format, Number.isSafeInteger(editorTrack.playCount) ? editorTrack.playCount + ' reproducciones' : 'Reproducciones —'].filter(Boolean).join(' · ');
         $('edit-title').value = editorTrack.name; $('edit-date').value = editorTrack.date || '';
         $('edit-slug').value = editorTrack.slug || '';
         const tags = [...(editorTrack.tags || [])];
         $('edit-category').value = categories.includes(tags[0]) ? tags.shift() : '';
         $('edit-category').options[0].textContent = 'Automática · ' + categoryLabel(categoryForSet({ ...editorTrack, tags }));
-        $('edit-tags').value = tags.join(', ');
+        const album = setAlbums.find(item => tags.some(tag => tag.toLowerCase() === item.title.toLowerCase()));
+        $('edit-album').value = album?.id || '';
+        $('edit-tags').value = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
         $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
         $('edit-animation-poster').value = ''; $('edit-animation-video').value = '';
@@ -1178,11 +1418,11 @@
         event.preventDefault(); if (!editorTrack || $('save-set').disabled) return;
         const button = $('save-set'); button.disabled = $('choose-audio').disabled = true; $('edit-status').textContent = 'Guardando…';
         try {
-            const tags = editorTags($('edit-tags').value, $('edit-category').value);
+            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value);
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
             if (posterFile && (posterFile.type !== 'image/png' || posterFile.size > 5 * 1024 * 1024)) throw new Error('Elegí una imagen PNG de hasta 5 MB.');
-            if (videoFile && (videoFile.type !== 'video/mp4' || videoFile.size > 25 * 1024 * 1024)) throw new Error('Elegí un video MP4 de hasta 25 MB.');
+            if (videoFile && (videoFile.type !== 'video/mp4' || videoFile.size > maxSetVideoMB * 1_000_000)) throw new Error(`Elegí un video MP4 de hasta ${maxSetVideoMB} MB.`);
             let animationPosterKey = $('edit-animation-poster-default').checked ? '' : editorTrack.animationPosterKey || '';
             let animationVideoKey = $('edit-animation-video-default').checked ? '' : editorTrack.animationVideoKey || '';
             if (posterFile) { $('edit-status').textContent = 'Subiendo imagen…'; animationPosterKey = (await uploadSetMedia(editorTrack.id, 'poster', posterFile)).key; }
@@ -1199,7 +1439,7 @@
                 if (tracklist.length > 500) throw new Error('El texto y las pistas superan el límite del servidor.');
             }
             await request('/admin/sets/' + editorTrack.id, { method: 'PUT', body: JSON.stringify({ title: $('edit-title').value, slug, date: $('edit-date').value, tags, sortOrder: editorTrack.sortOrder, notes, tracklist, animationPosterKey, animationVideoKey, published: $('edit-published').checked, version: editorTrack.version, peaks: editorTrack.peaks }) });
-            $('edit-dialog').close(); await loadCatalogue(); await loadAdmin(); showMessage('Set guardado.');
+            $('edit-dialog').close(); await loadCatalogue(); if (!window.NCCStudio) await loadAdmin(); showMessage('Set guardado.');
         } catch (error) { $('edit-status').textContent = error.message; }
         finally { button.disabled = false; $('choose-audio').disabled = editorTrack.available === false; }
     }
@@ -1214,7 +1454,7 @@
         renderCatalogue(); showMessage('Guardando el nuevo orden…');
         try {
             await request('/admin/order', { method: 'PUT', body: JSON.stringify({ ids: playlist.tracks.map(item => item.id) }) });
-            await loadCatalogue(); await loadAdmin(); showMessage('Orden guardado.');
+            await loadCatalogue(); if (!window.NCCStudio) await loadAdmin(); showMessage('Orden guardado.');
         } catch (error) {
             [playlist.tracks[from], playlist.tracks[to]] = [playlist.tracks[to], playlist.tracks[from]];
             renderCatalogue(); showMessage(error.message);
@@ -1257,34 +1497,20 @@
             }
         } catch (error) { root.replaceChildren(el('p', 'empty-state', error.message)); }
     }
+    let dashboard;
     async function showAnalytics() {
-        const dialog = $('analytics-dialog'), root = $('analytics-content');
-        root.replaceChildren(el('p', 'empty-state', 'Cargando estadísticas…'));
-        if (!dialog.open) dialog.showModal();
+        if (!admin) return;
         try {
-            const data = await request('/admin/analytics?days=30');
-            const labels = { play_start: 'Reproducciones', play_complete: 'Sets completados', expand: 'Reproductor ampliado', share: 'Compartidos' };
-            const totals = new Map(data.totals.map(item => [item.event, Number(item.count)]));
-            const summary = el('div', 'analytics-summary');
-            for (const event of ['play_start', 'play_complete', 'expand', 'share']) {
-                const card = el('article', 'analytics-card'); card.append(el('strong', '', String(totals.get(event) || 0)), el('span', '', labels[event])); summary.append(card);
-            }
-            const bySet = new Map();
-            for (const item of data.sets) {
-                if (!bySet.has(item.setId)) bySet.set(item.setId, {});
-                bySet.get(item.setId)[item.event] = Number(item.count);
-            }
-            const setList = el('div', 'analytics-set-list');
-            for (const [setId, counts] of bySet) {
-                const track = adminTracks.find(item => item.id === setId);
-                const row = el('article', 'analytics-set-row');
-                row.append(el('strong', '', track?.name || setId), el('span', '', `${counts.play_start || 0} plays · ${counts.play_complete || 0} completos · ${counts.share || 0} compartidos`)); setList.append(row);
-            }
-            const shares = data.shares?.length ? el('p', 'analytics-shares', 'Compartidos por destino: ' + data.shares.map(item => `${item.detail || 'otro'} ${item.count}`).join(' · ')) : el('p', 'analytics-shares', 'Todavía no hay enlaces compartidos registrados.');
-            root.replaceChildren(el('p', 'analytics-period', `Últimos ${data.days} días · datos agregados, sin perfiles personales`), summary, el('h3', '', 'POR SET'), setList, shares);
-        } catch (error) { root.replaceChildren(el('p', 'empty-state', error.message)); }
+            const { createDashboard } = await import('/js/analytics.js?v=20261224audience');
+            dashboard ??= createDashboard(makeDialog('analytics-dialog', 'Métricas de la web'), request);
+            dashboard.open(adminTracks);
+        } catch { showMessage('No se pudo abrir el panel de métricas. Volvé a intentarlo.'); }
     }
     document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-like-manifesto]').forEach(button => button.addEventListener('click', () => toggleLike(manifesto)));
+        document.querySelectorAll('[data-manifesto-lang]').forEach(button => button.addEventListener('click', () => {
+            if (manifestoLanguage) updateManifesto(true);
+        }));
         document.querySelectorAll('[data-share-manifesto]').forEach(button => button.addEventListener('click', shareManifesto));
         const share = action('Compartir set actual', 'share', () => shareSet(currentTrack())); share.id = 'player-share'; document.querySelector('.player-preferences').append(share);
         $('track-name').addEventListener('click', event => openNowPlayer(event.currentTarget));
@@ -1426,9 +1652,9 @@
             $('comment-name').value = savedCommentName === 'AnonymousFreak' ? '' : savedCommentName;
         } catch { $('comment-name').value = ''; }
         for (const eventName of ['play', 'pause', 'playing', 'waiting', 'timeupdate', 'loadedmetadata', 'durationchange']) audio.addEventListener(eventName, syncNowPlayer);
-        audio.addEventListener('playing', () => { analyticsPlayingTrack = currentTrack(); recordAnalytics('play_start', analyticsPlayingTrack); });
-        audio.addEventListener('ended', () => { recordAnalytics('play_complete', analyticsPlayingTrack); analyticsPlayingTrack = null; });
-        document.addEventListener('keydown', event => { if (event.key === 'Escape' && nowPlayerOpen) { event.preventDefault(); closeNowPlayer(); } });
+        audio.addEventListener('playing', trackPlayback);
+        audio.addEventListener('ended', trackEnd);
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && nowPlayerOpen && !document.querySelector('dialog[open]')) { event.preventDefault(); closeNowPlayer(); } });
         document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', event => {
             if (link.classList.contains('skip-link')) return;
             event.preventDefault(); navigate('/' + link.getAttribute('href'));
@@ -1446,8 +1672,11 @@
         const shareHeading = el('p', 'share-section-label', 'Compartir en'); sharing.append(shareHeading, el('div', 'destination-grid'));
         const status = el('p'); status.id = 'share-status'; status.setAttribute('role', 'status'); sharing.append(status);
         const moderationDialog = makeDialog('moderation-dialog', 'Moderar comentarios'); const moderationList = el('div', 'moderation-list'); moderationList.id = 'moderation-list'; moderationDialog.append(moderationList);
-        const analyticsDialog = makeDialog('analytics-dialog', 'Estadísticas'); const analyticsContent = el('div', 'analytics-content'); analyticsContent.id = 'analytics-content'; analyticsDialog.append(analyticsContent);
         const editor = makeDialog('edit-dialog', 'Editar ficha');
+        editor.classList.add('set-editor');
+        const identity = el('div','editor-identity');
+        identity.innerHTML = '<img id="edit-cover-preview" alt=""><div><strong id="edit-current-name"></strong><span id="edit-current-format"></span></div>';
+        editor.append(identity);
         const replacement = el('section'); replacement.id = 'audio-replacement';
         replacement.innerHTML = `<button type="button" class="primary-button" id="choose-audio" aria-describedby="edit-audio" autofocus>${icon('wave')}Reemplazar audio</button>
             <input id="replacement-file" type="file" aria-label="Archivo corregido" hidden>
@@ -1458,10 +1687,10 @@
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
         editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><label for="edit-date">Fecha</label><input id="edit-date" type="date"><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">Promo Mixes</option><option value="RAW CUTS">Raw Cuts</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
-            + '<fieldset class="set-media-editor"><legend>Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar</button>';
+            + '</section><section class="editor-section"><h3>Portada y animación</h3><fieldset class="set-media-editor"><legend class="sr-only">Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset></section><section class="editor-section"><h3>Visibilidad</h3><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label></section><footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>';
         for (const kind of ['poster', 'video']) {
             const file = form.querySelector(`#edit-animation-${kind}`), useDefault = form.querySelector(`#edit-animation-${kind}-default`), state = form.querySelector(`#edit-animation-${kind}-state`);
             file.addEventListener('change', () => { if (file.files.length) { useDefault.checked = false; state.textContent = 'Nuevo archivo seleccionado'; } });
@@ -1492,12 +1721,20 @@
         form.addEventListener('submit', saveSet); editor.append(form); setupAudioReplacement(editor);
         $('admin-entry').addEventListener('click', async () => {
             if (admin) { navigate('/#control'); return; }
-            try { await request('/admin/session'); await loadAdmin(); if (admin) navigate('/#control'); }
-            catch { location.href = api + '/admin/login'; }
+            sessionCheck = null;
+            if (!await checkSession()) { location.href = api + '/admin/login'; return; }
+            await loadAdmin();
+            if (admin) navigate('/#control');
         });
         $('matrix-admin').addEventListener('click', () => { if (admin) navigate('/#control'); });
-        request('/admin/session').then(() => loadAdmin()).catch(() => {});
-        window.addEventListener('storage', event => { if (event.key === 'ncc-public-likes-v1') { try { socialLikes = new Set(JSON.parse(event.newValue || '[]')); syncSocial(); } catch {} } });
+        if (!window.NCCStudio) checkSession().then(active => { if (active) loadAdmin(); });
+        else if (window.NCCStudio.editing) window.NCCStudio.connect({ showAnalytics, showModeration, exportSets, loadAdmin });
+        window.addEventListener('storage', event => {
+            if (event.key !== 'ncc-public-likes-v1') return;
+            try { socialLikes = new Set(JSON.parse(event.newValue || '[]')); } catch { return; }
+            syncSocial();
+            if (manifestoLanguage) loadManifestoLikes();
+        });
     });
-    window.NCCSets = { categories, categoryLevel, categoryLabel, categoryForSet, open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
+    window.NCCSets = { categories, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
 })();

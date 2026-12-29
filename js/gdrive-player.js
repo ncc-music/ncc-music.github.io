@@ -26,6 +26,9 @@ const $ = id => document.getElementById(id);
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const vuMeter = () => '<span class="track-vu" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
 
+function clientMode() {
+    return window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true ? 'app' : 'web';
+}
 function getPlaylistById(id) { return playerState.playlists.find(p => p.id === id); }
 function currentTrack() { return getPlaylistById(playerState.activePlaylistId)?.tracks[playerState.currentTrackIndex]; }
 function getTotalTrackCount() { return playerState.playlists.reduce((total, p) => total + p.tracks.length, 0); }
@@ -54,7 +57,7 @@ function normalizeR2Playlist(data, source) {
         const url = available ? safeMediaUrl(track.url || fallback) : '';
         const extension = (track.key || url).split('?')[0].split('.').pop().toUpperCase();
         return {
-            id: track.id, slug: track.slug, audioRevision: track.audioRevision || '', date: track.date || '', supportsNotes, notes: track.notes || chunks.join(''), tracklist: lines, tags: Array.isArray(track.tags) ? track.tags : [], sortOrder: Number.isSafeInteger(track.sortOrder) ? track.sortOrder : null, uploaded: track.uploaded || '', likes: track.likes ?? null, peaks: track.peaks || null, size: track.size, version: track.version || 0, published: track.published !== false, available, key: track.key || '', name: track.name, artist: track.artist || 'Nicolás Cardú', url,
+            id: track.id, slug: track.slug, legacySlug: track.legacySlug || '', audioRevision: track.audioRevision || '', date: track.date || '', supportsNotes, notes: track.notes || chunks.join(''), tracklist: lines, tags: Array.isArray(track.tags) ? track.tags : [], sortOrder: Number.isSafeInteger(track.sortOrder) ? track.sortOrder : null, uploaded: track.uploaded || '', likes: track.likes ?? null, playCount: Number.isSafeInteger(track.playCount) && track.playCount >= 0 ? track.playCount : null, peaks: track.peaks || null, size: track.size, version: track.version || 0, published: track.published !== false, available, key: track.key || '', name: track.name, artist: track.artist || 'Nicolás Cardú', url,
             animationPosterKey: track.animationPosterKey || '', animationVideoKey: track.animationVideoKey || '',
             animationPosterUrl: safeMediaUrl(track.animationPosterUrl || ''), animationVideoUrl: safeMediaUrl(track.animationVideoUrl || ''),
             waveformUrl: safeMediaUrl(usesHostedProxy ? fallback : (track.waveformUrl || track.waveform_url || fallback || url)),
@@ -153,7 +156,7 @@ function renderLatestSets(root, tracks) {
         } else { date.textContent = '—'; date.title = 'Fecha no registrada'; }
         const duration = document.createElement('span'); duration.className = 'latest-set-duration';
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
-        duration.textContent = formatTrackDuration(track.duration);
+        setAlbumDuration(duration, track.duration);
         const meta = document.createElement('div'); meta.className = 'latest-set-meta';
         meta.append(date,duration);
         const actions = createTrackActions(track); actions.classList.add('latest-set-actions');
@@ -401,7 +404,10 @@ function updateDuration() {
     updateProgress();
 }
 function updatePlaylistDuration(playlistId, index, duration) {
-    document.querySelectorAll(`[data-playlist-id="${playlistId}"][data-track-duration="${index}"]`).forEach(el => { el.textContent = formatTrackDuration(duration); });
+    document.querySelectorAll(`[data-playlist-id="${playlistId}"][data-track-duration="${index}"]`).forEach(el => {
+        if (el.classList.contains('latest-set-duration')) setAlbumDuration(el, duration);
+        else el.textContent = formatTrackDuration(duration);
+    });
 }
 async function loadPlaylistDurations() {
     const requestId = ++durationRequestId;
@@ -527,7 +533,7 @@ function initPlayer() {
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') { $('waveform-panel').hidden = true; $('waveform-toggle').setAttribute('aria-expanded', 'false'); }
-        if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,button,a,summary,textarea,select,[contenteditable="true"],[role="slider"]')) return;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,button,a,summary,textarea,select,dialog,[contenteditable="true"],[role="slider"]')) return;
         if (event.code === 'Space') { event.preventDefault(); togglePlay(); }
         if (event.key === 'ArrowRight') { event.preventDefault(); nextTrack(); }
         if (event.key === 'ArrowLeft') { event.preventDefault(); nextTrack(-1); }
@@ -903,6 +909,16 @@ function normalizeDuration(value) {
     return Number.isFinite(duration) && duration > 0 ? duration : 0;
 }
 
+function setAlbumDuration(label, duration) {
+    const seconds = normalizeDuration(duration);
+    const exact = formatTrackDuration(seconds);
+    const minutes = Math.floor(seconds / 60) % 60;
+    label.textContent = seconds > 3600
+        ? Math.floor(seconds / 3600) + 'h' + (minutes ? String(minutes).padStart(2, '0') : '')
+        : exact;
+    label.title = exact;
+    label.setAttribute('aria-label', 'Duración ' + exact);
+}
 function formatTrackDuration(duration) {
     return normalizeDuration(duration) > 0 ? formatTime(duration) : '--:--';
 }
@@ -953,6 +969,7 @@ function toggleSetPreference(track, kind) {
         return false;
     }
     setPreferences = updated;
+    if (kind === 'favorites') globalThis.NCCSets?.favoriteChanged(track, updated.favorites.has(id));
     return true;
 }
 function createTrackActions(track) {

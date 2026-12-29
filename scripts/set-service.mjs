@@ -81,7 +81,7 @@ async function catalogue(env, origin, includeDrafts = false) {
     if (!bucket) throw new Error('Storage unavailable');
     await ensureSetOrganisation(env);
     const rows = env.SITE_DB ? (await env.SITE_DB.prepare('SELECT * FROM sets').all()).results : [];
-    const counts = env.SITE_DB ? (await env.SITE_DB.prepare('SELECT set_id, COUNT(*) AS count FROM likes GROUP BY set_id').all()).results : [];
+    const counts = env.SITE_DB ? (await env.SITE_DB.prepare("SELECT set_id, COUNT(*) AS count FROM likes WHERE set_id <> 'manifesto' GROUP BY set_id").all()).results : [];
     const metadata = new Map(rows.map(row => [row.audio_key, row]));
     const likes = new Map(counts.map(row => [row.set_id, row.count]));
     const groups = await Promise.all(COLLECTIONS.map(prefix => listAllAudioObjects(bucket, prefix)));
@@ -129,6 +129,21 @@ async function catalogue(env, origin, includeDrafts = false) {
     }));
     const tracks = assignPublicSlugs([...activeTracks, ...archivedTracks]).sort(compareCatalogueTracks);
     return tracks.filter(track => includeDrafts || track.published);
+}
+// Read the same measured play totals in both the public and private catalogues.
+async function catalogueWithPlays(env, origin, includeDrafts = false) {
+    const tracks = await catalogue(env, origin, includeDrafts);
+    if (env.SITE_DB) {
+        try {
+            await ensureAnalyticsSchema(env);
+            const { results } = await env.SITE_DB.prepare(
+                "SELECT set_id, SUM(count) AS total FROM analytics_daily WHERE event='play_start' GROUP BY set_id"
+            ).all();
+            const totals = new Map(results.map(row => [row.set_id, Number(row.total)]));
+            for (const track of tracks) track.playCount = totals.get(track.id) ?? 0;
+        } catch { /* Keep playback available; missing counts are not zero. */ }
+    }
+    return tracks;
 }
 function writeOriginAllowed(request, env) {
     const allowed = [...DEFAULT_ALLOWED_ORIGINS, ...(env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim())];
@@ -186,6 +201,55 @@ async function readSmallJSON(request) {
 }
 function validPeaks(peaks) {
     return peaks === undefined || peaks === null || Array.isArray(peaks) && peaks.length >= 50 && peaks.length <= 2000 && peaks.every(p => Number.isFinite(p) && p >= 0 && p <= 1);
+}
+function validSetInput(value) {
+    return typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 240
+        && validPublicSlug(value.slug)
+        && typeof value.date === 'string' && (value.date === '' || /^\d{4}-\d{2}-\d{2}$/.test(value.date) && new Date(value.date).toISOString().slice(0, 10) === value.date)
+        && (value.notes === undefined || typeof value.notes === 'string' && value.notes.length <= 4000)
+        && Array.isArray(value.tracklist) && value.tracklist.length <= 500 && value.tracklist.every(line => typeof line === 'string' && line.length <= 1000)
+        && (value.tags === undefined || Array.isArray(value.tags) && value.tags.length <= 12 && value.tags.every(tag => typeof tag === 'string' && tag.trim().length > 0 && tag.trim().length <= 32))
+        && (value.sortOrder === undefined || value.sortOrder === null || Number.isSafeInteger(value.sortOrder) && value.sortOrder >= 0 && value.sortOrder <= 100000)
+        && typeof value.published === 'boolean' && Number.isSafeInteger(value.version) && value.version >= 0
+        && (value.animationPosterKey === undefined || typeof value.animationPosterKey === 'string' && (value.animationPosterKey === '' || /^__site\/set-media\/[a-f0-9]{20}\/poster\.png$/.test(value.animationPosterKey)))
+        && (value.animationVideoKey === undefined || typeof value.animationVideoKey === 'string' && (value.animationVideoKey === '' || /^__site\/set-media\/[a-f0-9]{20}\/animation\.mp4$/.test(value.animationVideoKey)))
+        && validPeaks(value.peaks);
+}
+function validSetMedia(bytes, kind) {
+    if (kind === 'poster') return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value, index) => bytes[index] === value);
+    return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp';
+}
+const MAX_SET_VIDEO_MB = 90;
+async function openSetVideo(body) {
+    const reader = body.getReader();
+    const header = new Uint8Array(12);
+    const chunks = [];
+    let offset = 0;
+    while (offset < header.length) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value.length) continue;
+        const prefix = value.subarray(0, header.length - offset);
+        header.set(prefix, offset);
+        offset += prefix.length;
+        chunks.push(value);
+    }
+    if (offset !== header.length || !validSetMedia(header, 'video')) {
+        await reader.cancel();
+        return null;
+    }
+    return new ReadableStream({
+        async pull(controller) {
+            if (chunks.length) {
+                controller.enqueue(chunks.shift());
+                return;
+            }
+            const { value, done } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+        },
+        cancel: reason => reader.cancel(reason)
+    });
 }
 const AUDIO_PART_SIZE = 8 * 1024 * 1024;
 function validAudioHeader(bytes, key) {
@@ -290,23 +354,6 @@ async function replaceSetAudio(request, env, reply, match) {
     if (previous) await db.prepare('DELETE FROM set_audio_revisions WHERE revision = ? AND set_id = ?').bind(previous, id).run().catch(() => {});
     return reply({ replaced: true, revision });
 }
-function validSetInput(value) {
-    return typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 240
-        && validPublicSlug(value.slug)
-        && typeof value.date === 'string' && (value.date === '' || /^\d{4}-\d{2}-\d{2}$/.test(value.date) && new Date(value.date).toISOString().slice(0, 10) === value.date)
-        && (value.notes === undefined || typeof value.notes === 'string' && value.notes.length <= 4000)
-        && Array.isArray(value.tracklist) && value.tracklist.length <= 500 && value.tracklist.every(line => typeof line === 'string' && line.length <= 1000)
-        && (value.tags === undefined || Array.isArray(value.tags) && value.tags.length <= 12 && value.tags.every(tag => typeof tag === 'string' && tag.trim().length > 0 && tag.trim().length <= 32))
-        && (value.sortOrder === undefined || value.sortOrder === null || Number.isSafeInteger(value.sortOrder) && value.sortOrder >= 0 && value.sortOrder <= 100000)
-        && typeof value.published === 'boolean' && Number.isSafeInteger(value.version) && value.version >= 0
-        && (value.animationPosterKey === undefined || typeof value.animationPosterKey === 'string' && (value.animationPosterKey === '' || /^__site\/set-media\/[a-f0-9]{20}\/poster\.png$/.test(value.animationPosterKey)))
-        && (value.animationVideoKey === undefined || typeof value.animationVideoKey === 'string' && (value.animationVideoKey === '' || /^__site\/set-media\/[a-f0-9]{20}\/animation\.mp4$/.test(value.animationVideoKey)))
-        && (value.peaks === undefined || value.peaks === null || Array.isArray(value.peaks) && value.peaks.length >= 50 && value.peaks.length <= 2000 && value.peaks.every(p => Number.isFinite(p) && p >= 0 && p <= 1));
-}
-function validSetMedia(bytes, kind) {
-    if (kind === 'poster') return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value, index) => bytes[index] === value);
-    return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp';
-}
 const validVisitor = value => /^[a-f0-9-]{36}$/.test(value || '');
 const cleanCommunityText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value) ? value.trim() : '';
 async function ensureCommunitySchema(env) {
@@ -324,7 +371,177 @@ async function ensureAnalyticsSchema(env) {
     if (analyticsSchemaReady.has(env.SITE_DB)) return;
     await env.SITE_DB.prepare("CREATE TABLE IF NOT EXISTS analytics_daily (day TEXT NOT NULL, event TEXT NOT NULL, set_id TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day,event,set_id,detail))").run();
     await env.SITE_DB.prepare('CREATE INDEX IF NOT EXISTS analytics_daily_day ON analytics_daily (day DESC)').run();
+    await env.SITE_DB.prepare("CREATE TABLE IF NOT EXISTS visit_counter (id INTEGER PRIMARY KEY CHECK (id = 1), total INTEGER NOT NULL, secret TEXT NOT NULL, started TEXT NOT NULL DEFAULT (date('now')))").run();
+    await env.SITE_DB.prepare('CREATE TABLE IF NOT EXISTS visit_networks (day TEXT NOT NULL, token TEXT NOT NULL, last_seen INTEGER NOT NULL, PRIMARY KEY(day,token))').run();
+    await env.SITE_DB.prepare('CREATE INDEX IF NOT EXISTS visit_networks_lookup ON visit_networks (token, last_seen DESC)').run();
+    await env.SITE_DB.prepare("CREATE TABLE IF NOT EXISTS listener_tracking (id INTEGER PRIMARY KEY CHECK (id = 1), started TEXT NOT NULL DEFAULT (date('now')), secret TEXT NOT NULL)").run();
+    await env.SITE_DB.prepare('INSERT OR IGNORE INTO listener_tracking (id,secret) VALUES (1,?)').bind(crypto.randomUUID() + crypto.randomUUID()).run();
+    await env.SITE_DB.prepare('CREATE TABLE IF NOT EXISTS listener_networks (day TEXT NOT NULL, token TEXT NOT NULL, PRIMARY KEY(day,token))').run();
     analyticsSchemaReady.add(env.SITE_DB);
+}
+
+// All values in analytics_daily.detail are bounded categories. No raw headers or URLs.
+function trafficDetail(request, mode, source, language) {
+    const ua = request.headers.get('User-Agent') || '';
+    const browser = /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook'
+        : /Edg(?:e|A|iOS)?\//i.test(ua) ? 'Edge' : /OPR\/|OPiOS\//.test(ua) ? 'Opera'
+        : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox'
+        : /; wv\)/.test(ua) ? 'WebView' : /Chrome|CriOS|Chromium/.test(ua) ? 'Chrome / Chromium'
+        : /Safari/.test(ua) ? 'Safari' : 'Otro';
+    const device = /iPad|Tablet|Android(?!.*Mobile)/i.test(ua) ? 'Tablet'
+        : /Mobile|iPhone|iPod|Android/i.test(ua) ? 'Celular' : ua ? 'Computadora' : 'Sin datos';
+    const country = /^[A-Z]{2}$/.test(request.cf?.country || '') ? request.cf.country : 'XX';
+    return JSON.stringify({
+        mode: mode === 'app' ? 'App instalada' : mode === 'web' ? 'Navegador' : 'Sin datos',
+        browser, device, country, language,
+        source: ['direct','instagram','facebook','google','whatsapp','telegram','other','internal','manifesto'].includes(source) ? source : undefined
+    });
+}
+
+const incrementDaily = `ON CONFLICT(day,event,set_id,detail) DO UPDATE SET count=count+1`;
+function dailyCount(db, event, setId = '', detail = '') {
+    return db.prepare(`INSERT INTO analytics_daily (day,event,set_id,detail,count) VALUES (date('now'),?,?,?,1) ${incrementDaily}`)
+        .bind(event, setId, detail);
+}
+const pruneDaily = db => db.prepare("DELETE FROM analytics_daily WHERE day < date('now', '-400 days')");
+
+async function legacyVisitTotal(bucket) {
+    const legacy = await bucket.get('__site/visits.json');
+    const total = legacy ? (await legacy.json()).count : 0;
+    if (!Number.isSafeInteger(total) || total < 0) throw new Error('Invalid counter');
+    return total;
+}
+
+const visitKeys = new WeakMap(), listenerKeys = new WeakMap();
+const importNetworkKey = secret => crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+async function visitKey(db, bucket) {
+    if (visitKeys.has(db)) return visitKeys.get(db);
+    const readKey = async () => (await db.prepare('SELECT secret FROM visit_counter WHERE id=1').all()).results[0]?.secret;
+    let secret = await readKey();
+    if (!secret) {
+        const total = await legacyVisitTotal(bucket);
+        // Parallel cold starts must all use the key that won the insert.
+        await db.prepare('INSERT OR IGNORE INTO visit_counter (id,total,secret) VALUES (1,?,?)')
+            .bind(total, crypto.randomUUID() + crypto.randomUUID()).run();
+        secret = await readKey();
+    }
+    if (!secret) throw new Error('Missing counter key');
+    const key = await importNetworkKey(secret);
+    visitKeys.set(db, key);
+    return key;
+}
+
+// Independent key and day-only records. A listener cannot be joined to a visit or a set by token.
+async function listenerToken(request, db) {
+    if (!listenerKeys.has(db)) {
+        const { results } = await db.prepare('SELECT secret FROM listener_tracking WHERE id=1').all();
+        listenerKeys.set(db, await importNetworkKey(results[0].secret));
+    }
+    return networkToken(request, listenerKeys.get(db));
+}
+
+const pruneListeners = db => db.prepare("DELETE FROM listener_networks WHERE day < date('now','-89 days')");
+
+async function networkToken(request, key) {
+    // Trust only the edge-provided address. Never accept a client-supplied ID or X-Forwarded-For.
+    const ip = request.headers.get('CF-Connecting-IP');
+    if (!ip || !/^[0-9a-f:.]{2,45}$/i.test(ip)) return null;
+    let canonical;
+    try {
+        if (!ip.includes(':') && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) return null;
+        canonical = new URL('http://' + (ip.includes(':') ? '[' + ip + ']' : ip)).hostname;
+    } catch { return null; }
+    const digest = await crypto.subtle.sign('HMAC', key, encoder.encode(canonical));
+    return Array.from(new Uint8Array(digest, 0, 16), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function siteVisits(request, env, bucket) {
+    const db = env.SITE_DB;
+    await ensureAnalyticsSchema(env);
+    const total = db.prepare('SELECT total FROM visit_counter WHERE id=1');
+    if (request.method === 'GET') return (await total.all()).results[0]?.total ?? legacyVisitTotal(bucket);
+
+    const token = await networkToken(request, await visitKey(db, bucket));
+    const params = new URL(request.url).searchParams;
+    const context = trafficDetail(request, params.get('mode'), params.get('source'));
+    const batch = [
+        db.prepare("DELETE FROM visit_networks WHERE day < date('now','-89 days')"),
+        pruneListeners(db),
+        pruneDaily(db),
+        dailyCount(db, 'page_view', '', context)
+    ];
+    if (params.get('nav') === 'reload') batch.push(dailyCount(db, 'reload'));
+
+    // D1 serializes the whole batch. Classify against the previous hit before moving
+    // the inactivity window, including when the last hit was just before midnight.
+    const previous = 'SELECT MAX(last_seen) AS seen FROM visit_networks WHERE token = ?';
+    const now = Math.floor(Date.now() / 1000);
+    const cutoff = now - 30 * 60;
+    batch.push(
+        db.prepare(`INSERT INTO analytics_daily (day,event,set_id,detail,count)
+            SELECT date('now'),'visit','',CASE WHEN ? IS NULL THEN 'unknown' WHEN seen IS NULL THEN 'new' ELSE 'return' END,1
+            FROM (${previous}) WHERE seen IS NULL OR seen <= ? ${incrementDaily}`).bind(token, token, cutoff),
+        db.prepare(`UPDATE visit_counter SET total=total+1 WHERE id=1 AND NOT EXISTS
+            (SELECT 1 FROM visit_networks WHERE token=? AND last_seen>?)`).bind(token, cutoff)
+    );
+    if (token) batch.push(db.prepare(`INSERT INTO visit_networks (day,token,last_seen) VALUES (date('now'),?,?)
+        ON CONFLICT(day,token) DO UPDATE SET last_seen=MAX(last_seen,excluded.last_seen)`).bind(token, now));
+    batch.push(total);
+    const result = await db.batch(batch);
+    return result.at(-1).results[0].total;
+}
+
+async function analyticsReport(env, url) {
+    await ensureAnalyticsSchema(env);
+    const db = env.SITE_DB;
+    const days = Math.min(365, Math.max(1, Number.parseInt(url.searchParams.get('days') || '30', 10) || 30));
+    const since = `-${days - 1} days`;
+    const range = "day BETWEEN date('now', ?) AND date('now')";
+    const [daily, sets, likes, details, networks, counter, audience] = await db.batch([
+        db.prepare(`SELECT day,event,SUM(count) AS count FROM analytics_daily WHERE ${range} GROUP BY day,event ORDER BY day`).bind(since),
+        db.prepare(`SELECT set_id AS setId,event,SUM(count) AS count FROM analytics_daily WHERE ${range} AND set_id <> '' GROUP BY set_id,event ORDER BY count DESC`).bind(since),
+        db.prepare('SELECT set_id AS setId, COUNT(*) AS count FROM likes GROUP BY set_id'),
+        db.prepare(`SELECT event,set_id AS setId,detail,SUM(count) AS count FROM analytics_daily WHERE ${range}
+            AND event IN ('visit','page_view','play_start','like_add','favorite_add','share',
+                          'manifesto_view','manifesto_like_add','manifesto_share','manifesto_language') GROUP BY event,set_id,detail ORDER BY count DESC`).bind(since),
+        db.prepare(`SELECT COUNT(DISTINCT token) AS count FROM visit_networks WHERE ${range}`).bind(since),
+        db.prepare(`SELECT date('now') AS today, total, visit_counter.started, listener_tracking.started AS listeningSince,
+            (SELECT COUNT(DISTINCT token) FROM listener_networks WHERE ${range}) AS listeners
+            FROM listener_tracking LEFT JOIN visit_counter ON visit_counter.id=1`).bind(since),
+        db.prepare(`SELECT day, 'unique' AS event, COUNT(*) AS count FROM visit_networks WHERE ${range} GROUP BY day
+            UNION ALL SELECT day, 'new', count FROM analytics_daily WHERE ${range} AND event='visit' AND detail='new' AND set_id=''
+            UNION ALL SELECT day, 'listeners', COUNT(*) FROM listener_networks WHERE ${range} GROUP BY day`).bind(since,since,since)
+    ]);
+    const sums = new Map(), shares = new Map(), groups = new Map();
+    const manifesto = {
+        likes: likes.results.find(item => item.setId === 'manifesto')?.count || 0,
+        views: { en: 0, es: 0 }, switches: { en: 0, es: 0 }, shares: []
+    };
+    const { listeningSince, listeners, ...counterData } = counter.results[0];
+    const visits = { new: 0, return: 0, unknown: 0, unique: days <= 90 ? networks.results[0].count : null, ...counterData };
+    for (const { event, count } of daily.results) sums.set(event, (sums.get(event) || 0) + count);
+    for (const { event, setId, detail, count } of details.results) {
+        if (event === 'visit') { visits[detail] = count; continue; }
+        if (event === 'share') { shares.set(detail, (shares.get(detail) || 0) + count); continue; }
+        if (event === 'manifesto_share') { manifesto.shares.push({ detail, count }); continue; }
+        if (event === 'manifesto_language') { manifesto.switches[detail] += count; continue; }
+        const context = detail ? JSON.parse(detail) : {};
+        if (event === 'manifesto_view') manifesto.views[context.language] += count;
+        const hasSource = event === 'page_view' || event === 'manifesto_view';
+        for (const dimension of ['mode','browser','device','country', ...(hasSource ? ['source'] : [])]) {
+            const value = context[dimension] || 'Sin datos';
+            const key = [event,setId,dimension,value].join(':');
+            if (!groups.has(key)) groups.set(key, { event, setId, dimension, value, count: 0 });
+            groups.get(key).count += count;
+        }
+    }
+    return {
+        days, visits, manifesto, daily: daily.results, sets: sets.results,
+        audience: days <= 90 ? { listeningSince, listeners, daily: audience.results } : null,
+        likes: likes.results.filter(item => item.setId !== 'manifesto'), sources: [...groups.values()],
+        totals: Array.from(sums, ([event,count]) => ({ event,count })),
+        shares: Array.from(shares, ([detail,count]) => ({ detail,count })).sort((a,b) => b.count-a.count)
+    };
 }
 const DEFAULT_CONTENT = {
     sets: { title: 'CARDÚ', genres: '[Experimental / Industrial]', description: 'MUSIC 4 FREAKS.' },
@@ -358,9 +575,9 @@ async function handleSetService(request, env) {
         if (path.startsWith('/admin/')) {
             if (!await verifyAdmin(request, env)) return reply({ error: 'Iniciá sesión como administrador.' }, 401);
             if (!env.SITE_DB) return reply({ error: 'La edición todavía no está configurada.' }, 503);
-            if (request.method === 'GET' && path === '/admin/login') return Response.redirect(`${ORIGIN}/#tracklists`, 302);
+            if (request.method === 'GET' && path === '/admin/login') return Response.redirect(`${ORIGIN}/#control`, 302);
             if (request.method === 'GET' && path === '/admin/session') return reply({ admin: true });
-            if (request.method === 'GET' && path === '/admin/sets') return reply({ tracks: await catalogue(env, url.origin, true) });
+            if (request.method === 'GET' && path === '/admin/sets') return reply({ tracks: await catalogueWithPlays(env, url.origin, true) });
             if (request.method === 'GET' && path === '/admin/export') return reply({ sets: (await env.SITE_DB.prepare('SELECT * FROM sets').all()).results, site: await siteContent(env) });
             if (path === '/admin/comments' && request.method === 'GET') {
                 await ensureCommunitySchema(env);
@@ -383,15 +600,7 @@ async function handleSetService(request, env) {
                 return result.meta.changes === 1 ? reply({ saved: true, hidden: input.hidden }) : reply({ error: 'Comentario no encontrado.' }, 404);
             }
             if (path === '/admin/analytics' && request.method === 'GET') {
-                await ensureAnalyticsSchema(env);
-                const days = Math.min(365, Math.max(1, Number.parseInt(url.searchParams.get('days') || '30', 10) || 30));
-                const since = `-${days - 1} days`;
-                const [totals, sets, shares] = await env.SITE_DB.batch([
-                    env.SITE_DB.prepare("SELECT event, SUM(count) AS count FROM analytics_daily WHERE day >= date('now', ?) GROUP BY event ORDER BY event").bind(since),
-                    env.SITE_DB.prepare("SELECT set_id AS setId, event, SUM(count) AS count FROM analytics_daily WHERE day >= date('now', ?) GROUP BY set_id,event ORDER BY count DESC").bind(since),
-                    env.SITE_DB.prepare("SELECT detail, SUM(count) AS count FROM analytics_daily WHERE day >= date('now', ?) AND event = 'share' GROUP BY detail ORDER BY count DESC").bind(since)
-                ]);
-                return reply({ days, totals: totals.results, sets: sets.results, shares: shares.results });
+                return reply(await analyticsReport(env, url));
             }
             if (path === '/admin/content') {
                 if (request.method === 'GET') return reply(await siteContent(env));
@@ -439,17 +648,32 @@ async function handleSetService(request, env) {
                 const [, id, kind] = mediaMatch;
                 const type = (request.headers.get('Content-Type') || '').split(';')[0].trim();
                 const expectedType = kind === 'poster' ? 'image/png' : 'video/mp4';
-                const limit = kind === 'poster' ? 5 * 1024 * 1024 : 25 * 1024 * 1024;
+                const limit = kind === 'poster' ? 5 * 1024 * 1024 : MAX_SET_VIDEO_MB * 1_000_000;
                 const declaredSize = Number(request.headers.get('Content-Length')) || 0;
-                if (type !== expectedType || declaredSize > limit) return reply({ error: kind === 'poster' ? 'Elegí una imagen PNG de hasta 5 MB.' : 'Elegí un video MP4 de hasta 25 MB.' }, 400);
+                if (type !== expectedType || declaredSize > limit) return reply({ error: kind === 'poster' ? 'Elegí una imagen PNG de hasta 5 MB.' : `Elegí un video MP4 de hasta ${MAX_SET_VIDEO_MB} MB.` }, 400);
                 const track = (await catalogue(env, url.origin, true)).find(item => item.id === id);
                 if (!track) return reply({ error: 'Set no encontrado.' }, 404);
-                const bytes = new Uint8Array(await request.arrayBuffer());
-                if (!bytes.length || bytes.length > limit || !validSetMedia(bytes, kind)) return reply({ error: kind === 'poster' ? 'El archivo no es un PNG válido.' : 'El archivo no es un MP4 válido.' }, 400);
                 const bucket = env.MY_BUCKET || env.MUSIC_BUCKET;
                 if (!bucket) return reply({ error: 'Storage unavailable' }, 503);
                 const key = `__site/set-media/${id}/${kind === 'poster' ? 'poster.png' : 'animation.mp4'}`;
-                await bucket.put(key, bytes, { httpMetadata: { contentType: expectedType, cacheControl: 'public, max-age=31536000' } });
+                const options = { httpMetadata: { contentType: expectedType, cacheControl: 'public, max-age=31536000' } };
+                if (kind === 'poster') {
+                    const bytes = new Uint8Array(await request.arrayBuffer());
+                    if (bytes.length > limit || !validSetMedia(bytes, kind)) return reply({ error: 'El archivo no es un PNG válido.' }, 400);
+                    await bucket.put(key, bytes, options);
+                } else {
+                    // R2 requires a stream with a known length and rejects incomplete uploads.
+                    if (!request.body || !Number.isSafeInteger(declaredSize) || declaredSize < 12) return reply({ error: 'El archivo no es un MP4 válido.' }, 400);
+                    const video = await openSetVideo(request.body);
+                    if (!video) return reply({ error: 'El archivo no es un MP4 válido.' }, 400);
+                    const { readable, writable } = new FixedLengthStream(declaredSize);
+                    const controller = new AbortController();
+                    try {
+                        await Promise.all([video.pipeTo(writable, { signal: controller.signal }), bucket.put(key, readable, options)]);
+                    } finally {
+                        controller.abort();
+                    }
+                }
                 const base = (env.R2_PUBLIC_URL || R2_PUBLIC_URL).replace(/\/$/, '');
                 return reply({ key, url: `${base}/${encodePath(key)}` });
             }
@@ -488,56 +712,82 @@ async function handleSetService(request, env) {
         }
         if (path === '/content' && request.method === 'GET') return reply(await siteContent(env));
         if (path === '/sets' && request.method === 'GET') {
-            const tracks = await catalogue(env, url.origin);
-            if (env.SITE_DB) {
-                try {
-                    await ensureAnalyticsSchema(env);
-                    const { results } = await env.SITE_DB.prepare(
-                        "SELECT set_id, SUM(count) AS total FROM analytics_daily WHERE event='play_start' GROUP BY set_id"
-                    ).all();
-                    const totals = new Map(results.map(row => [row.set_id, row.total]));
-                    for (const track of tracks) track.playCount = totals.get(track.id) ?? 0;
-                } catch {
-                    // Keep playback available if analytics cannot be read.
-                }
-            }
-            return reply({ tracks });
+            return reply({ tracks: await catalogueWithPlays(env, url.origin) });
         }
         if (path === '/analytics' && request.method === 'POST') {
             if (!env.SITE_DB) return reply({ error: 'Analytics unavailable' }, 503);
             if (!writeOriginAllowed(request, env)) return reply({ error: 'Origin not allowed' }, 403);
             let input;
             try { input = await readSmallJSON(request); } catch { return reply({ error: 'Datos inválidos.' }, 400); }
-            const events = new Set(['play_start', 'play_complete', 'expand', 'share']);
+            const events = new Set(['play_start', 'play_complete', 'expand', 'share', 'favorite_add', 'favorite_remove']);
             const shareDetails = new Set(['', 'copy', 'native', 'twitter', 'facebook', 'instagram', 'whatsapp', 'telegram']);
-            if (!events.has(input.event) || !/^[a-f0-9]{20}$/.test(input.setId || '') || typeof input.detail !== 'string' || input.detail.length > 24
-                || input.event === 'share' && !shareDetails.has(input.detail) || input.event !== 'share' && input.detail !== '') return reply({ error: 'Datos inválidos.' }, 400);
-            const track = (await catalogue(env, url.origin)).find(item => item.id === input.setId);
-            if (!track) return reply({ error: 'Set no encontrado.' }, 404);
+            if (['manifesto_view', 'manifesto_language', 'manifesto_end', 'manifesto_share'].includes(input?.event)) {
+                if (input.setId !== undefined || !['en','es'].includes(input.language) || !['web','app'].includes(input.mode)
+                    || (input.event === 'manifesto_share' ? !input.detail || !shareDetails.has(input.detail) : input.detail !== '')) {
+                    return reply({ error: 'Datos del manifiesto inválidos.' }, 400);
+                }
+                let detail = input.detail;
+                if (input.event === 'manifesto_view') detail = trafficDetail(request, input.mode, input.source, input.language);
+                if (input.event === 'manifesto_language') detail = input.language;
+                await ensureAnalyticsSchema(env);
+                await env.SITE_DB.batch([dailyCount(env.SITE_DB, input.event, '', detail), pruneDaily(env.SITE_DB)]);
+                return reply({ counted: true });
+            }
+            if (!events.has(input?.event) || typeof input.setId !== 'string' || !/^[a-f0-9]{20}$/.test(input.setId)
+                || (input.event === 'share' ? !shareDetails.has(input.detail) : input.detail !== '')
+                || (input.mode !== undefined && !['web','app'].includes(input.mode))) return reply({ error: 'Datos inválidos.' }, 400);
+            // Saved sets can be validated without listing R2 or loading waveform data.
+            const saved = (await env.SITE_DB.prepare('SELECT published FROM sets WHERE id = ?').bind(input.setId).all()).results[0];
+            const published = saved ? saved.published : (await catalogue(env, url.origin)).some(item => item.id === input.setId);
+            if (!published) return reply({ error: 'Set no encontrado.' }, 404);
             await ensureAnalyticsSchema(env);
-            await env.SITE_DB.batch([
-                env.SITE_DB.prepare("INSERT INTO analytics_daily (day,event,set_id,detail,count) VALUES (date('now'),?,?,?,1) ON CONFLICT(day,event,set_id,detail) DO UPDATE SET count=count+1").bind(input.event, input.setId, input.detail),
-                env.SITE_DB.prepare("DELETE FROM analytics_daily WHERE day < date('now', '-400 days')")
-            ]);
+            const detail = ['play_start', 'favorite_add'].includes(input.event) ? trafficDetail(request, input.mode) : input.detail;
+            const db = env.SITE_DB;
+            const batch = [dailyCount(db, input.event, input.setId, detail), pruneDaily(db)];
+            if (input.event === 'play_start') {
+                const token = await listenerToken(request, db);
+                batch.push(pruneListeners(db));
+                if (token) batch.push(db.prepare("INSERT OR IGNORE INTO listener_networks (day,token) VALUES (date('now'),?)").bind(token));
+            }
+            await db.batch(batch);
+            if (input.event === 'play_start') {
+                try {
+                    const { results } = await db.prepare("SELECT SUM(count) AS total FROM analytics_daily WHERE event='play_start' AND set_id=?").bind(input.setId).all();
+                    return reply({ counted: true, playCount: Number(results[0]?.total || 0) });
+                } catch { /* The play was already recorded. */ }
+            }
             return reply({ counted: true });
         }
         const match = path.match(/^\/sets\/([a-f0-9]{20})\/likes$/);
-        if (match && ['GET', 'PUT'].includes(request.method)) {
+        const isManifesto = path === '/manifesto/likes';
+        if ((match || isManifesto) && ['GET', 'PUT'].includes(request.method)) {
             if (!env.SITE_DB) return reply({ error: 'Likes unavailable' }, 503);
-            const track = (await catalogue(env, url.origin)).find(item => item.id === match[1]);
-            if (!track) return reply({ error: 'Set not found' }, 404);
-            if (request.method === 'GET') return reply({ count: track.likes });
+            // The reserved key cannot collide with any 20-digit hexadecimal set ID.
+            const id = isManifesto ? 'manifesto' : match[1];
+            const db = env.SITE_DB;
+            if (!isManifesto && !(await catalogue(env, url.origin)).some(item => item.id === id)) return reply({ error: 'Set not found' }, 404);
+            const count = db.prepare('SELECT COUNT(*) AS count FROM likes WHERE set_id = ?').bind(id);
+            if (request.method === 'GET') return reply((await count.all()).results[0]);
             if (!writeOriginAllowed(request, env)) return reply({ error: 'Origin not allowed' }, 403);
             let input;
             try { input = await readSmallJSON(request); } catch { return reply({ error: 'Invalid JSON' }, 400); }
-            if (!/^[a-f0-9-]{36}$/.test(input.visitor || '') || typeof input.liked !== 'boolean') return reply({ error: 'Invalid like' }, 400);
-            const visitor = await stableId(input.visitor);
-            const statements = [input.liked
-                ? env.SITE_DB.prepare('INSERT OR IGNORE INTO likes (set_id, visitor_id) VALUES (?, ?)').bind(track.id, visitor)
-                : env.SITE_DB.prepare('DELETE FROM likes WHERE set_id = ? AND visitor_id = ?').bind(track.id, visitor),
-                env.SITE_DB.prepare('SELECT COUNT(*) AS count FROM likes WHERE set_id = ?').bind(track.id)];
-            const results = await env.SITE_DB.batch(statements);
-            return reply({ count: results[1].results[0].count, liked: input.liked });
+            if (!validVisitor(input?.visitor) || typeof input.liked !== 'boolean') return reply({ error: 'Invalid like' }, 400);
+            const visitor = await stableId(isManifesto ? 'manifesto:' + input.visitor : input.visitor);
+            const event = (isManifesto ? 'manifesto_' : '') + (input.liked ? 'like_add' : 'like_remove');
+            await ensureAnalyticsSchema(env);
+            // Count the change only if the requested state differs inside this transaction.
+            const changed = input.liked ? 'NOT EXISTS' : 'EXISTS';
+            const results = await db.batch([
+                db.prepare(`INSERT INTO analytics_daily (day,event,set_id,detail,count)
+                    SELECT date('now'),?,?,?,1 WHERE ${changed} (SELECT 1 FROM likes WHERE set_id=? AND visitor_id=?)
+                    ${incrementDaily}`).bind(event, isManifesto ? '' : id,
+                        input.liked ? trafficDetail(request, input.mode) : '', id, visitor),
+                input.liked
+                    ? db.prepare('INSERT OR IGNORE INTO likes (set_id, visitor_id) VALUES (?, ?)').bind(id, visitor)
+                    : db.prepare('DELETE FROM likes WHERE set_id = ? AND visitor_id = ?').bind(id, visitor),
+                count
+            ]);
+            return reply({ count: results[2].results[0].count, liked: input.liked });
         }
         const communityMatch = path.match(/^\/sets\/([a-f0-9]{20})\/(community|comments|fire)$/);
         if (communityMatch) {
@@ -569,7 +819,7 @@ async function handleSetService(request, env) {
                 return reply({ count: results[1].results[0].count, reacted: input.reacted });
             }
             if (section === 'comments' && request.method === 'POST') {
-                const body = cleanCommunityText(input.body, 600);
+                const body = cleanCommunityText(input.body, 280);
                 const suppliedAuthor = typeof input.author === 'string' ? input.author.trim() : '';
                 const author = suppliedAuthor ? cleanCommunityText(suppliedAuthor, 32) : 'AnonymousFreak';
                 const rawPosition = input.positionSeconds;

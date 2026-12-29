@@ -331,7 +331,7 @@
         observer.observe(comments);
         refreshComments = () => { lastKey = ''; generation++; refresh(); };
         updateComments = refresh;
-        aside.append(stats, stamp, details);
+        aside.append(albumPanel.section, stats, stamp, details);
         return aside;
     }
 
@@ -353,32 +353,21 @@
     const categoryBar = node('div', 'nns-categories');
     categoryBar.setAttribute('role', 'group');
     categoryBar.setAttribute('aria-label', 'Filtrar por categoría');
-    const albumBar = node('div', 'nns-albums');
-    albumBar.setAttribute('role','group');
-    albumBar.setAttribute('aria-label','Filtrar por colección');
-    const rawLabel = /\braw[\s_-]*cut(?:['’]?s)?(?=$|[^a-z])/i;
-    function isRawCut(track) {
-        return rawLabel.test(track.name) || (track.tags || []).some(tag => rawLabel.test(tag))
-            || [track.slug, track.legacySlug].includes('rorganic-mork')
-            || /^rorganic\s*\/\s*mork$/i.test(track.name);
-    }
-    function hasLabel(track, pattern) {
-        return [track.name, track.slug, track.legacySlug, ...(track.tags || [])]
-            .some(value => value && pattern.test(value.replace(/[_-]+/g, ' ')));
-    }
-    const albums = new Map([
-        ["RAW CUT'S", isRawCut],
-        ['PROMO MIXES', track => hasLabel(track, /\bpromo(?:\s*mix(?:es)?)?\b/i)
-            || /^side b$/i.test(track.name)]
-    ]);
+    const albums = new Map(window.NCCSets.setAlbums.map(album => [album.id, track => window.NCCSets.belongsToAlbum(track,album.id)]));
+    const albumPanel = window.NCCSets.albumCards(value => {
+        if (playerState.favoritesOnly) favorites.click();
+        selectCategory(selectedCategory === value ? '' : value);
+        $('playlist').scrollIntoView({block:'nearest',behavior:'smooth'});
+    });
     let selectedCategory = '';
     function selectCategory(value) {
         if (albums.has(selectedCategory) || albums.has(value)) shuffled = null;
         selectedCategory = value;
-        for (const button of [...albumBar.children, ...categoryBar.children]) {
+        for (const button of categoryBar.children) {
             button.setAttribute('aria-pressed', String(button.value === value));
         }
         filter();
+        refreshAlbums();
         syncDock();
     }
     function addFilter(bar, button, value) {
@@ -392,10 +381,6 @@
             if (!value && playerState.favoritesOnly) favorites.click();
         });
         bar.append(button);
-    }
-    addFilter(albumBar, node('button', 'nns-album', 'ALL'), '');
-    for (const label of albums.keys()) {
-        addFilter(albumBar, node('button', 'nns-album', label), label);
     }
     for (const category of window.NCCSets.categories) {
         const button = node('button', 'nns-category');
@@ -412,7 +397,7 @@
     searchPanel.id = 'catalogue-search';
     searchPanel.append(searchBox, order);
     searchToggle.setAttribute('aria-controls', searchPanel.id);
-    favorites.before(albumBar, categoryBar, searchToggle, searchPanel);
+    favorites.before(categoryBar, searchToggle, searchPanel);
     function toggleSearch(open) {
         searchToggle.setAttribute('aria-expanded', String(open));
         searchPanel.hidden = !open;
@@ -437,22 +422,9 @@
     updateArtist();
     new MutationObserver(updateArtist).observe($('techno-title').parentElement, { subtree:true, childList:true });
     const tracksByKey = new Map();
-    const playCounts = new Map();
-    function setPlayCount(id, count) {
-        if (!id || !Number.isSafeInteger(count) || count < 0) return;
-        playCounts.set(id, count);
-        for (const {track, row} of tracksByKey.values()) {
-            if (track.id === id) paintPlays(row.querySelector('.nns-plays'), id);
-        }
-    }
-    function paintPlays(el, id) {
-        if (!el) return;
-        const lang = document.documentElement.lang || 'en';
-        const label = ({es:'Reproducciones', ja:'再生回数'})[lang] || 'Plays';
-        const count = playCounts.get(id)?.toLocaleString(lang) ?? '—';
-        el.textContent = count;
-        el.setAttribute('aria-label', label + ' ' + count);
-        el.title = label + ' ' + count;
+    function refreshAlbums() {
+        const tracks = (getPlaylistById(playerState.filter)?.tracks || []).filter(track => track.published !== false && track.available !== false);
+        albumPanel.update(tracks, selectedCategory);
     }
     let active, pending;
     function tvTarget() {
@@ -487,7 +459,7 @@
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = original;
-        categoryBar.hidden = albumBar.hidden = searchToggle.hidden = original;
+        categoryBar.hidden = searchToggle.hidden = original;
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);
@@ -739,8 +711,9 @@
         const category = window.NCCSets.categoryForSet(track);
         if (root.dataset.layout === 'nns') {
             const meta = node('div','nns-set-meta');
-            const plays = node('span','nns-plays');
-            paintPlays(plays, track.id);
+            const plays = actions.querySelector('.set-play-count');
+            plays.classList.add('nns-plays');
+            if (window.NCCSets.isAdmin()) actions.append(window.NCCSets.editAction(track));
             meta.dataset.level = category;
             meta.append(plays, node('span','nns-genre','#' + window.NCCSets.categoryLabel(category)));
             row.append(meta);
@@ -903,10 +876,6 @@
     }
     apply(initial);
     window.NCCSkins = {
-        setPlayCount,
-        countedPlay(id) {
-            if (playCounts.has(id)) setPlayCount(id, playCounts.get(id) + 1);
-        },
         refreshComments: () => refreshComments?.(),
         sync,
         waveformPath,
@@ -915,6 +884,7 @@
             if (root.dataset.skin === 'original' || playerState.filter === 'radio') return false;
             const grid = root.dataset.skin === 'youtube';
             if (root.dataset.skin === 'soundcloud') updateProfile();
+            refreshAlbums();
             updateEnergyOption(items);
             const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { database } from './helpers/database.mjs';
+import { FixedLengthStream } from './helpers/fixed-length-stream.mjs';
+globalThis.FixedLengthStream ??= FixedLengthStream;
 const source = readFileSync('cloudflare-worker.js', 'utf8');
 const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const entries = [
@@ -16,7 +18,7 @@ function env(sourceEntries = entries) {
         SITE_DB: database(), uploads,
         MY_BUCKET: {
             list: async ({ prefix }) => ({ objects: sourceEntries.filter(e => e.key.startsWith(prefix)), truncated: false }),
-            put: async (key, body, options) => { uploads.set(key, { body: new Uint8Array(body), options }); }
+            put: async (key, body, options) => { uploads.set(key, { body: new Uint8Array(await new Response(body).arrayBuffer()), options }); }
         }
     };
 }
@@ -50,6 +52,8 @@ test('public likes are idempotent, reversible and shared across visitors', async
     assert.equal((await tracks(environment))[0].likes, 2);
     assert.equal((await (await like({ visitor, liked: false })).json()).count, 1);
     assert.equal((await (await like({ visitor, liked: false })).json()).count, 1);
+    const changes = environment.SITE_DB.db.prepare('SELECT event, SUM(count) AS n FROM analytics_daily GROUP BY event').all();
+    assert.deepEqual(Object.fromEntries(changes.map(row => [row.event, row.n])), { like_add: 2, like_remove: 1 });
 });
 test('concurrent distinct likes are not lost', async () => {
     const environment = env(), [track] = await tracks(environment);
@@ -107,7 +111,7 @@ test('published tracklists remain in the archive after their audio is removed', 
 });
 test('editing and export fail closed without verified administrator identity', async () => {
     const environment = env(), [track] = await tracks(environment);
-    for (const path of ['/admin/sets', '/admin/export', '/admin/session']) assert.equal((await worker.fetch(req(path), environment)).status, 401);
+    for (const path of ['/admin/sets', '/admin/export', '/admin/session', '/admin/analytics?days=30']) assert.equal((await worker.fetch(req(path), environment)).status, 401);
     assert.equal((await worker.fetch(req(`/admin/sets/${track.id}`, 'PUT', { title: 'Bad' }, { 'Cf-Access-Jwt-Assertion': 'forged' }), environment)).status, 401);
     assert.equal((await tracks(environment))[0].name, track.name);
 });
@@ -132,16 +136,42 @@ test('signed admin saves validate JWT, preserve every old slug and reject stale 
         const claims = { iss: 'https://ncc-test.cloudflareaccess.com', aud: ['test-aud'], email: environment.ADMIN_EMAIL, exp: Math.floor(Date.now()/1000)+600 };
         const token = await tokenFor(claims), headers = { 'Cf-Access-Jwt-Assertion': token };
         const [track] = await tracks(environment);
-        const upload = (kind, type, bytes) => worker.fetch(new Request(`https://ncc.ar/api/admin/sets/${track.id}/media/${kind}`, { method:'PUT', headers:{ Origin:'https://ncc.ar', 'Content-Type':type, ...headers }, body:new Uint8Array(bytes) }), environment);
+        const upload = (kind, type, body, length = body.length) => worker.fetch(new Request(`https://ncc.ar/api/admin/sets/${track.id}/media/${kind}`, {
+            method: 'PUT', headers: { Origin: 'https://ncc.ar', 'Content-Type': type, 'Content-Length': String(length), ...headers },
+            body: Array.isArray(body) ? new Uint8Array(body) : body, duplex: 'half'
+        }), environment);
         const poster = await upload('poster', 'image/png', [137,80,78,71,13,10,26,10]);
-        const video = await upload('video', 'video/mp4', [0,0,0,20,102,116,121,112,105,115,111,109]);
+        const videoHeader = [0,0,0,20,102,116,121,112,105,115,111,109];
+        const videoSize = 60_000_000;
+        let remaining = videoSize - videoHeader.length;
+        const videoBody = new ReadableStream({
+            start(controller) {
+                controller.enqueue(new Uint8Array(videoHeader.slice(0, 7)));
+                controller.enqueue(new Uint8Array(videoHeader.slice(7)));
+            },
+            pull(controller) {
+                if (remaining === 0) { controller.close(); return; }
+                const chunk = new Uint8Array(Math.min(256 * 1024, remaining));
+                remaining -= chunk.length;
+                controller.enqueue(chunk);
+            }
+        });
+        const video = await upload('video', 'video/mp4', videoBody, videoSize);
         assert.equal(poster.status, 200); assert.equal(video.status, 200);
         const posterData = await poster.json(), videoData = await video.json();
         assert.equal(posterData.key, `__site/set-media/${track.id}/poster.png`);
         assert.equal(videoData.key, `__site/set-media/${track.id}/animation.mp4`);
         assert.equal(environment.uploads.size, 2);
+        const storedVideo = environment.uploads.get(videoData.key).body;
+        assert.equal(storedVideo.length, videoSize);
+        assert.deepEqual([...storedVideo.slice(0, videoHeader.length)], videoHeader);
+        const oversized = await upload('video', 'video/mp4', videoHeader, 90_000_001);
+        assert.equal(oversized.status, 400);
+        assert.match((await oversized.json()).error, /90 MB/);
+        assert.equal((await upload('video', 'video/mp4', videoHeader, videoHeader.length + 1)).status, 503);
+        assert.equal(environment.uploads.get(videoData.key).body, storedVideo);
         assert.equal((await upload('poster', 'image/jpeg', [137,80,78,71,13,10,26,10])).status, 400);
-        assert.equal((await upload('video', 'video/mp4', [0,1,2,3])).status, 400);
+        assert.equal((await upload('video', 'video/mp4', Array(12).fill(0))).status, 400);
         const input = { title: 'Renamed', slug: track.slug, date: '2026-09-19', tags: ['techno', 'live'], sortOrder: null, tracklist: ['Artist — Track'], notes: 'Opening set\n\nBooking · info@ncc.ar', animationPosterKey:posterData.key, animationVideoKey:videoData.key, published: true, version: 0 };
         assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', input, headers), environment)).status, 200);
         const saved = (await tracks(environment)).find(item => item.id === track.id); assert.equal(saved.name, 'Renamed'); assert.equal(saved.slug, track.slug); assert.equal(saved.version, 1); assert.deepEqual(saved.tags, ['techno', 'live']);
@@ -153,9 +183,10 @@ test('signed admin saves validate JWT, preserve every old slug and reject stale 
         assert.equal(saved.animationPosterKey, posterData.key); assert.equal(new URL(saved.animationPosterUrl).pathname.endsWith('/poster.png'), true); assert.match(saved.animationPosterUrl, /\?v=1$/);
         assert.equal(saved.animationVideoKey, videoData.key); assert.equal(new URL(saved.animationVideoUrl).pathname.endsWith('/animation.mp4'), true); assert.match(saved.animationVideoUrl, /\?v=1$/);
         assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', input, headers), environment)).status, 409);
-        const renamed = { ...input, slug: 'warehouse-night', version: 1 };
+        const renamed = { ...input, notes: undefined, slug: 'warehouse-night', version: 1 };
         assert.equal((await worker.fetch(req('/admin/sets/'+track.id, 'PUT', renamed, headers), environment)).status, 200);
         assert.equal((await tracks(environment)).find(item => item.id === track.id).slug, 'warehouse-night');
+        assert.equal((await tracks(environment)).find(item => item.id === track.id).notes, input.notes);
         for (const oldSlug of [track.slug, track.legacySlug]) {
             const redirected = await worker.fetch(new Request('https://ncc.ar/set/' + oldSlug), environment);
             assert.equal(redirected.status, 301); assert.equal(redirected.headers.get('Location'), 'https://ncc.ar/set/warehouse-night');
@@ -196,8 +227,17 @@ test('signed admin saves validate JWT, preserve every old slug and reject stale 
         assert.equal((await worker.fetch(req('/analytics', 'POST', { event:'unknown', setId:track.id, detail:'' }), environment)).status, 400);
         const analytics = await (await worker.fetch(req('/admin/analytics?days=30', 'GET', null, headers), environment)).json();
         assert.equal(analytics.totals.find(item => item.event === 'play_start').count, 2);
+        const publicSets = await (await worker.fetch(req('/sets'), environment)).json();
+        assert.equal(publicSets.tracks.find(item => item.id === track.id).playCount, 2);
+        assert.ok(publicSets.tracks.every(item => Number.isSafeInteger(item.playCount)));
+        const adminSets = await (await worker.fetch(req('/admin/sets', 'GET', null, headers), environment)).json();
+        assert.equal(adminSets.tracks.find(item => item.id === track.id).playCount, 2);
+        assert.ok(adminSets.tracks.every(item => Number.isSafeInteger(item.playCount)));
+
         assert.equal(analytics.totals.find(item => item.event === 'play_complete').count, 1);
         assert.deepEqual(analytics.shares, [{ detail:'instagram', count:1 }]);
+        await checkDashboard(environment, headers, track);
+        await checkManifestoDashboard(environment, headers);
         const originalContent = await (await worker.fetch(req('/content'), environment)).json();
         assert.equal(originalContent.version, 0);
         const content = structuredClone(originalContent.content); content.about.body = 'Una biografía editada'; content.tour.body = '20.10.2026 · Buenos Aires';
@@ -261,6 +301,138 @@ test('dynamic sitemap lists every published short set URL', async () => {
     for (const track of current) assert.ok(xml.includes(`<loc>https://ncc.ar/set/${track.slug}</loc>`));
     assert.doesNotMatch(xml, /ncc-records-/);
 });
+
+async function checkDashboard(environment, headers, track) {
+    const db = environment.SITE_DB.db;
+    const client = { 'User-Agent': 'Mozilla/5.0 (Linux; Android) Chrome/124.0 Mobile Safari/537.36' };
+    const send = (event, fields = {}) => worker.fetch(req('/analytics', 'POST',
+        { event, setId: track.id, detail: '', mode: 'app', ...fields }, client), environment);
+    for (const event of ['favorite_add', 'favorite_remove', 'favorite_add', 'play_start']) {
+        assert.equal((await send(event)).status, 200);
+    }
+    assert.equal((await send('like_add')).status, 400);
+    assert.equal((await send('visit')).status, 400);
+    assert.equal((await send('favorite_add', {mode:'<script>'})).status, 400);
+    assert.equal((await send('favorite_add', {detail:'unknown'})).status, 400);
+    assert.equal((await send('favorite_add', {setId:'0'.repeat(20)})).status, 404);
+    const like = req(`/sets/${track.id}/likes`, 'PUT', {visitor, liked:true, mode:'web'}, client);
+    assert.equal((await worker.fetch(like, environment)).status, 200);
+    db.prepare("INSERT INTO analytics_daily VALUES (date('now','-5 days'),'play_start',?,'',10)").run(track.id);
+    environment.MY_BUCKET.get = async () => ({ json:async () => ({count: 530}) });
+    const visit = () => worker.fetch(new Request('https://worker.example/visits?mode=web', {
+        method: 'POST', headers: {Origin:'https://ncc.ar', 'CF-Connecting-IP':'192.0.2.93', ...client}
+    }), environment);
+    assert.ok((await visit()).ok);
+    db.exec('UPDATE visit_networks SET last_seen=last_seen-2100');
+    assert.ok((await visit()).ok);
+    assert.ok((await visit()).ok);
+    const get = async days => {
+        const response = await worker.fetch(req('/admin/analytics?days='+days, 'GET', null, headers), environment);
+        assert.ok(response.ok);
+        assert.equal(response.headers.get('Cache-Control'),'no-store');
+        const text = await response.text();
+        assert.doesNotMatch(text, /visitor|token|secret|192\.0\.2\.93|Mozilla/);
+        assert.ok(!text.includes(db.prepare('SELECT token FROM visit_networks').get().token));
+        return JSON.parse(text);
+    };
+    const report = await get(1);
+    assert.equal(report.visits.new, 1);
+    assert.equal(report.visits.return, 1);
+    assert.equal(report.visits.unique, 1);
+    assert.equal(report.visits.total, 532);
+    assert.ok(report.daily.every(row => row.day === report.visits.today));
+    assert.equal(report.totals.find(i => i.event === 'page_view').count, 3);
+    assert.ok(report.sets.every(row => row.setId === track.id));
+    assert.equal(report.sets.find(i => i.event === 'play_start').count, 3);
+    assert.equal(report.sets.find(i => i.event === 'favorite_add').count, 2);
+    assert.equal(report.sets.find(i => i.event === 'favorite_remove').count, 1);
+    assert.equal(report.sets.find(i => i.event === 'like_add').count, 1);
+    assert.deepEqual(report.likes, [{setId:track.id, count:1}]);
+    const source = (event, dimension, value) => report.sources.find(row =>
+        row.event === event && row.setId === track.id && row.dimension === dimension && row.value === value)?.count;
+    assert.equal(source('favorite_add', 'mode', 'App instalada'), 2);
+    assert.equal(source('favorite_add', 'device', 'Celular'), 2);
+    assert.equal(source('favorite_add', 'browser', 'Chrome / Chromium'), 2);
+    assert.equal(source('like_add', 'mode', 'Navegador'), 1);
+    assert.equal((await get(7)).totals.find(i => i.event === 'play_start').count, 13);
+    assert.equal((await get(90)).days, 90);
+    assert.equal(report.audience.listeners, 0); // Prior plays lacked an edge address.
+    assert.equal(report.audience.daily.find(i => i.event === 'new').count, 1);
+    assert.equal(report.audience.daily.find(i => i.event === 'unique').count, 1);
+    const play = async (ip, id = track.id) => {
+        const response = await worker.fetch(req('/analytics','POST', { event:'play_start', setId:id, detail:'', mode:'web' },
+            { 'CF-Connecting-IP':ip }), environment);
+        assert.equal(response.status, 200);
+    };
+    const other = (await tracks(environment)).find(item => item.id !== track.id);
+    await play('192.0.2.93');
+    const stored = db.prepare('SELECT * FROM listener_networks').get();
+    assert.deepEqual(Object.keys(stored), ['day','token']);
+    assert.notEqual(stored.token, db.prepare('SELECT token FROM visit_networks').get().token);
+    db.exec("UPDATE listener_networks SET day=date('now','-1 day'); INSERT INTO listener_networks VALUES(date('now','-90 days'),'expired')");
+    await play('192.0.2.93', other.id);
+    await play('192.0.2.93');
+    await play('2001:db8::1');
+    await play('2001:0DB8::01');
+    await play('invalid');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM listener_networks').get().n, 3);
+    const week = await get(7);
+    assert.equal(week.audience.listeners, 2);
+    assert.equal(week.visits.total, 532);
+    assert.equal(JSON.stringify(week).includes(stored.token), false);
+    assert.deepEqual(week.audience.daily.filter(i => i.event === 'listeners').map(i => i.count).sort(), [1,2]);
+    assert.equal((await get(1)).audience.listeners, 2);
+}
+
+test('Manifesto has one reversible like per browser across languages, separate from all sets', async () => {
+    const environment = env();
+    const path = '/manifesto/likes';
+    const send = (liked, extra = {}, headers = {}) => worker.fetch(req(path, 'PUT', { visitor, liked, mode:'web', ...extra }, headers), environment);
+    const count = async () => (await (await worker.fetch(req(path), environment)).json()).count;
+    assert.equal(await count(), 0);
+    assert.equal((await send(true, {}, { Origin:'https://foreign.example' })).status, 403);
+    assert.equal((await send(true, { visitor:'invalid' })).status, 400);
+    assert.equal((await send('yes')).status, 400);
+    assert.equal(await count(), 0);
+    await Promise.all([send(true, {language:'en'}), send(true, {language:'es'})]);
+    assert.equal(await count(), 1);
+    assert.equal((await send(true, {visitor:'b1234567-abcd-1234-abcd-123456789abc'})).status, 200);
+    assert.equal(await count(), 2);
+    assert.ok((await tracks(environment)).every(item => item.likes === 0));
+    await send(false); await send(false);
+    assert.equal(await count(), 1);
+    const changes = environment.SITE_DB.db.prepare('SELECT event, SUM(count) AS n FROM analytics_daily GROUP BY event').all();
+    assert.deepEqual(Object.fromEntries(changes.map(row => [row.event, row.n])), { manifesto_like_add:2, manifesto_like_remove:1 });
+});
+
+async function checkManifestoDashboard(environment, headers) {
+    const send = (event, fields = {}) => worker.fetch(req('/analytics', 'POST',
+        { event, detail:'', mode:'web', language:'en', source:'google', ...fields }, { 'User-Agent':'Mobile Safari/604.1' }), environment);
+    for (const [event, fields] of [
+        ['manifesto_view'], ['manifesto_view', {language:'es',mode:'app'}],
+        ['manifesto_language', {language:'es'}], ['manifesto_end'], ['manifesto_share', {detail:'whatsapp'}]
+    ]) assert.equal((await send(event, fields)).status, 200);
+    for (const [event, fields] of [
+        ['manifesto_view',{setId:'0'.repeat(20)}], ['manifesto_language',{language:'fr'}],
+        ['manifesto_share',{detail:'non-platform'}], ['manifesto_like_add'], ['manifesto_view',{mode:'arbitrary'}]
+    ]) assert.equal((await send(event, fields)).status, 400);
+    assert.ok((await worker.fetch(req('/manifesto/likes','PUT',{visitor,liked:true,mode:'web'}),environment)).ok);
+    const report = await (await worker.fetch(req('/admin/analytics?days=7','GET',null,headers),environment)).json();
+    assert.deepEqual(report.manifesto,{
+        likes:1, views:{en:1,es:1}, switches:{en:0,es:1}, shares:[{detail:'whatsapp',count:1}]
+    });
+    assert.equal(report.likes.length, 1);
+    assert.equal(report.likes[0].count, 1);
+    assert.deepEqual(report.shares, [{detail:'instagram',count:1}]);
+    assert.ok(report.sets.every(row => row.setId && !row.event.startsWith('manifesto_')));
+    assert.equal(report.totals.find(i => i.event === 'manifesto_view').count, 2);
+    assert.equal(report.totals.find(i => i.event === 'manifesto_end').count, 1);
+    assert.equal(report.totals.find(i => i.event === 'manifesto_like_add').count, 1);
+    assert.equal(report.totals.find(i => i.event === 'like_add').count, 1);
+    assert.equal(report.sources.find(i => i.event==='manifesto_view' && i.dimension==='browser' && i.value==='Safari').count, 2);
+    assert.equal(report.sources.find(i => i.event==='manifesto_view' && i.dimension==='source' && i.value==='google').count, 2);
+    assert.equal(report.sources.find(i => i.event==='manifesto_like_add' && i.dimension==='mode').value, 'Navegador');
+}
 
 test('shared set uses its own poster, skips legacy notes and escapes replacement tokens', async t => {
     const environment = env(), [track] = await tracks(environment);

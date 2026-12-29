@@ -9,6 +9,7 @@
         ["Manifiesto","Manifesto","マニフェスト"],
         ["Redes sociales de Nicolás Cardú","Nicolás Cardú’s social links","Nicolás CardúのSNS"],
         ["Telegram · Descargar sets","Telegram · Download sets","Telegram · セットをダウンロード"],
+        ["Álbumes","Albums","アルバム"],
         ["Filtrar por colección","Filter by collection","コレクションで絞り込む"],
         ["Favoritos guardados en este navegador","Favorites saved in this browser","このブラウザに保存したお気に入り"],
         ["Favoritos","Favorites","お気に入り"],

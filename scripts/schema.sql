@@ -73,6 +73,34 @@ CREATE TABLE IF NOT EXISTS analytics_daily (
 );
 CREATE INDEX IF NOT EXISTS analytics_daily_day ON analytics_daily (day DESC);
 
+-- The public total starts at the legacy R2 count. Only the Worker uses the HMAC key.
+CREATE TABLE IF NOT EXISTS visit_counter (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  total INTEGER NOT NULL,
+  secret TEXT NOT NULL,
+  started TEXT NOT NULL DEFAULT (date('now'))
+);
+-- Rolling 90-day IP pseudonyms, separate from all set activity and traffic sources.
+CREATE TABLE IF NOT EXISTS visit_networks (
+  day TEXT NOT NULL,
+  token TEXT NOT NULL,
+  last_seen INTEGER NOT NULL,
+  PRIMARY KEY (day, token)
+);
+CREATE INDEX IF NOT EXISTS visit_networks_lookup ON visit_networks (token, last_seen DESC);
+
+-- Separate key for 90-day listener counts. No set or visit identifiers.
+CREATE TABLE IF NOT EXISTS listener_tracking (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  started TEXT NOT NULL DEFAULT (date('now')),
+  secret TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS listener_networks (
+  day TEXT NOT NULL,
+  token TEXT NOT NULL,
+  PRIMARY KEY (day, token)
+);
+
 CREATE TABLE IF NOT EXISTS site_content (
   id TEXT PRIMARY KEY CHECK (id = 'main'),
   content TEXT NOT NULL,

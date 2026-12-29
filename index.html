@@ -82,8 +82,8 @@
                 ]
             }
         </script>
-        <link rel="stylesheet" href="styles.css?v=20261228raw">
-        <link rel="stylesheet" href="skins.css?v=20261229installright">
+        <link rel="stylesheet" href="styles.css?v=20261229albums">
+        <link rel="stylesheet" href="skins.css?v=20261229albums">
         <link rel="manifest" href="manifest.webmanifest">
         <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icons/icon-192-v2.png">
         <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icons/apple-touch-icon-v2.png">
@@ -227,7 +227,10 @@
                     <button type="button" class="filter-button active" data-manifesto-lang="en" aria-pressed="true" aria-controls="manifesto-en" lang="en">English</button>
                     <button type="button" class="filter-button" data-manifesto-lang="es" aria-pressed="false" aria-controls="manifesto-es" lang="es">Español</button>
                 </div>
-                <div class="manifesto-share-top"><button type="button" class="manifesto-share track-action" data-share-manifesto><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span>SHARE MANIFESTO</span></button></div>
+                <div class="manifesto-share-top manifesto-actions">
+                    <button type="button" class="manifesto-like track-action" data-like-manifesto aria-label="Me gusta el manifiesto" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span class="like-count">—</span></button>
+                    <button type="button" class="manifesto-share track-action" data-share-manifesto><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span>SHARE MANIFESTO</span></button>
+                </div>
 
                 <article id="manifesto-en" lang="en" aria-labelledby="manifesto-title-en">
                     <h2 id="manifesto-title-en">A RAVER'S MANIFESTO</h2>
@@ -249,7 +252,10 @@
                     <p>Hasta que el sol salga y nos queme los ojos al revelar la realidad distópica del mundo que han creado para nosotros, bailamos con intensidad junto a nuestros hermanos y hermanas para celebrar nuestra vida, nuestra cultura y los valores en los que creemos: Paz, Amor, Libertad, Tolerancia, Unidad, Armonía, Expresión, Responsabilidad y Respeto.</p>
                     <p>Nuestro enemigo elegido es la ignorancia. Nuestra arma elegida es la información. Nuestro delito elegido es quebrantar y desafiar cualquier ley que crean necesario imponer para impedirnos celebrar nuestra existencia. Pero sepan que, aunque puedan cerrar una fiesta cualquiera, en una noche cualquiera, en una ciudad cualquiera, en cualquier país o continente de este hermoso planeta, nunca podrán detener la fiesta entera. No tienen acceso a ese interruptor, por más que crean lo contrario...</p><p>La música nunca se detendrá. </p><p>El latido nunca se apagará.</p><p>La fiesta nunca se acabará.</p><p> Soy un raver y este es mi manifiesto.</p>
                 </article>
-            <div class="manifesto-share-bottom"><button type="button" class="manifesto-share track-action" data-share-manifesto><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span>SHARE MANIFESTO</span></button></div>
+                <div class="manifesto-share-bottom manifesto-actions">
+                    <button type="button" class="manifesto-like track-action" data-like-manifesto aria-label="Me gusta el manifiesto" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span class="like-count">—</span></button>
+                    <button type="button" class="manifesto-share track-action" data-share-manifesto><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span>SHARE MANIFESTO</span></button>
+                </div>
             </section>
             <footer class="page-footer">
                 <span>© 2026 NCC Music</span>
@@ -275,7 +281,7 @@
                             <span class="expanded-skull-control" aria-hidden="true"><svg class="icon"><use href="#i-play"></use></svg></span>
                         </button>
                     </div>
-                    <div id="now-player-community-slot">
+                    <div class="expanded-set-metrics" id="expanded-set-metrics"></div><div id="now-player-community-slot">
                         <div class="community-shell" id="community-shell">
                             <div class="waveform-action-row">
                                 <div class="comment-user-compact">
@@ -305,21 +311,21 @@
         </section>
         <section class="player-dock" aria-label="Reproductor de música"><div class="now-playing"><img id="now-cover" src="assets/social/calavera-metalica.webp" alt="Abrir reproductor ampliado" class="now-cover" role="button" tabindex="0" decoding="async"><div class="now-info" id="now-info"><span id="player-mode" class="player-mode">LISTO PARA ESCUCHAR</span><p id="track-artist">CARDÚ</p><h2><button type="button" id="track-name" class="track-name-button" aria-label="Elegí un set para abrir el reproductor" disabled>Elegí un set</button></h2></div><button type="button" id="expand-player" class="expand-player" aria-label="Abrir reproductor ampliado" aria-controls="now-player" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
             <div class="transport"><div class="transport-buttons"><button class="icon-button" id="prev-button" aria-label="Set anterior" title="Set anterior"><svg class="icon"><use href="#i-prev"/></svg></button><button class="play-button" id="play-button" aria-label="Reproducir" title="Reproducir" disabled><svg class="icon"><use href="#i-play"/></svg></button><button class="icon-button" id="next-button" aria-label="Siguiente set" title="Siguiente set"><svg class="icon"><use href="#i-next"/></svg></button></div><div class="progress-control"><span id="current-time">0:00</span><input type="range" id="seek-slider" min="0" max="1000" value="0" aria-label="Posición de reproducción" disabled><span id="duration">--:--</span></div></div>
-            <div class="player-options"><button id="waveform-toggle" class="icon-button" aria-label="Mostrar forma de onda" aria-expanded="false" aria-controls="waveform-panel" title="Forma de onda"><svg class="icon"><use href="#i-wave"/></svg></button><div class="volume-control"><button id="mute-button" class="icon-button" aria-label="Silenciar" title="Silenciar"><svg class="icon"><use href="#i-volume"/></svg></button><div class="volume-popover"><label class="sr-only" for="volume-slider">Volumen</label><input type="range" id="volume-slider" min="0" max="100" value="100" orient="vertical" aria-orientation="vertical"><span id="volume-value" class="sr-only">100%</span></div></div><div class="player-preferences" role="group" aria-label="Preferencias del set actual"><button type="button" id="player-like" class="track-action" aria-label="Me gusta" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Me gusta</span></button></div></div>
+            <div class="player-options"><button id="waveform-toggle" class="icon-button" aria-label="Mostrar forma de onda" aria-expanded="false" aria-controls="waveform-panel" title="Forma de onda"><svg class="icon"><use href="#i-wave"/></svg></button><div class="volume-control"><button id="mute-button" class="icon-button" aria-label="Silenciar" title="Silenciar"><svg class="icon"><use href="#i-volume"/></svg></button><div class="volume-popover"><label class="sr-only" for="volume-slider">Volumen</label><input type="range" id="volume-slider" min="0" max="100" value="100" orient="vertical" aria-orientation="vertical"><span id="volume-value" class="sr-only">100%</span></div></div><div class="player-preferences" role="group" aria-label="Preferencias del set actual"><span class="set-play-count" id="player-play-count" hidden><span class="play-count-icon" aria-hidden="true"></span><span class="play-count-number"></span></span><button type="button" id="player-like" class="track-action" aria-label="Me gusta" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Me gusta</span></button></div></div>
             <div class="waveform-panel" id="waveform-panel" hidden><span class="eyebrow">FORMA DE ONDA</span><canvas id="waveform-canvas" width="960" height="96" role="slider" aria-label="Progreso del audio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></canvas><p id="waveform-status" role="status">Elegí un set para ver su forma de onda.</p></div>
             <p id="player-message" class="player-message" role="status" hidden></p>
         </section>
         <audio id="audio-player" preload="metadata"></audio>
-        <script src="js/waveform-stream.js?v=20261225audio2"></script>
-        <script src="js/gdrive-player.js?v=20261229expand"></script>
+        <script src="js/waveform-stream.js?v=20261225audio"></script>
+        <script src="js/gdrive-player.js?v=20261229albums"></script>
         <script src="js/detail-waveform.js?v=20261228emoji"></script>
         <script src="js/tracklist-search.js?v=20260921b"></script>
         <script src="js/instagram-clip.js?v=20261228raw2"></script>
-        <script src="js/sets.js?v=20261229plays"></script>
+        <script src="js/sets.js?v=20261229albums"></script>
         <script src="js/content.js?v=20261229about"></script>
-        <script src="js/visits.js?v=20260914"></script>
-        <script src="js/sc-language.js?v=20261229about"></script>
-        <script src="js/skins.js?v=20261229installright"></script>
+        <script src="js/visits.js?v=20261224audience"></script>
+        <script src="js/sc-language.js?v=20261229albums"></script>
+        <script src="js/skins.js?v=20261229albums"></script>
         <script src="js/pwa.js?v=20261229install"></script>
     </body>
 </html>
