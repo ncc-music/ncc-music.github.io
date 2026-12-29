@@ -924,9 +924,10 @@ html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
 @media(max-width:420px) {
     [data-layout="original"] .ncc-home .install-app::after { display:none; }
 }
-@media(max-width:359px) {
-    .ncc-home .install-app::after { display:none; }
-    .ncc-home .install-app { min-width:34px; }
+@media(max-width:460px) {
+    .ncc-home .install-app { flex-direction:column; gap:1px; width:34px; padding:0; }
+    .ncc-home .install-app::after { font-size:9px; line-height:1; letter-spacing:.05em; }
+    [data-layout="nns"] .site-header .brand { width:30px; height:30px; margin-right:4px; }
 }
 
 /* NNS keeps the banner and its tabs together across routes. */
