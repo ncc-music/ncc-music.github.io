@@ -999,11 +999,36 @@
             }
         });
     }
+    // Manual categories are stored as the first uppercase tag in the existing set API.
+    const categories = ['CHILL', 'TECHNO', 'INDUSTRIAL'];
+    const industrialSets = new Set(['raw-preview-001', 'raw-promo002', 'rorganic-mork',
+        'cardu-raw-cut-00', 'cardu-raw-cut-01', 'promo-mix-side-b', '42wick-friends', '45percy']);
+    function categoryForSet(track) {
+        const tags = track.tags || [];
+        if (categories.includes(tags[0])) return tags[0];
+        const labels = tags.map(tag => tag.trim().toUpperCase().replace(/[-_]+/g, ' '));
+        if (labels.some(label => /^(INDUSTRIAL|INDUSTRIAL TECHNO)$/.test(label))) return 'INDUSTRIAL';
+        if (labels.some(label => /^(CHILL|CHILL ?OUT|AMBIENT)$/.test(label))) return 'CHILL';
+        if (labels.includes('TECHNO')) return 'TECHNO';
+        if (industrialSets.has(track.slug) || industrialSets.has(track.legacySlug)) return 'INDUSTRIAL';
+        if (/\b(chill( ?out)?|warm[ -]?up|ambient)\b/i.test(track.name)) return 'CHILL';
+        return 'TECHNO';
+    }
+    function editorTags(value, category) {
+        const tags = value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
+        if (categories.includes(category)) tags.unshift(category);
+        const unique = [...new Set(tags)];
+        if (unique.length > 12) throw new Error('Se admiten hasta 12 etiquetas, incluida la categoría.');
+        return unique;
+    }
     function editSet(track) {
         editorTrack = { ...(adminTracks.find(item => item.id === track.id) || track) };
         $('edit-title').value = editorTrack.name; $('edit-date').value = editorTrack.date || '';
         $('edit-slug').value = editorTrack.slug || '';
-        $('edit-tags').value = (editorTrack.tags || []).join(', ');
+        const tags = [...(editorTrack.tags || [])];
+        $('edit-category').value = categories.includes(tags[0]) ? tags.shift() : '';
+        $('edit-category').options[0].textContent = 'Automática · ' + categoryForSet({ ...editorTrack, tags });
+        $('edit-tags').value = tags.join(', ');
         $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
         $('edit-animation-poster').value = ''; $('edit-animation-video').value = '';
@@ -1030,6 +1055,7 @@
         event.preventDefault(); if (!editorTrack || $('save-set').disabled) return;
         const button = $('save-set'); button.disabled = $('choose-audio').disabled = true; $('edit-status').textContent = 'Guardando…';
         try {
+            const tags = editorTags($('edit-tags').value, $('edit-category').value);
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
             if (posterFile && (posterFile.type !== 'image/png' || posterFile.size > 5 * 1024 * 1024)) throw new Error('Elegí una imagen PNG de hasta 5 MB.');
@@ -1042,7 +1068,6 @@
                 editorTrack.peaks = await analyzeFLAC(editorTrack, undefined, progress => { $('edit-status').textContent = `Preparando waveform… ${progress}%`; });
             }
             $('edit-status').textContent = 'Guardando…';
-            const tags = [...new Set($('edit-tags').value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean))];
             const slug = $('edit-slug').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
             const notes = $('edit-notes').value.trim();
             const tracklist = $('edit-tracklist').value.split('\n').map(line => line.trim()).filter(Boolean);
@@ -1310,7 +1335,7 @@
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
         editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><label for="edit-date">Fecha</label><input id="edit-date" type="date"><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+        form.innerHTML = '<label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><label for="edit-date">Fecha</label><input id="edit-date" type="date"><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
             + '<fieldset class="set-media-editor"><legend>Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar</button>';
@@ -1340,6 +1365,7 @@
             $('edit-status').textContent = '';
             field.focus();
         });
+        for (const category of categories) form.querySelector('#edit-category').add(new Option(category, category));
         form.addEventListener('submit', saveSet); editor.append(form); setupAudioReplacement(editor);
         $('admin-entry').addEventListener('click', async () => {
             if (admin) { navigate('/#control'); return; }
@@ -1350,5 +1376,5 @@
         request('/admin/session').then(() => loadAdmin()).catch(() => {});
         window.addEventListener('storage', event => { if (event.key === 'ncc-public-likes-v1') { try { socialLikes = new Set(JSON.parse(event.newValue || '[]')); syncSocial(); } catch {} } });
     });
-    window.NCCSets = { open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
+    window.NCCSets = { categories, categoryForSet, open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
 })();

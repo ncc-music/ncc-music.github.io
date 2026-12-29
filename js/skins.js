@@ -335,7 +335,54 @@
     }
     const energyOption = new Option('Intensidad', 'energy');
     order.addEventListener('change', () => renderCatalogue());
-    $('favorites-filter').before(searchBox, order);
+    const favorites = $('favorites-filter');
+    const categoryBar = node('div', 'nns-categories');
+    categoryBar.setAttribute('role', 'group');
+    categoryBar.setAttribute('aria-label', 'Filtrar por categoría');
+    let selectedCategory = '';
+    function selectCategory(value) {
+        selectedCategory = value;
+        for (const button of categoryBar.children) {
+            button.setAttribute('aria-pressed', String(button.value === value));
+        }
+        filter();
+    }
+    for (const category of window.NCCSets.categories) {
+        const button = node('button', 'nns-category', category);
+        button.type = 'button';
+        button.value = category;
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-controls', 'playlist');
+        button.addEventListener('click', () => selectCategory(selectedCategory === category ? '' : category));
+        categoryBar.append(button);
+    }
+    const searchToggle = node('button', 'nns-search-toggle');
+    searchToggle.type = 'button';
+    searchToggle.setAttribute('aria-label', 'Buscar y filtrar');
+    searchToggle.title = 'Buscar y filtrar';
+    searchToggle.append(searchBox.querySelector('svg').cloneNode(true));
+    const searchPanel = node('div', 'nns-search-panel');
+    searchPanel.id = 'catalogue-search';
+    searchPanel.append(searchBox, order);
+    searchToggle.setAttribute('aria-controls', searchPanel.id);
+    favorites.before(categoryBar, searchToggle, searchPanel);
+    function toggleSearch(open) {
+        searchToggle.setAttribute('aria-expanded', String(open));
+        searchPanel.hidden = !open;
+        if (open) search.focus();
+        else if (search.value) {
+            search.value = '';
+            filter();
+        }
+    }
+    searchToggle.addEventListener('click', () => toggleSearch(searchPanel.hidden));
+    searchPanel.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        toggleSearch(false);
+        searchToggle.focus();
+    });
+    $('playlist-count').parentElement.setAttribute('aria-live', 'polite');
     const updateArtist = () => {
         artist.textContent = $('techno-title').textContent;
         genre.textContent = $('techno-title').parentElement.querySelector('.collection-genres').textContent.replace(/[\[\]]/g, '');
@@ -376,7 +423,10 @@
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = original;
-        searchBox.hidden = order.hidden = original;
+        categoryBar.hidden = searchToggle.hidden = original;
+        if (original) searchPanel.after(favorites);
+        else searchPanel.append(favorites);
+        toggleSearch(false);
         tvControls.hidden = theme !== 'youtube';
         tagline.hidden = formats.hidden = true;
         const formatHost = layout === 'nns' ? profile : badges;
@@ -404,7 +454,7 @@
             }
         }
         if (original) {
-            search.value = '';
+            selectCategory('');
             order.value = 'recent';
         }
         waveObserver.disconnect();
@@ -424,13 +474,14 @@
         if (!empty.isConnected) return;
         const term = normalize(search.value);
         let count = 0;
-        for (const { row, keywords } of tracksByKey.values()) {
-            row.hidden = !keywords.includes(term);
+        for (const { row, keywords, category } of tracksByKey.values()) {
+            row.hidden = Boolean(selectedCategory && category !== selectedCategory) || !keywords.includes(term);
             if (!row.hidden) count++;
         }
         $('playlist-count').textContent = count;
         countLabel.textContent = count === 1 ? ' set' : ' sets';
         empty.hidden = count !== 0;
+        if (!count) empty.textContent = term ? 'No hay sets para esa búsqueda.' : 'No hay sets en esta categoría.';
         updateTvPlay();
     }
     search.addEventListener('input', filter);
@@ -553,7 +604,8 @@
     // Energy is curated in the existing tag editor, never guessed from BPM or titles.
     const energyLabels = ['CHILL', 'AFTER CHILL', 'SOFT', 'WARM UP', 'MAIN', 'AFTER HARD', 'PEAK TIME'];
     function energyIndex(track) {
-        for (const tag of track.tags || []) {
+        const tags = track.tags || [];
+        for (const tag of window.NCCSets.categories.includes(tags[0]) ? tags.slice(1) : tags) {
             const label = tag.toUpperCase().replace(/[\[\]\s_-]/g,'');
             const index = energyLabels.findIndex(text => text.replaceAll(' ', '') === label);
             if (index >= 0) return index;
@@ -619,8 +671,9 @@
         actions.append(list);
         const wave = grid ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
-        const keywords = normalize([track.name, ...(track.tags || []), ...(track.tracklist || [])].join(' '));
-        tracksByKey.set(track.key, { track, row, play, keywords, slider:wave?.slider, elapsed:wave?.elapsed });
+        const category = window.NCCSets.categoryForSet(track);
+        const keywords = normalize([track.name, category, ...(track.tags || []), ...(track.tracklist || [])].join(' '));
+        tracksByKey.set(track.key, { track, row, play, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
     }
     // Keep the transport, Media Session and the visible queue in the same order.
