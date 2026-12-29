@@ -1013,9 +1013,20 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 
 /* PRO catalogue: the search drawer stays in the flow, clear of the first waveform. */
 [data-layout="nns"] #sets-section #techno-freaks {
-    display:grid; grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(44px,1fr);
+    display:grid; grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr) 44px;
     gap:10px; align-items:center; padding:12px 0;
 }
+.nns-album {
+    justify-self:end; display:flex; align-items:center; gap:8px; min-height:40px;
+    padding:0 12px; border:1px solid var(--line); background:transparent; color:var(--text);
+    font-size:13px; font-weight:750; letter-spacing:.05em; white-space:nowrap; cursor:pointer;
+}
+.nns-album::before {
+    content:""; width:16px; height:16px; border:1px solid currentColor; border-radius:50%;
+    background:radial-gradient(circle,currentColor 2px,transparent 2.5px);
+}
+.nns-album:hover { border-color:var(--accent); }
+.nns-album[aria-pressed=true] { background:var(--print-grain),var(--pro-paper); color:#10110e; }
 .nns-categories { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:9px; }
 .nns-category, .nns-search-toggle {
     background:none; border:0; border-radius:0; color:var(--accent); cursor:pointer; min-height:42px;
@@ -1060,13 +1071,11 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
 .nns-search-panel .skin-search { font-size:16px; }
 .nns-search-panel .skin-order { min-width:0; max-width:100%; }
 .nns-search-panel #favorites-filter { justify-content:center; }
-#techno-freaks:has(#collection-filters[hidden]) :is(.nns-categories,.nns-search-toggle,.nns-search-panel) { display:none; }
-@media (max-width:700px) {
-    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:minmax(0,1fr) 42px; gap:6px; padding:7px 0; }
-    [data-layout="nns"] #sets-section #techno-freaks .set-count {
-        position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
-    }
-    .nns-categories { justify-content:space-between; gap:5px; }
+#techno-freaks:has(#collection-filters[hidden]) :is(.nns-categories,.nns-album,.nns-search-toggle,.nns-search-panel) { display:none; }
+@media (max-width:850px) {
+    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:1fr auto 44px; gap:6px; padding:7px 0; }
+    [data-layout="nns"] #sets-section #techno-freaks .set-count { font-size:15px; }
+    .nns-categories { grid-column:1/-1; grid-row:2; justify-content:space-between; gap:5px; }
     .nns-category { flex:1 0 auto; min-height:44px; padding:5px 4px; font-size:clamp(11px,3.2vw,14px); letter-spacing:.04em; }
     .nns-search-panel { grid-template-columns:1fr 1fr; gap:8px; }
     .nns-search-panel .skin-searchbox { grid-column:1/-1; }

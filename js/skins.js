@@ -368,13 +368,28 @@
     const categoryBar = node('div', 'nns-categories');
     categoryBar.setAttribute('role', 'group');
     categoryBar.setAttribute('aria-label', 'Filtrar por categoría');
+    const album = node('button', 'nns-album', 'RAW CUTS');
+    album.type = 'button';
+    album.value = 'raw-cuts';
+    album.setAttribute('aria-pressed','false');
+    album.setAttribute('aria-controls','playlist');
+    album.addEventListener('click', () => selectCategory(selectedCategory === album.value ? '' : album.value));
+    const rawLabel = /\braw[\s_-]*cut(?:['’]?s)?(?=$|[^a-z])/i;
+    function isRawCut(track) {
+        return rawLabel.test(track.name) || (track.tags || []).some(tag => rawLabel.test(tag))
+            || [track.slug, track.legacySlug].includes('rorganic-mork')
+            || /^rorganic\s*\/\s*mork$/i.test(track.name);
+    }
     let selectedCategory = '';
     function selectCategory(value) {
+        if ((selectedCategory === album.value) !== (value === album.value)) shuffled = null;
         selectedCategory = value;
+        album.setAttribute('aria-pressed', String(value === album.value));
         for (const button of categoryBar.children) {
             button.setAttribute('aria-pressed', String(button.value === value));
         }
         filter();
+        syncDock();
     }
     for (const category of window.NCCSets.categories) {
         const button = node('button', 'nns-category');
@@ -396,7 +411,7 @@
     searchPanel.id = 'catalogue-search';
     searchPanel.append(searchBox, order);
     searchToggle.setAttribute('aria-controls', searchPanel.id);
-    favorites.before(categoryBar, searchToggle, searchPanel);
+    favorites.before(categoryBar, album, searchToggle, searchPanel);
     function toggleSearch(open) {
         searchToggle.setAttribute('aria-expanded', String(open));
         searchPanel.hidden = !open;
@@ -454,7 +469,7 @@
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = original;
-        categoryBar.hidden = searchToggle.hidden = original;
+        categoryBar.hidden = album.hidden = searchToggle.hidden = original;
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);
@@ -505,8 +520,9 @@
         if (!empty.isConnected) return;
         const term = normalize(search.value);
         let count = 0;
-        for (const { row, keywords, category } of tracksByKey.values()) {
-            row.hidden = Boolean(selectedCategory && category !== selectedCategory) || !keywords.includes(term);
+        for (const { row, keywords, category, track } of tracksByKey.values()) {
+            const matches = selectedCategory === album.value ? isRawCut(track) : !selectedCategory || category === selectedCategory;
+            row.hidden = !matches || !keywords.includes(term);
             if (!row.hidden) count++;
         }
         $('playlist-count').textContent = count;
@@ -732,9 +748,15 @@
         if (root.dataset.skin === 'original' || playerState.radio) return;
         const playlist = getPlaylistById(playerState.activePlaylistId);
         if (!playlist?.tracks.length) return;
-        if (shuffled?.tracks === playlist.tracks) return shuffled.items;
-        shuffled = null;
-        return sortSets(playlist.tracks.map((track, index) => ({ track, index, playlistId:playlist.id })));
+        if (shuffled?.tracks !== playlist.tracks) shuffled = null;
+        const items = shuffled ? [...shuffled.items] : sortSets(playlist.tracks.map((track, index) => ({ track, index, playlistId:playlist.id })));
+        if (selectedCategory !== album.value) return items;
+        const cuts = items.filter(item => isRawCut(item.track));
+        // Keep the current set playing until the listener advances into the album.
+        const index = playerState.currentTrackIndex;
+        const track = playlist.tracks[index];
+        if (track && !isRawCut(track)) cuts.unshift({track, index, playlistId:playlist.id});
+        return cuts;
     }
     const symbols = {
         shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3.5m4-5C16 7 17 6 19 6h2m-3-3 3 3-3 3',
