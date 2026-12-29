@@ -916,7 +916,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     background:#111510f5; color:var(--accent); border-radius:3px;
 }
 .nns-settings .skin-trigger, .site-header .nns-settings .site-language {
-    display:grid; place-items:center; width:42px; height:42px; min-height:0;
+    display:flex; align-items:center; justify-content:center; width:42px; height:42px; min-height:0;
     gap:0; font-size:0; letter-spacing:0; color:var(--accent); outline-offset:-3px;
 }
 .nns-settings .skin-control { height:auto; }
