@@ -331,7 +331,7 @@
         observer.observe(comments);
         refreshComments = () => { lastKey = ''; generation++; refresh(); };
         updateComments = refresh;
-        aside.append(albumPanel.section, stats, stamp, details);
+        aside.append(stats, stamp, albumPanel.section, details);
         return aside;
     }
 
@@ -705,7 +705,9 @@
         const list = node('button','skin-list',grid ? 'Tracklist' : 'View tracklist');
         list.type = 'button'; list.onclick = () => window.NCCSets.open(track);
         if (grid && track.tracklist?.length) list.append(node('span', '', track.tracklist.length));
+        const album = window.NCCSets.albumForSet(track);
         actions.append(list);
+        if (album) actions.append(node('span','set-album-label',album.title));
         const wave = grid ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
         const category = window.NCCSets.categoryForSet(track);

@@ -582,7 +582,10 @@
             card.append(header);
         } else card.append(heading);
         if (track.date) { const date = el('time', 'set-date', track.date.split('-').reverse().join('.')); date.dateTime = track.date; card.append(date); }
-        if (track.tags?.length) card.append(el('p', 'set-tags', track.tags.map(tag => `#${tag}`).join(' ')));
+        const album = albumForSet(track);
+        if (album) card.append(el('p','set-album-label',album.title));
+        const visibleTags = (track.tags || []).filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
+        if (visibleTags.length) card.append(el('p', 'set-tags', visibleTags.map(tag => `#${tag}`).join(' ')));
         if (detailed) {
             const waveformCard = el('div', 'waveform-community-card detail-waveform-card');
             const host = el('div', 'detail-waveform'); host.id = 'detail-waveform-host';
@@ -714,7 +717,7 @@
             const status = !track.available ? 'archive' : track.published ? 'live' : 'draft';
             const badge = el('span','admin-state', {live:'Publicado',draft:'Borrador',archive:'Archivado'}[status]);
             badge.dataset.state = status;
-            info.append(el('strong','',track.name),el('span','',[track.date, track.format, track.tracklist.length + ' temas', Number.isSafeInteger(track.playCount) ? track.playCount + ' reproducciones' : 'Reproducciones —'].filter(Boolean).join(' · ')));
+            info.append(el('strong','',track.name),el('span','',[track.date, track.format, track.tracklist.length + ' temas', albumForSet(track)?.title, Number.isSafeInteger(track.playCount) ? track.playCount + ' reproducciones' : 'Reproducciones —'].filter(Boolean).join(' · ')));
             const select = el('select','admin-category');
             select.setAttribute('aria-label','Categoría de ' + track.name);
             select.add(new Option('Automática',''));
@@ -1308,8 +1311,8 @@
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
     const setAlbums = [
-        { id: 'PROMO MIXES', title: 'Promo Mixes', cover: 'assets/cardu-skull-mustard.webp' },
-        { id: 'RAW CUTS', title: 'Raw Cuts', cover: 'assets/skull-pieces.webp' }
+        { id: 'PROMO MIXES', title: 'PROMO MIXES', cover: 'assets/albums/promo-mixes.jpg' },
+        { id: 'RAW CUTS', title: 'RAW CUTS', cover: 'assets/albums/raw-cuts.jpg' }
     ];
     function belongsToAlbum(track, album) {
         const explicit = (track.tags || []).find(value => setAlbums.some(item => item.title.toLowerCase() === value.toLowerCase()));
@@ -1321,6 +1324,9 @@
         }
         return album === 'PROMO MIXES' && (labels.some(value => /\bpromo(?:\s*mix(?:es)?)?\b/i.test(value.replace(/[_-]+/g, ' ')))
             || /^side b$/i.test(track.name));
+    }
+    function albumForSet(track) {
+        return setAlbums.find(album => belongsToAlbum(track,album.id)) || null;
     }
     function albumCards(onSelect) {
         const section = el('section','ncc-albums');
@@ -1343,8 +1349,7 @@
         return {section, update(tracks, selected) {
             for (const {album,button,art,count} of cards) {
                 const items = tracks.filter(track => belongsToAlbum(track,album.id));
-                const latest = [...items].sort((a,b) => latestSetDate(b)-latestSetDate(a))[0];
-                art.src = latest?.animationPosterUrl || album.cover;
+                art.src = album.cover;
                 count.textContent = items.length + (items.length === 1 ? ' set' : ' sets');
                 button.setAttribute('aria-pressed',String(selected === album.id));
             }
@@ -1389,7 +1394,7 @@
         const tags = [...(editorTrack.tags || [])];
         $('edit-category').value = categories.includes(tags[0]) ? tags.shift() : '';
         $('edit-category').options[0].textContent = 'Automática · ' + categoryLabel(categoryForSet({ ...editorTrack, tags }));
-        const album = setAlbums.find(item => tags.some(tag => tag.toLowerCase() === item.title.toLowerCase()));
+        const album = albumForSet(editorTrack);
         $('edit-album').value = album?.id || '';
         $('edit-tags').value = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
         $('edit-notes').value = editorTrack.notes || '';
@@ -1687,7 +1692,7 @@
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
         editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">Promo Mixes</option><option value="RAW CUTS">Raw Cuts</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
             + '</section><section class="editor-section"><h3>Portada y animación</h3><fieldset class="set-media-editor"><legend class="sr-only">Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset></section><section class="editor-section"><h3>Visibilidad</h3><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label></section><footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>';
@@ -1736,5 +1741,5 @@
             if (manifestoLanguage) loadManifestoLikes();
         });
     });
-    window.NCCSets = { categories, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
+    window.NCCSets = { categories, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
 })();

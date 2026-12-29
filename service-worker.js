@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v186`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v187`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
-    '/styles.css?v=20261229albums',
-    '/skins.css?v=20261229albums',
-    '/js/sc-language.js?v=20261229albums',
-    '/js/skins.js?v=20261229albums',
+    '/styles.css?v=20261229albumart',
+    '/skins.css?v=20261229albumart',
+    '/js/sc-language.js?v=20261229albumart',
+    '/js/skins.js?v=20261229albumart',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -18,14 +18,16 @@ const APP_SHELL = [
     '/assets/player-control-brush.png?v=20260923',
     '/assets/mixed-by-single-line.webp?v=20260923',
     '/assets/sc-lossless.svg',
+    '/assets/albums/promo-mixes.jpg',
+    '/assets/albums/raw-cuts.jpg',
     '/assets/nns-flac.svg?v=2',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20261225audio',
-    '/js/gdrive-player.js?v=20261229albums',
+    '/js/gdrive-player.js?v=20261229albumart',
     '/js/detail-waveform.js?v=20261228emoji',
     '/js/tracklist-search.js?v=20260921b',
     '/js/instagram-clip.js?v=20261228raw2',
-    '/js/sets.js?v=20261229albums',
+    '/js/sets.js?v=20261229albumart',
     '/js/content.js?v=20261229about',
     '/js/visits.js?v=20261224audience',
     '/js/pwa.js?v=20261229install'

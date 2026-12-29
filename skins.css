@@ -1394,3 +1394,8 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .ncc-album-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
     [data-layout="nns"] .ncc-albums { margin-bottom:10px; }
 }
+
+[data-layout="nns"] .sc-sidebar > .ncc-albums { padding-top:12px; border-top:1px solid var(--line); }
+[data-layout="nns"] .skin-entry .set-album-label { font-size:9px; text-overflow:ellipsis; overflow:hidden; max-width:100%; }
+[data-layout="nns"] .skin-entry .track-actions { flex-wrap:wrap; }
+@media(max-width:960px) { [data-layout="nns"] .sc-sidebar > .ncc-albums { padding-top:4px; border:0; } }

@@ -205,7 +205,7 @@ test('Admin dashboard combines category, track search and status, and recovers a
     ];
     const ctx = vm.createContext({el,Option:class {},adminTracks,admin:true,
         request:async()=>{throw new Error('Sin conexión');}});
-    vm.runInContext(client.slice(client.indexOf('const categories ='),client.indexOf('function editSet(')) +
+    vm.runInContext(client.slice(client.indexOf('const setAlbums ='),client.indexOf('function editSet(')) +
         client.slice(client.indexOf('const adminFilters ='),client.indexOf('function renderAdminPanel(')),ctx);
     const root = el('section');
     ctx.adminCatalogue(root);
@@ -307,5 +307,5 @@ test('local album grouping uses NCC metadata and accepts an explicit editorial a
     assert.equal(context.belongsToAlbum({ name:'Raw Cut / Percy' }, 'RAW CUTS'), true);
     assert.equal(context.belongsToAlbum({ name:'Rorganic / Mork' }, 'RAW CUTS'), true);
     assert.equal(context.belongsToAlbum({ name:'Raw Cut / Percy', tags:['Promo Mixes'] }, 'RAW CUTS'), false);
-    assert.deepEqual([...context.editorTags('warehouse, Raw Cuts', 'TECHNO', 'PROMO MIXES')], ['TECHNO', 'Promo Mixes', 'warehouse']);
+    assert.deepEqual([...context.editorTags('warehouse, Raw Cuts', 'TECHNO', 'PROMO MIXES')], ['TECHNO', 'PROMO MIXES', 'warehouse']);
 });
