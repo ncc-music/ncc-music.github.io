@@ -3,7 +3,8 @@
     const header = document.querySelector('.site-header');
     if (!header) return;
     const key = 'ncc-skin-v1';
-    const themes = { original: 'NCC', soundcloud: 'SC', nns: 'NNS' };
+    const modeKey = 'ncc-nns-mode-v1';
+    const themes = { nns: 'NNS', original: 'NCC' };
     const node = (tag, cls, text) => {
         const element = document.createElement(tag);
         element.className = cls;
@@ -11,10 +12,13 @@
         return element;
     };
     const control = node('details', 'skin-control');
-    const trigger = node('summary', 'nav-link skin-trigger', '[SKIN]');
+    const trigger = node('summary', 'nav-link skin-trigger');
+    trigger.setAttribute('aria-label', 'Cambiar vista');
+    trigger.setAttribute('title', 'Cambiar vista');
+    trigger.innerHTML = '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/></svg>';
     const choices = node('div', 'skin-choices');
     choices.setAttribute('role', 'group');
-    choices.setAttribute('aria-label', 'Cambiar skin');
+    choices.setAttribute('aria-label', 'Cambiar vista');
     for (const [value, label] of Object.entries(themes)) {
         const option = node('button', 'skin-choice', label);
         option.type = 'button';
@@ -29,6 +33,27 @@
         });
         choices.append(option);
     }
+    const modeButton = node('button', 'skin-mode');
+    modeButton.type = 'button';
+    const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>';
+    const moon = '<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>';
+    let light = false;
+    function syncMode() {
+        const nns = root.dataset.layout === 'nns';
+        modeButton.hidden = !nns;
+        if (nns && light) root.dataset.mode = 'light';
+        else delete root.dataset.mode;
+        modeButton.innerHTML = '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24">' + (light ? moon : sun) + '</svg>';
+        modeButton.append(light ? 'Modo oscuro' : 'Modo claro');
+    }
+    modeButton.addEventListener('click', () => {
+        light = !light;
+        syncMode();
+        try { localStorage.setItem(modeKey, light ? 'light' : 'dark'); } catch { /* Session only. */ }
+        control.open = false;
+        trigger.focus({preventScroll:true});
+    });
+    choices.append(modeButton);
     control.append(trigger, choices);
     header.querySelector('.rabbit-link').before(control);
     document.addEventListener('pointerdown', event => {
@@ -46,7 +71,7 @@
         if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
         event.preventDefault();
         control.open = true;
-        const options = Array.from(choices.children);
+        const options = Array.from(choices.children).filter(button => !button.hidden);
         const index = options.indexOf(document.activeElement);
         const next = index < 0 ? options.find(button => button.getAttribute('aria-pressed') === 'true')
             : options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length];
@@ -118,12 +143,10 @@
         const language = header.querySelector('.site-language');
         const controls = language ? [control, language] : [control];
         if (layout === 'nns') {
-            trigger.setAttribute('aria-label', 'Cambiar skin');
             header.prepend(profile);
             header.querySelector('.social-links').before(settings);
             settings.append(...controls);
         } else if (settings.isConnected) {
-            trigger.removeAttribute('aria-label');
             section.prepend(profile);
             manifestoLink.before(...controls);
             settings.remove();
@@ -335,10 +358,12 @@
     }
     tvPlay.addEventListener('click', () => tvTarget()?.play.click());
     function apply(value) {
-        const layout = Object.hasOwn(themes, value) ? value : 'original';
-        // NNS shares all SC transport, waveform, profile and expanded player behavior.
+        // Preserve explicit NCC choices. New visits and retired layouts use NNS.
+        const layout = value === 'original' ? 'original' : 'nns';
+        // Keep the existing transport and waveform implementation for NNS.
         const theme = layout === 'nns' ? 'soundcloud' : layout;
         root.dataset.layout = layout;
+        syncMode();
         closeQueue();
         if (theme === 'original' && root.dataset.skin && root.dataset.skin !== theme) {
             shuffled = null;
@@ -363,8 +388,9 @@
                 section.append(sidebar);
             }
         }
-        trigger.title = 'Skin · ' + themes[layout];
-        for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.layout === layout));
+        for (const button of choices.querySelectorAll('.skin-choice')) {
+            button.setAttribute('aria-pressed', String(button.dataset.layout === layout));
+        }
         if (!original) {
             const videos = [...document.querySelectorAll('.latest-set-video')];
             if (theme === 'youtube') {
@@ -388,7 +414,10 @@
         syncDock();
     }
     let initial;
-    try { initial = localStorage.getItem(key); } catch { /* Private browsing. */ }
+    try {
+        initial = localStorage.getItem(key);
+        light = localStorage.getItem(modeKey) === 'light';
+    } catch { /* Private browsing. */ }
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const empty = node('p', 'empty-state', 'No hay sets para esa búsqueda.');
     function filter() {
@@ -738,8 +767,7 @@
         });
         queueList.replaceChildren(...rows);
     }
-    // TV is temporarily retired. Keep its saved preference for a future return.
-    apply(initial === 'youtube' ? 'nns' : initial);
+    apply(initial);
     window.NCCSkins = {
         refreshComments: () => refreshComments?.(),
         sync,
