@@ -1207,7 +1207,7 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
         clip-path:polygon(52% 0,54% 0,50% 100%,48% 100%,52% 0,56% 0,100% 0,100% 100%,52% 100%,56% 0);
     }
     [data-layout="nns"] .nns-signature { left:56%; width:43%; top:24%; max-width:170px; }
-    [data-layout="nns"] .skin-profile::after { inset:41% 56px -23% 51%; }
+    [data-layout="nns"] .skin-profile::after { inset:35% 56px -17% 51%; }
     [data-layout="nns"] .sc-sidebar .sc-follow { font-size:clamp(12px,3.5vw,14px); }
     [data-layout="nns"] .sc-networks {
         display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px;
