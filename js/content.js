@@ -8,6 +8,12 @@
         manifesto: [['title_en', 'Título · English', 160], ['author_en', 'Autor · English', 200], ['body_en', 'Texto · English', 20000, true], ['title_es', 'Título · Español', 160], ['author_es', 'Autor · Español', 200], ['body_es', 'Texto · Español', 20000, true]]
     };
     const names = { sets: 'Sets', about: 'About', tour: 'Tour Dates', manifesto: 'Manifesto' };
+    // Use the new bio only for the previous placeholder and the original site default.
+    const previousBios = new Set([
+        'Buenos Aires, Argentina. Does it matter? ENJOY THE MUSIC! x) Loosless Quality Flac 16-bit. 44.1kHz',
+        'Does it matter? Enjoy the music! x) Sets en audio lossless, FLAC y WAV.'
+    ]);
+    const defaultBio = Array.from(document.querySelectorAll('.about-copy p'), p => p.textContent).join('\n\n');
     async function request(path, options = {}) {
         const response = await fetch('/api/' + path, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
         let result;
@@ -15,6 +21,10 @@
         if (!response.ok) throw new Error(result.error || 'No pudimos guardar los cambios.');
         if (['info@ncc.ar', 'bookings@ncc.ar'].includes(result.content?.about?.bookingEmail)) {
             result.content.about.bookingEmail = 'zara@ncc.ar';
+        }
+        const bio = result.content?.about?.body;
+        if (defaultBio && previousBios.has(bio?.replace(/\s+/g, ' ').trim())) {
+            result.content.about.body = defaultBio;
         }
         return result;
     }
