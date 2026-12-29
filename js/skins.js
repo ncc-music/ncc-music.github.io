@@ -155,12 +155,12 @@
     function placeHeader(layout) {
         // Move the live controls so their language and event handlers survive skin changes.
         const language = header.querySelector('.site-language');
-        const controls = language ? [language, control] : [control];
+        const controls = [$('install-app'), language, control].filter(Boolean);
         if (layout === 'nns') {
             header.prepend(profile);
             header.querySelector('.social-links').before(settings);
             settings.append(...controls);
-        } else if (settings.isConnected) {
+        } else {
             section.prepend(profile);
             manifestoLink.before(...controls);
             settings.remove();
