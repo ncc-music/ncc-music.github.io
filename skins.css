@@ -1150,7 +1150,10 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     [data-layout="nns"] .skin-profile::after { right:51px; }
 }
 @media (max-width:700px) {
-    [data-layout="nns"] .skin-profile::before { left:-12%; }
+    [data-layout="nns"] .skin-profile::before {
+        left:-12%;
+        background:radial-gradient(#0b210e40 .75px,transparent 1px) 0 0/4px 4px, var(--accent);
+    }
     [data-layout="nns"] .nns-signature { left:44%; width:28%; }
     [data-layout="nns"] .skin-profile::after { left:calc(76% - 28px); right:42px; }
     [data-layout="nns"] .skin-profile > .sc-formats { right:7px; bottom:7px; padding:2px 4px; }
