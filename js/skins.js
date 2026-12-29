@@ -317,7 +317,7 @@
                 title.onclick = event => {
                     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
-                    window.NCCSets.open(track);
+                    window.NCCSets.expand(event.currentTarget, track);
                 };
                 const message = node('span','comment-body',comment.body);
                 row.append(title,node('br',''),node('b','',comment.author || 'AnonymousFreak'),' · ',message);
@@ -692,7 +692,7 @@
     const englishDates = new Intl.DateTimeFormat('en-US', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
     function entry({track, index, playlist}, grid) {
         const row = node('article', 'skin-entry');
-        const open = () => window.NCCSets.open(track);
+        const expand = event => window.NCCSets.expand(event.currentTarget, track);
         const art = node('button', 'skin-art');
         art.type = 'button';
         const image = node('img', '');
@@ -708,7 +708,7 @@
             }
         }
         const title = node('button', 'skin-title', track.name);
-        title.type = 'button'; title.onclick = open;
+        title.type = 'button'; title.onclick = expand;
         const play = node('button', 'skin-play');
         play.type = 'button'; play.innerHTML = icon('play');
         play.setAttribute('aria-label', 'Reproducir ' + track.name);
@@ -717,7 +717,7 @@
             else if (track.key === currentTrack()?.key) togglePlay();
             else playTrack(playlist.id, index);
         };
-        art.onclick = () => window.NCCSets.expand(art, track);
+        art.onclick = expand;
         art.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
         const stamp = setDate(track);
         const credit = node('span', 'skin-credit');
@@ -735,7 +735,7 @@
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         const actions = createTrackActions(track);
         const list = node('button','skin-list',grid ? 'Tracklist' : 'View tracklist');
-        list.type = 'button'; list.onclick = open;
+        list.type = 'button'; list.onclick = () => window.NCCSets.open(track);
         if (grid && track.tracklist?.length) list.append(node('span', '', track.tracklist.length));
         actions.append(list);
         const wave = grid ? null : seekBar(track, index, duration);

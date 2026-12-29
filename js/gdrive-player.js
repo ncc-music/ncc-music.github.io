@@ -130,8 +130,8 @@ function renderLatestSets(root, tracks) {
         const isRawCut = /\braw[\s_-]*cuts?\b/i.test(track.name || '');
         const defaultArtwork = 'https://pub-a23ce9da093b4cbf812140922221fc46.r2.dev/techno-freaks/CalaveraHQ-transparente.webp';
         const img = document.createElement('img'); img.src = isRawPreview ? 'assets/player-cover-clean.jpg' : isRawCut ? defaultArtwork : (track.animationPosterUrl || defaultArtwork); img.alt = ''; img.width = 220; img.height = 220; img.decoding = 'async';
-        const coverLink = document.createElement('a'); coverLink.className = 'latest-set-cover-link'; coverLink.href = track.slug ? '/set/' + encodeURIComponent(track.slug) : '#sets'; coverLink.setAttribute('aria-label', 'Abrir ficha de ' + track.name);
-        coverLink.addEventListener('click', event => { if (track.slug && window.NCCSets?.open && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); window.NCCSets.open(track); } });
+        const coverLink = document.createElement('a'); coverLink.className = 'latest-set-cover-link'; coverLink.href = track.slug ? '/set/' + encodeURIComponent(track.slug) : '#sets'; coverLink.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
+        coverLink.addEventListener('click', event => { if (window.NCCSets?.expand && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); previewTrackInExpandedPlayer(playlist.id,index,track,coverLink); } });
         coverLink.append(img);
         const play = document.createElement('button'); play.type = 'button'; play.className = 'track-play latest-set-play';
         play.dataset.latestPlaylist = playlist.id; play.dataset.latestIndex = index; play.dataset.latestName = track.name;
@@ -141,7 +141,7 @@ function renderLatestSets(root, tracks) {
         video.dataset.src = (isRawPreview || isRawCut) ? 'assets/skull-pieces.mp4' : (track.animationVideoUrl || 'assets/skull-pieces.mp4');
         art.append(coverLink,video,play);
         const title = document.createElement('button'); title.type = 'button'; title.className = 'latest-set-title'; title.textContent = track.name;
-        title.addEventListener('click', () => { if (track.slug) window.NCCSets.open(track); else previewTrackInExpandedPlayer(playlist.id,index,track,title); });
+        title.addEventListener('click', () => previewTrackInExpandedPlayer(playlist.id,index,track,title));
         const date = document.createElement('time'); date.className = 'latest-set-date';
         const raw = track.date || track.uploaded || '';
         const iso = String(raw).match(/^[0-9]{4}-[0-9]{2}-[0-9]{2}/)?.[0];
