@@ -509,7 +509,7 @@
             const button = el('button','admin-total');
             button.type = 'button'; button.dataset.category = value;
             const count = el('strong');
-            const label = value ? categoryLevel(value) + ' · ' + value : 'TODOS';
+            const label = value ? categoryLevel(value) + ' · ' + categoryLabel(value) : 'TODOS';
             button.append(el('span','',label),count);
             button.addEventListener('click', () => {
                 adminFilters.category = adminFilters.category === value ? '' : value;
@@ -540,13 +540,13 @@
             const select = el('select','admin-category');
             select.setAttribute('aria-label','Categoría de ' + track.name);
             select.add(new Option('Automática',''));
-            for (const value of categories) select.add(new Option(value,value));
+            for (const value of categories) select.add(new Option(categoryLabel(value),value));
             const edit = el('button','edit-set','Editar ficha'); edit.type = 'button';
             edit.addEventListener('click', () => editSet(track));
             const sync = () => {
                 const tags = track.tags || [];
                 select.value = categories.includes(tags[0]) ? tags[0] : '';
-                select.options[0].textContent = 'Auto · ' + categoryForSet({...track,tags:select.value ? tags.slice(1) : tags});
+                select.options[0].textContent = 'Auto · ' + categoryLabel(categoryForSet({...track,tags:select.value ? tags.slice(1) : tags}));
                 select.dataset.category = categoryForSet(track);
                 select.disabled = edit.disabled = pendingCategories.has(track.id);
             };
@@ -558,7 +558,7 @@
                 feedback.textContent = 'Guardando ' + track.name + '…';
                 try {
                     await saveCategory(track,select.value);
-                    feedback.textContent = track.name + ' · ' + categoryForSet(track) + ' guardado';
+                    feedback.textContent = track.name + ' · ' + categoryLabel(categoryForSet(track)) + ' guardado';
                 } catch (error) { feedback.textContent = error.message; }
                 finally {
                     pendingCategories.delete(track.id);
@@ -576,7 +576,7 @@
             for (const {track,row,status,keywords} of rows) {
                 const category = categoryForSet(track);
                 const matches = (!state.value || status === state.value) &&
-                    (!term || keywords.includes(term) || fold([category,...track.tags].join(' ')).includes(term));
+                    (!term || keywords.includes(term) || fold([category,categoryLabel(category),...track.tags].join(' ')).includes(term));
                 if (matches) for (const id of ['',category]) totals.set(id,(totals.get(id) || 0) + 1);
                 row.hidden = !matches || Boolean(adminFilters.category && adminFilters.category !== category);
                 if (!row.hidden) visible++;
@@ -1116,6 +1116,8 @@
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
     const categories = ['DEEP', 'TECHNO', 'INDUSTRIAL'];
+    // Preserve the existing API tag for sets already assigned to level III.
+    const categoryLabel = value => value === 'INDUSTRIAL' ? 'PEAK' : value;
     const categoryLevel = value => ['I', 'II', 'III'][categories.indexOf(value)];
     const industrialSets = new Set(['raw-preview-001', 'rorganic-mork', 'cardu-raw-cut-01',
         'promo-mix-side-b', '42wick-friends', '45percy']);
@@ -1143,7 +1145,7 @@
         $('edit-slug').value = editorTrack.slug || '';
         const tags = [...(editorTrack.tags || [])];
         $('edit-category').value = categories.includes(tags[0]) ? tags.shift() : '';
-        $('edit-category').options[0].textContent = 'Automática · ' + categoryForSet({ ...editorTrack, tags });
+        $('edit-category').options[0].textContent = 'Automática · ' + categoryLabel(categoryForSet({ ...editorTrack, tags }));
         $('edit-tags').value = tags.join(', ');
         $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
@@ -1481,7 +1483,7 @@
             $('edit-status').textContent = '';
             field.focus();
         });
-        for (const category of categories) form.querySelector('#edit-category').add(new Option(category, category));
+        for (const category of categories) form.querySelector('#edit-category').add(new Option(categoryLabel(category), category));
         form.addEventListener('submit', saveSet); editor.append(form); setupAudioReplacement(editor);
         $('admin-entry').addEventListener('click', async () => {
             if (admin) { navigate('/#control'); return; }
@@ -1492,5 +1494,5 @@
         request('/admin/session').then(() => loadAdmin()).catch(() => {});
         window.addEventListener('storage', event => { if (event.key === 'ncc-public-likes-v1') { try { socialLikes = new Set(JSON.parse(event.newValue || '[]')); syncSocial(); } catch {} } });
     });
-    window.NCCSets = { categories, categoryLevel, categoryForSet, open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
+    window.NCCSets = { categories, categoryLevel, categoryLabel, categoryForSet, open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
 })();

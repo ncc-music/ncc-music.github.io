@@ -405,7 +405,7 @@
     for (const category of window.NCCSets.categories) {
         const button = node('button', 'nns-category');
         const level = window.NCCSets.categoryLevel(category);
-        button.append(node('span', 'nns-level', level), node('span', '', category));
+        button.append(node('span', 'nns-level', level), node('span', '', window.NCCSets.categoryLabel(category)));
         addFilter(categoryBar, button, category);
     }
     const searchToggle = node('button', 'nns-search-toggle');
@@ -725,7 +725,7 @@
         const wave = grid ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
         const category = window.NCCSets.categoryForSet(track);
-        const keywords = normalize([track.name, category, ...(track.tags || []), ...(track.tracklist || [])].join(' '));
+        const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...(track.tags || []), ...(track.tracklist || [])].join(' '));
         tracksByKey.set(track.key, { track, row, play, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
     }
