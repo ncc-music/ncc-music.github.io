@@ -1020,12 +1020,16 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     background:linear-gradient(110deg,#ffffff09,#00000008),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='64'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.52 .74' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 -1.77'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.64' filter='url(%23grain)' d='M0 0h180v64H0z'/%3E%3C/svg%3E") center, var(--category-color);
     font-family:inherit; font-size:14px; font-weight:850; letter-spacing:.035em;
 }
-.nns-level { font:800 11px/1.1 ui-monospace,monospace; white-space:nowrap; letter-spacing:.035em; padding-right:9px; border-right:1px solid currentColor; }
+.nns-level { font:900 16px/1 Georgia,serif; white-space:nowrap; letter-spacing:-.04em; padding-right:10px; border-right:1px solid #10120e66; }
 .nns-category[value="TECHNO"] { --category-color:#bd942d; background-position:0 0,20% 80%; }
 .nns-category[value="INDUSTRIAL"] { --category-color:#cc6326; background-position:0 0,70% 25%; }
 @media(max-width:900px) {
-    .nns-category { flex-direction:column; gap:3px; padding:6px 12px; }
-    .nns-level { font-size:10px; padding:0; border:0; letter-spacing:.08em; }
+    .nns-category { gap:5px; padding:6px 9px; }
+    .nns-level { font-size:14px; padding-right:5px; }
+}
+@media(max-width:369px) {
+    .nns-category { flex-direction:column; gap:2px; }
+    .nns-level { padding:0; border:0; }
 }
 .nns-category:hover { filter:brightness(1.1); }
 .nns-categories:has([aria-pressed=true]) [aria-pressed=false] {

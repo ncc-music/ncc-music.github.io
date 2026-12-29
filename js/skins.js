@@ -351,8 +351,8 @@
     }
     for (const category of window.NCCSets.categories) {
         const button = node('button', 'nns-category');
-        const level = window.NCCSets.categories.indexOf(category) + 1;
-        button.append(node('span', 'nns-level', 'LEVEL ' + level), node('span', '', category));
+        const level = window.NCCSets.categoryLevel(category);
+        button.append(node('span', 'nns-level', level), node('span', '', category));
         button.type = 'button';
         button.value = category;
         button.setAttribute('aria-pressed', 'false');

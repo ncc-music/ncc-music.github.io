@@ -509,7 +509,7 @@
             const button = el('button','admin-total');
             button.type = 'button'; button.dataset.category = value;
             const count = el('strong');
-            const label = value ? 'LEVEL ' + (categories.indexOf(value) + 1) + ' · ' + value : 'TODOS';
+            const label = value ? categoryLevel(value) + ' · ' + value : 'TODOS';
             button.append(el('span','',label),count);
             button.addEventListener('click', () => {
                 adminFilters.category = adminFilters.category === value ? '' : value;
@@ -1116,6 +1116,7 @@
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
     const categories = ['DEEP', 'TECHNO', 'INDUSTRIAL'];
+    const categoryLevel = value => ['I', 'II', 'III'][categories.indexOf(value)];
     const industrialSets = new Set(['raw-preview-001', 'rorganic-mork', 'cardu-raw-cut-01',
         'promo-mix-side-b', '42wick-friends', '45percy']);
     function categoryForSet(track) {
@@ -1491,5 +1492,5 @@
         request('/admin/session').then(() => loadAdmin()).catch(() => {});
         window.addEventListener('storage', event => { if (event.key === 'ncc-public-likes-v1') { try { socialLikes = new Set(JSON.parse(event.newValue || '[]')); syncSocial(); } catch {} } });
     });
-    window.NCCSets = { categories, categoryForSet, open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
+    window.NCCSets = { categories, categoryLevel, categoryForSet, open: openSet, toggleLike, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, edit: editSet, move: moveSet };
 })();
