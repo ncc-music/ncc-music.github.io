@@ -212,12 +212,13 @@
         const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';
         booking.append(link('mailto:' + email, email));
         const socials = node('div','sc-networks');
-        for (const name of ['Instagram','Facebook','Telegram']) {
+        for (const name of ['Instagram','YouTube','Facebook','Telegram']) {
             const original = header.querySelector('a[aria-label^="' + name + '"]');
-            if (!original?.href) continue;
-            const network = link(original.href);
+            const url = name === 'Facebook' ? 'https://www.facebook.com/ncc.raww' : original?.href;
+            if (!url) continue;
+            const network = link(url);
             const mark = node('img','');
-            mark.src = original.querySelector('img').src;
+            mark.src = original?.querySelector('img').src || 'assets/social/facebook-round-brush.webp';
             mark.alt = '';
             network.append(mark,name);
             socials.append(network);
