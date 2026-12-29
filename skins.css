@@ -1011,7 +1011,15 @@ body:has(#install-app[hidden]) .sc-install { display:none; }
     content:""; position:absolute; top:30%; bottom:30%; left:0;
     width:1px; background:var(--line); transform:skewX(-19deg);
 }
-.nns-category:hover, .nns-category[aria-pressed=true], .nns-search-toggle { color:var(--accent); }
+.nns-search-toggle { color:var(--accent); }
+.nns-category { color:var(--category-color,var(--accent)); }
+.nns-category[value="DARK"] { --category-color:#81a6cc; }
+.nns-category[value="INDUSTRIAL"] { --category-color:#cba339; }
+[data-mode="light"] .nns-category[value="DARK"] { --category-color:#315e8a; }
+[data-mode="light"] .nns-category[value="INDUSTRIAL"] { --category-color:#795800; }
+.nns-category:is(:hover,:focus-visible,[aria-pressed=true]) {
+    background:color-mix(in srgb,currentColor 10%,transparent);
+}
 .nns-category[aria-pressed=true]::after {
     content:""; position:absolute; inset:auto 14% 1px; height:3px; background:currentColor; transform:skewX(-19deg);
 }

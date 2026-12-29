@@ -199,13 +199,15 @@ test('Set categories respect manual choices, preserve tags and use a reversible 
     const { categoryForSet, editorTags } = context;
     const track = { slug:'45percy', name:'RAW CUT / PERCY', tags:['live', 'club'] };
     assert.equal(categoryForSet(track), 'INDUSTRIAL');
-    assert.equal(categoryForSet({ name:'WARM-UP PROMO MIX' }), 'CHILL');
+    assert.equal(categoryForSet({ name:'WARM-UP PROMO MIX' }), 'TECHNO');
+    assert.equal(categoryForSet({ slug:'raw-promo002' }), 'DARK');
+    assert.equal(categoryForSet({ tags:['dark techno'] }), 'DARK');
     assert.equal(categoryForSet({ name:'New set' }), 'TECHNO');
     const tags = editorTags('live, #club, live', 'TECHNO');
     assert.deepEqual([...tags], ['TECHNO', 'live', 'club']);
     assert.equal(categoryForSet({ ...track, tags }), 'TECHNO');
     assert.deepEqual([...editorTags('live, club', '')], track.tags);
-    assert.throws(() => editorTags('a,b,c,d,e,f,g,h,i,j,k,l', 'CHILL'), /12/);
+    assert.throws(() => editorTags('a,b,c,d,e,f,g,h,i,j,k,l', 'DARK'), /12/);
 });
 
 test('Editar ficha opens at the top with an audio picker before the form, including on repeated opens', () => {
@@ -219,8 +221,8 @@ test('Editar ficha opens at the top with an audio picker before the form, includ
     const context = vm.createContext({ $, adminTracks: [] });
     $('edit-category').options = [{}];
     vm.runInContext(client.slice(client.indexOf('const categories ='), client.indexOf('async function saveSet(')), context);
-    context.editSet({ key:'test.flac', name:'Test', tags:['CHILL', 'live'], tracklist:[] });
-    assert.equal($('edit-category').value, 'CHILL');
+    context.editSet({ key:'test.flac', name:'Test', tags:['DARK', 'live'], tracklist:[] });
+    assert.equal($('edit-category').value, 'DARK');
     assert.equal($('edit-tags').value, 'live');
     const track = { key: 'techno-freaks/test.flac', tracklist: [], name: 'Test' };
     for (const available of [true, false, undefined]) {

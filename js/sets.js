@@ -1000,18 +1000,19 @@
         });
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
-    const categories = ['CHILL', 'TECHNO', 'INDUSTRIAL'];
-    const industrialSets = new Set(['raw-preview-001', 'raw-promo002', 'rorganic-mork',
-        'cardu-raw-cut-00', 'cardu-raw-cut-01', 'promo-mix-side-b', '42wick-friends', '45percy']);
+    const categories = ['TECHNO', 'DARK', 'INDUSTRIAL'];
+    const darkSets = new Set(['raw-promo002', 'rawcut12-1-fixvol', 'cardu-raw-cut-00']);
+    const industrialSets = new Set(['raw-preview-001', 'rorganic-mork', 'cardu-raw-cut-01',
+        'promo-mix-side-b', '42wick-friends', '45percy']);
     function categoryForSet(track) {
         const tags = track.tags || [];
         if (categories.includes(tags[0])) return tags[0];
         const labels = tags.map(tag => tag.trim().toUpperCase().replace(/[-_]+/g, ' '));
         if (labels.some(label => /^(INDUSTRIAL|INDUSTRIAL TECHNO)$/.test(label))) return 'INDUSTRIAL';
-        if (labels.some(label => /^(CHILL|CHILL ?OUT|AMBIENT)$/.test(label))) return 'CHILL';
-        if (labels.includes('TECHNO')) return 'TECHNO';
+        if (labels.includes('DARK') || labels.includes('DARK TECHNO')) return 'DARK';
+        if (labels.some(label => /^(TECHNO|CHILL|CHILL ?OUT|AMBIENT)$/.test(label))) return 'TECHNO';
+        if (darkSets.has(track.slug) || darkSets.has(track.legacySlug)) return 'DARK';
         if (industrialSets.has(track.slug) || industrialSets.has(track.legacySlug)) return 'INDUSTRIAL';
-        if (/\b(chill( ?out)?|warm[ -]?up|ambient)\b/i.test(track.name)) return 'CHILL';
         return 'TECHNO';
     }
     function editorTags(value, category) {
