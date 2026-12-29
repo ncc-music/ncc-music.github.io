@@ -211,14 +211,15 @@
         details.id = 'sc-activity';
         const toggle = node('button','sc-more','Profile');
         toggle.type = 'button';
-        toggle.setAttribute('aria-controls', details.id);
+        aside.id = 'sc-profile-panel';
+        toggle.setAttribute('aria-controls', aside.id);
         toggle.setAttribute('aria-expanded','false');
         toggle.onclick = () => {
             const open = toggle.getAttribute('aria-expanded') !== 'true';
             toggle.setAttribute('aria-expanded',String(open));
             aside.classList.toggle('is-open',open);
         };
-        stats.append(toggle);
+        categoryBar.before(toggle);
         const stamp = node('small','sc-stamp','NCC.AR');
         const follow = link(account,'','sc-follow');
         follow.append(node('strong','','Follow Nicolás Cardú'), node('span','','on SoundCloud'));
@@ -388,11 +389,16 @@
     function addFilter(bar, button, value) {
         button.type = 'button';
         button.value = value;
-        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-pressed', String(value === selectedCategory));
         button.setAttribute('aria-controls', 'playlist');
-        button.addEventListener('click', () => selectCategory(selectedCategory === value ? '' : value));
+        button.addEventListener('click', () => {
+            if (!value) toggleSearch(false);
+            selectCategory(selectedCategory === value ? '' : value);
+            if (!value && playerState.favoritesOnly) favorites.click();
+        });
         bar.append(button);
     }
+    addFilter(albumBar, node('button', 'nns-album', 'ALL'), '');
     for (const label of albums.keys()) {
         addFilter(albumBar, node('button', 'nns-album', label), label);
     }
