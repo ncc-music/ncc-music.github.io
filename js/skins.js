@@ -4,7 +4,7 @@
     if (!header) return;
     const key = 'ncc-skin-v1';
     const modeKey = 'ncc-nns-mode-v1';
-    const themes = { nns: 'PRO', original: 'Original' };
+    const themes = { nns: 'PRO', nns2: 'NNS 2', original: 'Original' };
     const node = (tag, cls, text) => {
         const element = document.createElement(tag);
         element.className = cls;
@@ -25,7 +25,12 @@
         option.dataset.layout = value;
         option.addEventListener('click', () => {
             control.open = false;
-            if (value === root.dataset.layout) return trigger.focus({ preventScroll:true });
+            if (value === root.dataset.edition) return trigger.focus({ preventScroll:true });
+            const url = new URL(location.href);
+            if (url.searchParams.get('view') === 'nns2') {
+                url.searchParams.delete('view');
+                history.replaceState(history.state, '', url);
+            }
             apply(value);
             trigger.focus({ preventScroll:true });
             try { localStorage.setItem(key, value); } catch { /* Session only. */ }
@@ -152,6 +157,10 @@
             settings.remove();
         }
     }
+    const bookingShortcut = node('a','v2-booking','BOOKING ↗');
+    const bookingSource = document.querySelector('.about-section .booking-link');
+    bookingShortcut.href = bookingSource.href;
+    new MutationObserver(() => { bookingShortcut.href = bookingSource.href; }).observe(bookingSource, {attributes:true, attributeFilter:['href']});
     let sidebar, refreshComments, updateComments;
     // NCC profile totals are independent of the dated external SoundCloud activity.
     function buildSoundCloudSidebar() {
@@ -411,7 +420,11 @@
         const layout = value === 'original' ? 'original' : 'nns';
         // Keep the existing transport and waveform implementation for NNS.
         const theme = layout === 'nns' ? 'soundcloud' : layout;
+        const v2 = value === 'nns2';
+        root.dataset.edition = v2 ? 'nns2' : layout;
         root.dataset.layout = layout;
+        if (v2) manifestoLink.before(bookingShortcut);
+        else bookingShortcut.remove();
         syncMode();
         closeQueue();
         if (theme === 'original' && root.dataset.skin && root.dataset.skin !== theme) {
@@ -437,11 +450,11 @@
             updateProfile();
             if (!sidebar) {
                 sidebar = buildSoundCloudSidebar();
-                section.append(sidebar);
             }
+            (v2 ? $('about-section') : section).append(sidebar);
         }
         for (const button of choices.querySelectorAll('.skin-choice')) {
-            button.setAttribute('aria-pressed', String(button.dataset.layout === layout));
+            button.setAttribute('aria-pressed', String(button.dataset.layout === root.dataset.edition));
         }
         if (!original) {
             const videos = [...document.querySelectorAll('.latest-set-video')];
@@ -503,7 +516,7 @@
     player.addEventListener('timeupdate', progress);
     player.addEventListener('emptied', progress);
     player.addEventListener('loadedmetadata', () => {
-        if (pending?.request === playerState.requestId && isSeekable(player)) player.currentTime = pending.fraction * player.duration;
+        if (pending?.request === playerState.requestId && isSeekable(player)) player.currentTime = pending.seconds != null ? Math.min(pending.seconds, player.duration) : pending.fraction * player.duration;
         pending = null;
     });
     function sync() {
@@ -623,6 +636,92 @@
         }
     }
     const englishDates = new Intl.DateTimeFormat('en-US', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+    // NNS 2 uses the shared audio element. Store only local listening positions.
+    const positionKey = track => 'ncc-position:' + (track.id || track.key) + ':' + (track.audioRevision || '');
+    function resumePosition(track) {
+        try {
+            const seconds = Number(localStorage.getItem(positionKey(track)));
+            return seconds >= 15 && Number.isFinite(seconds) && (!track.duration || seconds < track.duration - 10) ? seconds : 0;
+        } catch { return 0; }
+    }
+    let savedPosition = '';
+    function rememberPosition(force = false) {
+        const track = currentTrack();
+        if (root.dataset.edition !== 'nns2' || !track || playerState.radio || !isSeekable(player)) return;
+        const second = Math.floor(player.currentTime);
+        if (!second && !player.ended) return;
+        const key = positionKey(track);
+        const mark = key + '/' + Math.floor(second / 5);
+        if (!force && mark === savedPosition) return;
+        savedPosition = mark;
+        try {
+            if (player.ended || second > player.duration - 10 || second < 15) localStorage.removeItem(key);
+            else localStorage.setItem(key, String(second));
+        } catch { /* Storage is optional. */ }
+    }
+    player.addEventListener('timeupdate', () => { if (!player.paused) rememberPosition(); });
+    for (const event of ['pause','ended']) player.addEventListener(event, () => rememberPosition(true));
+    window.addEventListener('pagehide', () => rememberPosition(true));
+    function editionControls({track, playlist, index}, row, credit, actions, category) {
+        const label = node('b','v2-label',category);
+        label.dataset.genre = category;
+        credit.replaceChildren(label);
+        const seconds = resumePosition(track);
+        if (seconds && !(track.key === currentTrack()?.key && player.currentTime > 0)) {
+            const resume = node('button','v2-resume');
+            resume.type = 'button';
+            resume.append(node('span','','Retomar'), ' ' + formatTime(seconds));
+            resume.onclick = () => {
+                if (track.key !== currentTrack()?.key && !selectTrack(playlist.id,index)) return;
+                if (isSeekable(player)) player.currentTime = Math.min(seconds,player.duration - 1);
+                else pending = { request:playerState.requestId, seconds };
+                startPlayback();
+                resume.remove();
+            };
+            credit.append(resume);
+        }
+        function action(title, path) {
+            const button = node('button','v2-action');
+            button.type = 'button';
+            button.title = title;
+            button.setAttribute('aria-label',title);
+            button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+            actions.append(button);
+            return button;
+        }
+        if (track.slug && track.url && window.NCCInstagram) {
+            const clip = action('Compartir fragmento','<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8 8l13 13M8 16 21 3"/>');
+            clip.onclick = () => {
+                const offset = currentTrack()?.key === track.key ? player.currentTime : 0;
+                window.NCCSets.share(track,{ format:'story', seconds:20, start:Math.floor(offset || 0), ink:category === 'INDUSTRIAL' ? 'mustard' : 'ncc' });
+            };
+        }
+        const related = playlist.tracks.filter(item => item.key !== track.key && item.available !== false &&
+            item.published !== false && window.NCCSets.categoryForSet(item) === category);
+        if (!related.length) return;
+        const energy = energyIndex(track);
+        if (energy < energyLabels.length) {
+            const distance = item => energyIndex(item) === energyLabels.length ? Infinity : Math.abs(energyIndex(item) - energy);
+            related.sort((a,b) => distance(a) - distance(b));
+        }
+        const toggle = action('Sets similares','<path d="M3 9v6M7 5v14M11 8v8M15 3v18M19 7v10M23 10v4"/>');
+        const panel = node('div','v2-related');
+        panel.hidden = true;
+        toggle.setAttribute('aria-expanded','false');
+        toggle.onclick = () => {
+            panel.hidden = !panel.hidden;
+            toggle.setAttribute('aria-expanded',String(!panel.hidden));
+        };
+        panel.append(node('span','','Sets similares'));
+        for (const item of related.slice(0,3)) {
+            const play = node('button','',item.name);
+            play.type = 'button';
+            play.insertAdjacentHTML('afterbegin',icon('play'));
+            play.onclick = () => playTrack(playlist.id, playlist.tracks.indexOf(item));
+            panel.append(play);
+        }
+        row.append(panel);
+    }
     function entry({track, index, playlist}, grid) {
         const row = node('article', 'skin-entry');
         const open = () => window.NCCSets.open(track);
@@ -674,6 +773,7 @@
         const wave = grid ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
         const category = window.NCCSets.categoryForSet(track);
+        if (root.dataset.edition === 'nns2') editionControls({track,playlist,index},row,credit,actions,category);
         const keywords = normalize([track.name, category, ...(track.tags || []), ...(track.tracklist || [])].join(' '));
         tracksByKey.set(track.key, { track, row, play, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
@@ -822,7 +922,7 @@
         });
         queueList.replaceChildren(...rows);
     }
-    apply(initial);
+    apply(new URLSearchParams(location.search).get('view') === 'nns2' ? 'nns2' : initial);
     window.NCCSkins = {
         refreshComments: () => refreshComments?.(),
         sync,
