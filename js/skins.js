@@ -356,20 +356,23 @@
     categoryBar.setAttribute('role', 'group');
     categoryBar.setAttribute('aria-label', 'Filtrar por mood');
     const albums = new Map(window.NCCSets.setAlbums.map(album => [album.id, track => window.NCCSets.belongsToAlbum(track,album.id)]));
-    const albumPanel = window.NCCSets.albumCards(value => {
+    function selectAlbum(value) {
         if (playerState.favoritesOnly) favorites.click();
         selectCategory(selectedCategory === value ? '' : value);
-    }, ['RAW CUTS','DJ SETS']);
+    }
+    const albumPanel = window.NCCSets.albumCards(selectAlbum, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     const moodNodes = [];
-    for (const category of ['DEEP', '', 'TECHNO']) {
+    for (const category of ['DEEP', '', 'TECHNO', 'RAW CUTS']) {
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
         button.setAttribute('aria-pressed',String(!category));
-        if (category) button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
+        if (category === 'RAW CUTS') button.append(node('span','',"RAW CUT'S"));
+        else if (category) button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
         else button.append(node('span','','ALL MIXES'));
         button.addEventListener('click', () => {
+            if (albums.has(category)) { selectAlbum(category); return; }
             if (category) { selectCategory(selectedCategory === category ? '' : category); return; }
             const resort = order.value !== 'recent';
             order.value = 'recent'; search.value = '';
