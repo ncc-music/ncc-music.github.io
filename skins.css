@@ -1477,3 +1477,8 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .sc-sidebar:not(.is-open) > .sc-follow { display:none; }
     [data-layout="nns"] .sc-sidebar .sc-follow { margin-bottom:12px; }
 }
+
+[data-layout="nns"] .sc-sidebar > .sc-contact { margin-bottom:20px; }
+@media(max-width:960px) {
+    [data-layout="nns"] .sc-sidebar:not(.is-open) > .sc-contact { display:none; }
+}

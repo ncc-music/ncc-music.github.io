@@ -177,7 +177,7 @@
         const base = 'https://soundcloud.com';
         const account = '/nicolascardu';
         const profileData = {
-            date:'Dec 28, 2026', likes:137,
+            likes:137,
             favorites:[
                 ['Artaphine', 'SDB - Symphony [Artaphine Premiere]', '/artaphine/sdb-symphony-artaphine-premiere', 'artworks-000476637303-whyxgf', '287K plays'],
                 ['Wick', 'V+1032D Wick - Bite Force', '/wild369wick/sets/wick-bite-force', 'artworks-SHiayFjR6Xm2kgPJ-4VF8jg', 'EP · 2026'],
@@ -243,7 +243,8 @@
             network.append(mark,name);
             socials.append(network);
         }
-        details.append(booking,socials);
+        const contact = node('div','sc-contact');
+        contact.append(booking,socials);
         function group(title, path) {
             const block = node('section','sc-group');
             const heading = node('h3','',title);
@@ -254,7 +255,6 @@
             details.append(block);
             return block;
         }
-        details.append(node('small','sc-source','SoundCloud · ' + profileData.date));
         const likes = group(profileData.likes + ' likes','likes');
         for (const [artist,title,path,art,meta] of profileData.favorites) {
             const item = link(path,null,'sc-item');
@@ -335,7 +335,7 @@
         observer.observe(comments);
         refreshComments = () => { lastKey = ''; generation++; refresh(); };
         updateComments = refresh;
-        aside.append(follow, albumPanel.section, details);
+        aside.append(follow, contact, albumPanel.section, details);
         return aside;
     }
 
