@@ -338,7 +338,9 @@
     }
 
 
-    const countLabel = $('playlist-count').nextSibling;
+    const countValue = $('playlist-count');
+    const countHost = countValue.parentElement;
+    const countLabel = countValue.nextSibling;
     const catalogueViewKey = 'ncc-catalogue-list-v1';
     let compactList = false;
     try { compactList = localStorage.getItem(catalogueViewKey) === '1'; } catch { /* Session only. */ }
@@ -346,9 +348,15 @@
     listToggle.type = 'button';
     listToggle.setAttribute('aria-label','Vista de lista');
     listToggle.setAttribute('aria-controls','playlist');
+    listToggle.setAttribute('aria-describedby','nns-count-copy');
+    const countCopy = node('span','nns-count-copy');
+    countCopy.id = 'nns-count-copy';
+    const viewGlyph = node('span','nns-view-glyph');
+    viewGlyph.setAttribute('aria-hidden','true');
+    listToggle.append(countCopy, viewGlyph);
     function updateListToggle() {
         listToggle.title = compactList ? 'Vista de ondas' : 'Vista de lista';
-        listToggle.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' +
+        viewGlyph.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' +
             (compactList ? '<path d="M3 10v4m3-7v10m3-13v16m3-12v8m3-14v20m3-15v10m3-7v4"/>' :
                 '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>') + '</svg>';
         listToggle.setAttribute('aria-pressed', String(compactList));
@@ -360,7 +368,19 @@
         try { localStorage.setItem(catalogueViewKey, compactList ? '1' : '0'); } catch { /* Session only. */ }
         renderCatalogue();
     });
-    $('playlist-count').parentElement.append(listToggle);
+    countHost.append(listToggle);
+    let previousCount = countValue.textContent;
+    new MutationObserver(() => {
+        const next = countValue.textContent;
+        if (next === previousCount) return;
+        previousCount = next;
+        if (root.dataset.layout !== 'nns' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        listToggle.animate?.([
+            {transform:'scale(.96)', opacity:.7},
+            {transform:'scale(1)', opacity:1}
+        ], {duration:200, easing:'ease-out'});
+    }).observe(countValue, {childList:true, characterData:true, subtree:true});
+
     const searchBox = node('label', 'skin-searchbox');
     searchBox.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
     const search = node('input', 'skin-search');
@@ -445,7 +465,7 @@
         toggleSearch(false);
         searchToggle.focus();
     });
-    $('playlist-count').parentElement.setAttribute('aria-live', 'polite');
+    countHost.setAttribute('aria-live', 'polite');
     const updateArtist = () => {
         artist.textContent = $('techno-title').textContent;
         genre.textContent = $('techno-title').parentElement.querySelector('.collection-genres').textContent.replace(/[\[\]]/g, '');
@@ -491,6 +511,8 @@
         const original = theme === 'original';
         profile.hidden = original;
         categoryBar.hidden = searchToggle.hidden = listToggle.hidden = original;
+        if (original) countHost.prepend(countValue, countLabel);
+        else countCopy.append(countValue, countLabel);
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);

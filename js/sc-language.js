@@ -281,7 +281,7 @@
         '#tour-title','.tour-date-copy','#tracklists-section h2','.latest-sets-heading h2',
         '.latest-all-heading','.sc-stat span','.sc-group h3','.sc-group h3 a','.sc-visit','.sc-item small',
         '.sc-source','.sc-comment','.sc-follow strong','.sc-follow span','.sc-booking','.collection-copy p','.community-toggle span',
-        '.skin-credit time','.quality-label','.manifesto-share span','.back-to-sets','.set-count',
+        '.skin-credit time','.quality-label','.manifesto-share span','.back-to-sets','.set-count','.nns-count-copy',
         'button:not(.skin-title,.track-name,#track-name,.dock-queue-row)', 'option', '.skip-link',
         '.dock-queue-head strong','.player-options label','.player-options span','.empty-state','.empty-tracklist','.load-status','.sr-only',
         '.archive-month','.tracklist-record-date','.tracklist-record-meta','.tracklist-search-status',
@@ -326,7 +326,7 @@
                 node.closest('#comment-list') ? {dateStyle:'medium',timeStyle:'short'} :
                 {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(date);
         }
-        if (node.matches('.set-count') && /^sets?$/i.test(value)) return choose(value,value,'セット');
+        if (node.matches('.set-count,.nns-count-copy') && /^sets?$/i.test(value)) return choose(value,value,'セット');
         const [month, year] = value.split(' ');
         if (months.includes(month) && /^\d{4}$/.test(year)) {
             return new Date(+year,months.indexOf(month),1).toLocaleDateString(locale(),{month:'long',year:'numeric'});
