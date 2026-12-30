@@ -1735,3 +1735,9 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     .site-header .install-app .icon { width:15px; height:15px; stroke-width:1.7; }
     .site-header .install-app-short { font-size:7px; letter-spacing:.03em; font-weight:600; }
 }
+
+/* The expanded player shows tempo immediately before its waveform duration. */
+#expanded-waveform .waveform-time-row .expanded-bpm {
+    margin-inline-start:auto; margin-inline-end:4px; align-self:center;
+    color:#eee; background:#090909ed; font-size:7px !important;
+}

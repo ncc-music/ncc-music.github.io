@@ -468,6 +468,7 @@
                     playerState.currentTrackIndex = index;
                     if (nowPlayerOpen && nowPlayerTrack?.key === selected.key) {
                         nowPlayerTrack = playlist.tracks[index];
+                        renderExpandedTempo(nowPlayerTrack);
                         const metrics = $('expanded-set-metrics');
                         if (metrics) {
                             metrics.replaceChildren(playCountBadge(nowPlayerTrack));
@@ -852,6 +853,16 @@
         syncSocial();
     }
     const allowSetVideo = () => document.documentElement.dataset.skin !== 'youtube';
+    function renderExpandedTempo(track) {
+        const duration = $('expanded-duration');
+        if (!duration) return;
+        const row = duration.parentElement;
+        let label = row.querySelector('.expanded-bpm');
+        const tempo = bpmDisplayForSet(track);
+        if (!tempo) { label?.remove(); return; }
+        if (!label) { label = el('small','set-bpm expanded-bpm'); duration.before(label); }
+        label.textContent = tempo;
+    }
     function renderNowPlayer() {
         const track = nowPlayerTrack || currentTrack(); if (!track || !nowPlayerOpen) return;
         nowPlayerTrackKey = track.key;
@@ -878,6 +889,7 @@
             if (admin) metrics.append(editAction(track));
         }
         $('expanded-waveform').replaceChildren(); window.NCCDetailWaveform.mount(track, $('expanded-waveform'));
+        renderExpandedTempo(track);
         clearCommentPosition();
         $('comment-body').value = ''; $('comment-count').textContent = '0/280'; $('comment-status').textContent = '';
         loadCommunity(track);
@@ -1472,7 +1484,7 @@
     function bpmDisplayForSet(track) {
         const explicit = explicitBpmForSet(track);
         const measured = explicit ? '' : measuredBpmForSet(track);
-        return explicit ? explicit + ' BPM' : measured ? measured + ' BPM' : '';
+        return explicit ? explicit + ' bpm' : measured ? measured + ' bpm' : '';
     }
     function bpmTag(value) {
         const bpm = String(value || '').trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/[–—]/g, '-');
