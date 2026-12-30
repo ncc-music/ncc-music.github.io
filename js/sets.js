@@ -638,8 +638,14 @@
         if (track.date) date.dateTime = track.date;
         const info = el('span', 'tracklist-record-info');
         info.append(el('span', 'tracklist-record-title', track.name));
-        const meta = [track.date ? total : '', bpmDisplayForSet(track), track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · ');
-        if (meta) info.append(el('span', 'tracklist-record-meta', meta));
+        const tempo = bpmDisplayForSet(track);
+        const meta = el('span', 'tracklist-record-meta');
+        const parts = [track.date ? total : '', tempo ? el('small','set-bpm',tempo) : '', track.available ? '' : 'ARCHIVO'].filter(Boolean);
+        parts.forEach((part,index) => {
+            if (index) meta.append(' · ');
+            meta.append(part);
+        });
+        if (parts.length) info.append(meta);
         summary.append(date, info); details.append(summary);
         const body = el('div', 'tracklist-record-body');
         const rows = searching ? matches : track.tracklist.map((text, index) => ({ text, index }));
@@ -1466,7 +1472,7 @@
     function bpmDisplayForSet(track) {
         const explicit = explicitBpmForSet(track);
         const measured = explicit ? '' : measuredBpmForSet(track);
-        return explicit ? explicit + ' BPM' : measured ? '≈' + measured + ' BPM' : '';
+        return explicit ? explicit + ' BPM' : measured ? measured + ' BPM' : '';
     }
     function bpmTag(value) {
         const bpm = String(value || '').trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/[–—]/g, '-');
