@@ -253,7 +253,8 @@
                 </div>
                 <div class="ig-presets" role="group" aria-label="Duraciones rápidas"></div>
                 <p class="ig-tip">Recomendado · 20 s</p>
-                <div class="ig-wave"><span aria-hidden="true"></span><input class="ig-range" type="range" min="0" step="1" value="0" aria-label="Inicio del recorte en segundos"></div>
+                <label class="ig-cue-label" for="ig-audio-cue">Seleccioná el fragmento de audio</label>
+                <div class="ig-wave"><span aria-hidden="true"></span><input id="ig-audio-cue" class="ig-range" type="range" min="0" step="1" value="0" aria-label="Inicio del recorte en segundos"></div>
                 <div class="ig-timing"><button type="button" data-step="-1" aria-label="Retroceder un segundo">−1 s</button>
                     <input class="ig-start" type="text" aria-label="Inicio en minutos y segundos" maxlength="10" spellcheck="false">
                     <button type="button" data-step="1" aria-label="Avanzar un segundo">+1 s</button></div>

@@ -587,8 +587,8 @@
         if (track.date) { const date = el('time', 'set-date', track.date.split('-').reverse().join('.')); date.dateTime = track.date; card.append(date); }
         const album = albumForSet(track);
         if (album) card.append(el('p','set-album-label',album.title));
-        const bpm = bpmForSet(track);
-        if (bpm) card.append(el('span','set-bpm',bpm + ' BPM'));
+        const bpm = bpmDisplayForSet(track);
+        if (bpm) card.append(el('span','set-bpm',bpm));
         const intensity = intensityBadge(track);
         if (intensity) card.append(intensity);
         const visibleTags = hashtagsForSet(track);
@@ -638,7 +638,7 @@
         if (track.date) date.dateTime = track.date;
         const info = el('span', 'tracklist-record-info');
         info.append(el('span', 'tracklist-record-title', track.name));
-        const meta = [track.date ? total : '', bpmForSet(track) ? bpmForSet(track) + ' BPM' : '', track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · ');
+        const meta = [track.date ? total : '', bpmDisplayForSet(track), track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · ');
         if (meta) info.append(el('span', 'tracklist-record-meta', meta));
         summary.append(date, info); details.append(summary);
         const body = el('div', 'tracklist-record-body');
@@ -697,7 +697,7 @@
             const button = el('button','admin-total');
             button.type = 'button'; button.dataset.category = value;
             const count = el('strong');
-            const label = value ? categoryLevel(value) + ' ' + categoryLabel(value) : 'TODOS';
+            const label = value ? categoryLabel(value) : 'TODOS';
             button.append(el('span','',label),count);
             button.addEventListener('click', () => {
                 adminFilters.category = adminFilters.category === value ? '' : value;
@@ -1110,11 +1110,12 @@
             });
         }
         if (canClip) {
-            const mp4 = window.NCCInstagram.recordingType().startsWith('video/mp4');
-            const clip = el('button','ig-shortcut',mp4 ? 'Exportar MP4 · Story / Reel' : 'Recortar video · Story / Reel');
+            const clip = el('button','ig-shortcut');
             clip.type = 'button';
-            clip.addEventListener('click', () => editClip('Instagram / Facebook'));
-            destinations.after(clip);
+            clip.innerHTML = icon('wave');
+            clip.append(el('span','','Seleccionar audio · Story / Reel'));
+            clip.addEventListener('click', () => editClip('Instagram / Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(data.url)));
+            primary.before(clip);
         }
         if (typeof navigator.share === 'function') {
             const native = el('button', 'share-native'); native.type = 'button';
@@ -1143,6 +1144,10 @@
             link.append(icon, el('span', 'destination-label', platform.name));
             link.addEventListener('click', () => {
                 reportShare(platform.id);
+                if (platform.id === 'instagram' && canClip) {
+                    editClip('Instagram');
+                    return;
+                }
                 if (platform.id !== 'instagram') {
                     window.open(platform.url, '_blank', 'noopener,noreferrer');
                     return;
@@ -1426,9 +1431,41 @@
         return badge;
     }
     const bpmTagPattern = /^BPM:\s*(\d{2,3}(?:\.\d)?)(?:[-–—](\d{2,3}(?:\.\d)?))?$/i;
-    function bpmForSet(track) {
+    // Measured from four windows of the locally exported FLAC recordings that match the
+    // published title and duration. Do not use the Ableton project tempo (often 120).
+    // Explicit editor tags take precedence; recordings without a matching title/length or file size stay blank.
+    const measuredTempos = [
+        ['RAW CUT / PERCY',1662,365486850,'136'],
+        ['WICK & FRIENDS',3284,713478187,'138'],
+        ['SIDE B',2121,216936238,'134'],
+        ['WARM-UP PROMO MIX',3479,380052206,'131.6'],
+        ['RAW CUT / LINN',872,199200182,'139'],
+        ['RAW CUT / DARK MARIMBA',480,52467639,'130'],
+        ['RAW CUT / THE LAST WAR',880,96683811,'130'],
+        ['RORGANIC / MORK',3929.26,377990290,'130'],
+        ['RAW III / ENTER PARADAISE FOR 2HS',7236.86,743757693,'132.3'],
+        ['RAW II / BADD BASS',1739.82,170816385,'125.3'],
+        ['RAW I / SEPTEMBER RAIN',2757.70,286717459,'133.3']
+    ];
+    function explicitBpmForSet(track) {
         const match = (track.tags || []).map(tag => tag.match(bpmTagPattern)).find(Boolean);
         return match ? match[1] + (match[2] ? '–' + match[2] : '') : '';
+    }
+    function measuredBpmForSet(track) {
+        const name = String(track.name || '').trim().replace(/\s+/g,' ').toUpperCase();
+        const duration = Number(track.duration);
+        const matched = measuredTempos.find(([title,length,size]) =>
+            Number.isFinite(duration) && Math.abs(duration-length) <= 2 &&
+            (name === title || Number(track.size) === size));
+        return matched?.[3] || '';
+    }
+    function bpmForSet(track) {
+        return explicitBpmForSet(track) || measuredBpmForSet(track);
+    }
+    function bpmDisplayForSet(track) {
+        const explicit = explicitBpmForSet(track);
+        const measured = explicit ? '' : measuredBpmForSet(track);
+        return explicit ? explicit + ' BPM' : measured ? '≈' + measured + ' BPM' : '';
     }
     function bpmTag(value) {
         const bpm = String(value || '').trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/[–—]/g, '-');
@@ -1910,5 +1947,5 @@
             if (manifestoLanguage) loadManifestoLikes();
         });
     });
-    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, hashtagsForSet, intensityForSet, intensityBadge, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, featuredSetKeys, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
+    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, bpmDisplayForSet, hashtagsForSet, intensityForSet, intensityBadge, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, featuredSetKeys, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
 })();

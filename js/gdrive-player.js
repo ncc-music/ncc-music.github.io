@@ -219,8 +219,8 @@ function renderCatalogue() {
         const copy = document.createElement('span'); copy.className = 'track-text';
         const title = document.createElement('button'); title.type = 'button'; title.className = 'track-title'; title.textContent = track.name; title.setAttribute('aria-label', `Abrir reproductor ampliado: ${track.name}`);
         copy.append(title);
-        const bpm = window.NCCSets?.bpmForSet?.(track);
-        if (bpm) { const tempo = document.createElement('small'); tempo.className = 'set-bpm'; tempo.textContent = bpm + ' BPM'; copy.append(tempo); }
+        const bpm = window.NCCSets?.bpmDisplayForSet?.(track);
+        if (bpm) { const tempo = document.createElement('small'); tempo.className = 'set-bpm'; tempo.textContent = bpm; copy.append(tempo); }
         main.append(cover, copy);
         const rowPlay = document.createElement('button'); rowPlay.type = 'button'; rowPlay.className = 'track-play';
         rowPlay.innerHTML = icon('play'); rowPlay.setAttribute('aria-label', `Reproducir ${track.name}`); rowPlay.title = 'Reproducir';

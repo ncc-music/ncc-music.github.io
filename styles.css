@@ -1826,7 +1826,8 @@ main:has(#set-detail-section:not([hidden])) .page-heading { position:absolute; w
 .footer-dedication { display:none; color:var(--muted); font-size:11px; font-weight:400; }
 html:lang(es) .footer-dedication[lang="es"],
 html:lang(en) .footer-dedication[lang="en"],
-html:lang(ja) .footer-dedication[lang="ja"] { display:block; }
+html:lang(ja) .footer-dedication[lang="ja"],
+html:lang(de) .footer-dedication[lang="de"] { display:block; }
 .footer-dedication:empty { display:none!important; }
 @media(max-width:540px) { .page-footer .footer-credit { grid-column:1; grid-row:2; } }
 
@@ -1834,7 +1835,8 @@ html:lang(ja) .footer-dedication[lang="ja"] { display:block; }
 .about-language { display:none; }
 html:lang(es) .about-language[lang="es"],
 html:lang(en) .about-language[lang="en"],
-html:lang(ja) .about-language[lang="ja"] { display:block; }
+html:lang(ja) .about-language[lang="ja"],
+html:lang(de) .about-language[lang="de"] { display:block; }
 
 /* Optional set tempo metadata and subcategory controls. */
 .set-bpm { display:inline-block; color:var(--muted); font:500 10px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }

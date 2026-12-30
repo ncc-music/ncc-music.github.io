@@ -14,8 +14,8 @@
         'Buenos Aires, Argentina. Does it matter? ENJOY THE MUSIC! x) Loosless Quality Flac 16-bit. 44.1kHz',
         'Does it matter? Enjoy the music! x) Sets en audio lossless, FLAC y WAV.'
     ]);
-    const defaultFooter = Object.fromEntries(['es','en','ja'].map(lang => ['text_' + lang, document.getElementById('footer-dedication-' + lang)?.textContent || '']));
-    const langs = ['es', 'en', 'ja'];
+    const defaultFooter = Object.fromEntries(['es','en','ja','de'].map(lang => ['text_' + lang, document.getElementById('footer-dedication-' + lang)?.textContent || '']));
+    const langs = ['es', 'en', 'ja', 'de'];
     const defaultBios = Object.fromEntries(langs.map(lang => [lang, Array.from(document.querySelectorAll(`.about-language[lang="${lang}"] p`), p => p.textContent).join('\n\n')]));
     const defaultBio = defaultBios.es;
     const normalize = text => String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -140,7 +140,7 @@
     }
     function render() {
         const content = snapshot?.content; if (!content) return;
-        for (const lang of ['es','en','ja']) {
+        for (const lang of langs) {
             const label = $('footer-dedication-' + lang);
             const text = content.footer?.['text_' + lang];
             if (label) label.textContent = typeof text === 'string' ? text : defaultFooter['text_' + lang];

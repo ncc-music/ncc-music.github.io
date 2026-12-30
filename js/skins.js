@@ -412,7 +412,7 @@
         button.setAttribute('aria-pressed',String(!category));
         if (category === 'RAW CUTS') button.append(node('span','',"RAW CUT'S"));
         else if (category === 'FAVS') { button.append(node('span','','FAVS')); button.title = 'Selección destacada de CARDÚ'; }
-        else if (category) button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
+        else if (category) button.append(node('span','',window.NCCSets.categoryLabel(category)));
         else button.append(node('span','','ALL MIXES'));
         button.addEventListener('click', () => {
             if (albums.has(category) || category === 'FAVS') { selectAlbum(category); return; }
@@ -822,8 +822,8 @@
                     actions.append(mobile);
                 }
             }
-            const bpm = window.NCCSets.bpmForSet(track);
-            if (bpm) meta.append(node('small','set-bpm',bpm + ' BPM'));
+            const bpm = window.NCCSets.bpmDisplayForSet(track);
+            if (bpm) meta.append(node('small','set-bpm',bpm));
             row.append(meta);
         }
         const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...window.NCCSets.subcategoriesForSet(track), window.NCCSets.bpmForSet(track), ...(track.tags || []), ...(track.tracklist || [])].join(' '));
