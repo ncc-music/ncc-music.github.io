@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v200`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v201`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
-    '/styles.css?v=20261229about-langs',
-    '/skins.css?v=20261229mobilefix',
-    '/js/sc-language.js?v=20261229about-langs',
-    '/js/skins.js?v=20261229mobilefix',
+    '/styles.css?v=20261230genres',
+    '/skins.css?v=20261230genres',
+    '/js/sc-language.js?v=20261230genres',
+    '/js/skins.js?v=20261230genres',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -30,11 +30,11 @@ const APP_SHELL = [
     '/assets/nns-flac.svg?v=2',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20261225audio',
-    '/js/gdrive-player.js?v=20261229albumart',
+    '/js/gdrive-player.js?v=20261230genres',
     '/js/detail-waveform.js?v=20261228emoji',
     '/js/tracklist-search.js?v=20260921b',
     '/js/instagram-clip.js?v=20261228raw2',
-    '/js/sets.js?v=20261229dedication',
+    '/js/sets.js?v=20261230genres',
     '/js/content.js?v=20261229about-copy',
     '/js/visits.js?v=20261224audience',
     '/js/pwa.js?v=20261229install'

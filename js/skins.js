@@ -358,37 +358,95 @@
     const albums = new Map(window.NCCSets.setAlbums.map(album => [album.id, track => window.NCCSets.belongsToAlbum(track,album.id)]));
     const albumPanel = window.NCCSets.albumCards(value => {
         if (playerState.favoritesOnly) favorites.click();
+        moodOpen = false;
         selectCategory(selectedCategory === value ? '' : value);
     }, ['RAW CUTS','DJ SETS']);
-    let selectedCategory = '';
-    function selectCategory(value) {
+    const subcategoryBar = node('div','nns-subcategories mood-tree');
+    subcategoryBar.id = 'mood-tree';
+    subcategoryBar.setAttribute('role','group');
+    subcategoryBar.setAttribute('aria-label','Filtrar por mood');
+    subcategoryBar.hidden = true;
+    const moodTrigger = node('button','mood-trigger');
+    moodTrigger.type = 'button';
+    moodTrigger.setAttribute('aria-controls','mood-tree');
+    moodTrigger.setAttribute('aria-expanded','false');
+    moodTrigger.setAttribute('aria-label','Filtrar por mood');
+    const fork = node('span','mood-fork');
+    fork.setAttribute('aria-hidden','true');
+    fork.append(node('i',''),node('i',''));
+    const moodNames = node('span','mood-names');
+    moodNames.append(node('span','mood-deep','I. DEEP'),node('span','mood-techno','II. TECHNO'));
+    const moodCurrent = node('span','mood-current');
+    moodCurrent.hidden = true;
+    moodTrigger.append(fork,moodNames,moodCurrent,node('span','mood-chevron','⌄'));
+    categoryBar.append(moodTrigger);
+    let selectedCategory = '', selectedSubcategory = '', moodOpen = false;
+    const moodNodes = [];
+    const allMoods = node('button','mood-all','ALL SETS');
+    allMoods.type = 'button';
+    allMoods.setAttribute('aria-controls','playlist');
+    allMoods.addEventListener('click', () => selectCategory(''));
+    const branches = node('div','mood-branches');
+    for (const category of window.NCCSets.categories) {
+        const branch = node('div','mood-branch');
+        branch.dataset.category = category;
+        const button = node('button','nns-category');
+        button.type = 'button'; button.value = category;
+        button.setAttribute('aria-controls','playlist');
+        button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
+        button.addEventListener('click', () => selectCategory(selectedCategory === category && !selectedSubcategory ? '' : category));
+        moodNodes.push({button,category,subcategory:''});
+        const leaves = node('div','mood-leaves');
+        for (const label of window.NCCSets.subcategories[category] || []) {
+            const leaf = node('button','nns-subcategory',label); leaf.type = 'button';
+            leaf.setAttribute('aria-controls','playlist');
+            leaf.addEventListener('click', () => {
+                const next = selectedCategory === category && selectedSubcategory === label ? '' : label;
+                selectCategory(category,next);
+            });
+            moodNodes.push({button:leaf,category,subcategory:label});
+            leaves.append(leaf);
+        }
+        branch.append(button,leaves); branches.append(branch);
+    }
+    subcategoryBar.append(allMoods,branches);
+    function matchesSelection(track) {
+        const inAlbum = albums.get(selectedCategory);
+        if (inAlbum) return inAlbum(track);
+        return (!selectedCategory || window.NCCSets.categoryForSet(track) === selectedCategory)
+            && (!selectedSubcategory || window.NCCSets.subcategoriesForSet(track).includes(selectedSubcategory));
+    }
+    function refreshSubcategories() {
+        const active = window.NCCSets.categories.includes(selectedCategory);
+        subcategoryBar.hidden = !moodOpen || root.dataset.skin === 'original';
+        moodTrigger.setAttribute('aria-expanded',String(!subcategoryBar.hidden));
+        moodTrigger.dataset.category = active ? selectedCategory : '';
+        moodNames.hidden = active;
+        moodCurrent.hidden = !active;
+        moodCurrent.textContent = active ? (selectedSubcategory || window.NCCSets.categoryLevel(selectedCategory) + ' ' + selectedCategory) : '';
+        allMoods.setAttribute('aria-pressed',String(!selectedCategory));
+        for (const {button,category,subcategory} of moodNodes) {
+            button.setAttribute('aria-pressed',String(selectedCategory === category && selectedSubcategory === subcategory));
+        }
+    }
+    function selectCategory(value, subcategory = '') {
         if (albums.has(selectedCategory) || albums.has(value)) shuffled = null;
         selectedCategory = value;
-        for (const button of categoryBar.children) {
-            button.setAttribute('aria-pressed', String(button.value === value));
-        }
+        selectedSubcategory = subcategory;
+        refreshSubcategories();
         filter();
         refreshAlbums();
         syncDock();
     }
-    function addFilter(bar, button, value) {
-        button.type = 'button';
-        button.value = value;
-        button.setAttribute('aria-pressed', String(value === selectedCategory));
-        button.setAttribute('aria-controls', 'playlist');
-        button.addEventListener('click', () => {
-            if (!value) toggleSearch(false);
-            selectCategory(selectedCategory === value ? '' : value);
-            if (!value && playerState.favoritesOnly) favorites.click();
-        });
-        bar.append(button);
-    }
-    for (const category of window.NCCSets.categories) {
-        const button = node('button', 'nns-category');
-        const level = window.NCCSets.categoryLevel(category);
-        button.append(node('span', 'nns-level', level), node('span', '', window.NCCSets.categoryLabel(category)));
-        addFilter(categoryBar, button, category);
-    }
+    moodTrigger.addEventListener('click', () => {
+        moodOpen = !moodOpen;
+        refreshSubcategories();
+    });
+    subcategoryBar.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            moodOpen = false; refreshSubcategories(); moodTrigger.focus();
+        }
+    });
     const searchToggle = node('button', 'nns-search-toggle');
     searchToggle.type = 'button';
     searchToggle.setAttribute('aria-label', 'Buscar y filtrar');
@@ -398,7 +456,7 @@
     searchPanel.id = 'catalogue-search';
     searchPanel.append(searchBox, order);
     searchToggle.setAttribute('aria-controls', searchPanel.id);
-    favorites.before(categoryBar, searchToggle, searchPanel);
+    favorites.before(categoryBar, searchToggle, searchPanel, subcategoryBar);
     function toggleSearch(open) {
         searchToggle.setAttribute('aria-expanded', String(open));
         searchPanel.hidden = !open;
@@ -461,6 +519,8 @@
         const original = theme === 'original';
         profile.hidden = original;
         categoryBar.hidden = searchToggle.hidden = original;
+        if (original) moodOpen = false;
+        refreshSubcategories();
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);
@@ -509,10 +569,9 @@
     function filter() {
         if (!empty.isConnected) return;
         const term = normalize(search.value);
-        const inAlbum = albums.get(selectedCategory);
         let count = 0;
-        for (const { row, keywords, category, track } of tracksByKey.values()) {
-            const matches = inAlbum ? inAlbum(track) : !selectedCategory || category === selectedCategory;
+        for (const { row, keywords, track } of tracksByKey.values()) {
+            const matches = matchesSelection(track);
             row.hidden = !matches || !keywords.includes(term);
             if (!row.hidden) count++;
         }
@@ -719,9 +778,11 @@
             if (window.NCCSets.isAdmin()) actions.append(window.NCCSets.editAction(track));
             meta.dataset.level = category;
             meta.append(plays, node('span','nns-genre','#' + window.NCCSets.categoryLabel(category)));
+            const bpm = window.NCCSets.bpmForSet(track);
+            if (bpm) meta.append(node('small','set-bpm',bpm + ' BPM'));
             row.append(meta);
         }
-        const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...(track.tags || []), ...(track.tracklist || [])].join(' '));
+        const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...window.NCCSets.subcategoriesForSet(track), window.NCCSets.bpmForSet(track), ...(track.tags || []), ...(track.tracklist || [])].join(' '));
         tracksByKey.set(track.key, { track, row, play, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
     }
@@ -752,14 +813,13 @@
         if (!playlist?.tracks.length) return;
         if (shuffled?.tracks !== playlist.tracks) shuffled = null;
         const items = shuffled ? [...shuffled.items] : sortSets(playlist.tracks.map((track, index) => ({ track, index, playlistId:playlist.id })));
-        const inAlbum = albums.get(selectedCategory);
-        if (!inAlbum) return items;
-        const queue = items.filter(item => inAlbum(item.track));
+        if (!selectedCategory) return items;
+        const queue = items.filter(item => matchesSelection(item.track));
         if (!queue.length) return items;
         // Keep the current set playing until the listener advances into the album.
         const index = playerState.currentTrackIndex;
         const track = playlist.tracks[index];
-        if (track && !inAlbum(track)) queue.unshift({track, index, playlistId:playlist.id});
+        if (track && !matchesSelection(track)) queue.unshift({track, index, playlistId:playlist.id});
         return queue;
     }
     const symbols = {

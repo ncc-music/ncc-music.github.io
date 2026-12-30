@@ -584,7 +584,9 @@
         if (track.date) { const date = el('time', 'set-date', track.date.split('-').reverse().join('.')); date.dateTime = track.date; card.append(date); }
         const album = albumForSet(track);
         if (album) card.append(el('p','set-album-label',album.title));
-        const visibleTags = (track.tags || []).filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
+        const bpm = bpmForSet(track);
+        if (bpm) card.append(el('span','set-bpm',bpm + ' BPM'));
+        const visibleTags = (track.tags || []).filter(tag => !bpmTagPattern.test(tag) && tag !== 'PEAK' && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
         if (visibleTags.length) card.append(el('p', 'set-tags', visibleTags.map(tag => `#${tag}`).join(' ')));
         if (detailed) {
             const waveformCard = el('div', 'waveform-community-card detail-waveform-card');
@@ -631,7 +633,7 @@
         if (track.date) date.dateTime = track.date;
         const info = el('span', 'tracklist-record-info');
         info.append(el('span', 'tracklist-record-title', track.name));
-        const meta = [track.date ? total : '', track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · ');
+        const meta = [track.date ? total : '', bpmForSet(track) ? bpmForSet(track) + ' BPM' : '', track.available ? '' : 'ARCHIVO'].filter(Boolean).join(' · ');
         if (meta) info.append(el('span', 'tracklist-record-meta', meta));
         summary.append(date, info); details.append(summary);
         const body = el('div', 'tracklist-record-body');
@@ -690,7 +692,7 @@
             const button = el('button','admin-total');
             button.type = 'button'; button.dataset.category = value;
             const count = el('strong');
-            const label = value ? categoryLevel(value) + ' · ' + categoryLabel(value) : 'TODOS';
+            const label = value ? categoryLevel(value) + ' ' + categoryLabel(value) : 'TODOS';
             button.append(el('span','',label),count);
             button.addEventListener('click', () => {
                 adminFilters.category = adminFilters.category === value ? '' : value;
@@ -726,8 +728,8 @@
             edit.addEventListener('click', () => editSet(track));
             const sync = () => {
                 const tags = track.tags || [];
-                select.value = categories.includes(tags[0]) ? tags[0] : '';
-                select.options[0].textContent = 'Auto · ' + categoryLabel(categoryForSet({...track,tags:select.value ? tags.slice(1) : tags}));
+                select.value = categories.includes(tags[0]) ? tags[0] : legacyCategory(tags[0]);
+                select.options[0].textContent = 'Auto · ' + categoryLabel(categoryForSet({...track,tags:categories.includes(tags[0]) ? tags.slice(1) : tags}));
                 select.dataset.category = categoryForSet(track);
                 select.disabled = edit.disabled = pendingCategories.has(track.id);
             };
@@ -1355,29 +1357,76 @@
             }
         }};
     }
-    const categories = ['DEEP', 'TECHNO', 'INDUSTRIAL'];
-    // Preserve the existing API tag for sets already assigned to level III.
-    const categoryLabel = value => value === 'INDUSTRIAL' ? 'PEAK' : value;
-    const categoryLevel = value => ['I', 'II', 'III'][categories.indexOf(value)];
-    const industrialSets = new Set(['raw-preview-001', 'rorganic-mork', 'cardu-raw-cut-01',
-        'promo-mix-side-b', '42wick-friends', '45percy']);
+    const categories = ['DEEP', 'TECHNO'];
+    const subcategories = { DEEP: ['WARM UP','LOUNGE'], TECHNO: ['RAW','GROOVY','INDUSTRIAL'] };
+    const categoryLabel = value => value;
+    const categoryLevel = value => ['I.', 'II.'][categories.indexOf(value)];
+    const normalizeTag = value => String(value).trim().toUpperCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+    const legacyCategory = value => ['INDUSTRIAL','PEAK'].includes(value) ? 'TECHNO' : '';
+    const legacyIndustrialSets = new Set(['raw-preview-001', 'rorganic-mork', 'cardu-raw-cut-01', 'promo-mix-side-b', '42wick-friends', '45percy']);
     function categoryForSet(track) {
         const tags = track.tags || [];
         if (categories.includes(tags[0])) return tags[0];
-        const labels = tags.map(tag => tag.trim().toUpperCase().replace(/[-_]+/g, ' '));
-        if (labels.some(label => /^(INDUSTRIAL|INDUSTRIAL TECHNO)$/.test(label))) return 'INDUSTRIAL';
+        if (legacyCategory(tags[0])) return 'TECHNO';
+        const labels = tags.map(normalizeTag);
+        if (labels.some(label => /^(INDUSTRIAL|INDUSTRIAL TECHNO|PEAK|RAW|GROOVY)$/.test(label))) return 'TECHNO';
         if (labels.some(label => /^(DEEP|DEEP TECHNO|LOUNGE|OPENING( SET)?|WARM ?UP|CHILL|CHILL ?OUT|AMBIENT)$/.test(label))) return 'DEEP';
         if (labels.includes('TECHNO') || labels.includes('DARK TECHNO')) return 'TECHNO';
         if (/\b(warm[ -]?up|opening|lounge)\b/i.test(track.name)) return 'DEEP';
-        if (industrialSets.has(track.slug) || industrialSets.has(track.legacySlug)) return 'INDUSTRIAL';
         return 'TECHNO';
     }
-    function editorTags(value, category, album) {
+    function subcategoriesForSet(track) {
+        const labels = (track.tags || []).map(normalizeTag);
+        return (subcategories[categoryForSet(track)] || []).filter(label => {
+            if (label === 'WARM UP') return labels.some(value => /^(WARM ?UP|OPENING( SET)?)$/.test(value)) || /\b(warm[ -]?up|opening)\b/i.test(track.name);
+            if (label === 'LOUNGE') return labels.includes(label) || /\blounge\b/i.test(track.name);
+            if (label === 'INDUSTRIAL') return labels.includes(label) || labels.includes('INDUSTRIAL TECHNO') ||
+                legacyCategory((track.tags || [])[0]) === 'TECHNO' ||
+                (!categories.includes((track.tags || [])[0]) && !labels.includes('TECHNO') &&
+                    (legacyIndustrialSets.has(track.slug) || legacyIndustrialSets.has(track.legacySlug)));
+            return labels.includes(label);
+        });
+    }
+    const bpmTagPattern = /^BPM:\s*(\d{2,3}(?:\.\d)?)(?:[-–—](\d{2,3}(?:\.\d)?))?$/i;
+    function bpmForSet(track) {
+        const match = (track.tags || []).map(tag => tag.match(bpmTagPattern)).find(Boolean);
+        return match ? match[1] + (match[2] ? '–' + match[2] : '') : '';
+    }
+    function bpmTag(value) {
+        const bpm = String(value || '').trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/[–—]/g, '-');
+        if (!bpm) return '';
+        const match = ('BPM:' + bpm).match(bpmTagPattern);
+        if (!match || +match[1] < 20 || +match[1] > 300 || (match[2] && (+match[2] < +match[1] || +match[2] > 300))) throw new Error('Ingresá un BPM o rango válido, por ejemplo 128 o 125–132.');
+        return 'BPM:' + match[1] + (match[2] ? '-' + match[2] : '');
+    }
+    function refreshSubcategoryEditor(track, chosen) {
+        const host = $('edit-subcategories');
+        if (!host) return;
+        host.replaceChildren();
+        const category = $('edit-category').value || categoryForSet(track);
+        for (const label of subcategories[category] || []) {
+            const item = el('label','edit-subcategory');
+            const box = el('input'); box.type = 'checkbox'; box.value = label; box.checked = chosen.includes(label);
+            item.append(box, el('span','',label));
+            host.append(item);
+        }
+    }
+    function editorTags(value, category, album, bpm, subgenres) {
         let tags = value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
         if (album !== undefined) {
             tags = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
             const selection = setAlbums.find(item => item.id === album);
             if (selection) tags.unshift(selection.title);
+        }
+        if (subgenres !== undefined) {
+            const labels = category ? subcategories[category] : Object.values(subcategories).flat();
+            tags = tags.filter(tag => !labels.includes(normalizeTag(tag)));
+            tags.push(...subgenres.filter(label => labels.includes(label)));
+        }
+        if (bpm !== undefined) {
+            tags = tags.filter(tag => !bpmTagPattern.test(tag));
+            const value = bpmTag(bpm);
+            if (value) tags.push(value);
         }
         if (categories.includes(category)) tags.unshift(category);
         const unique = [...new Set(tags)];
@@ -1392,11 +1441,13 @@
         $('edit-title').value = editorTrack.name; $('edit-date').value = editorTrack.date || '';
         $('edit-slug').value = editorTrack.slug || '';
         const tags = [...(editorTrack.tags || [])];
-        $('edit-category').value = categories.includes(tags[0]) ? tags.shift() : '';
+        $('edit-category').value = categories.includes(tags[0]) ? tags.shift() : legacyCategory(tags[0]);
         $('edit-category').options[0].textContent = 'Automática · ' + categoryLabel(categoryForSet({ ...editorTrack, tags }));
         const album = albumForSet(editorTrack);
         $('edit-album').value = album?.id || '';
-        $('edit-tags').value = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
+        $('edit-bpm').value = bpmForSet(editorTrack);
+        refreshSubcategoryEditor(editorTrack, subcategoriesForSet(editorTrack));
+        $('edit-tags').value = tags.filter(tag => !bpmTagPattern.test(tag) && !(subcategories[categoryForSet(editorTrack)] || []).includes(normalizeTag(tag)) && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
         $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
         $('edit-animation-poster').value = ''; $('edit-animation-video').value = '';
@@ -1423,7 +1474,7 @@
         event.preventDefault(); if (!editorTrack || $('save-set').disabled) return;
         const button = $('save-set'); button.disabled = $('choose-audio').disabled = true; $('edit-status').textContent = 'Guardando…';
         try {
-            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value);
+            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value, $('edit-bpm').value, [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value));
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
             if (posterFile && (posterFile.type !== 'image/png' || posterFile.size > 5 * 1024 * 1024)) throw new Error('Elegí una imagen PNG de hasta 5 MB.');
@@ -1692,7 +1743,7 @@
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
         editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><fieldset class="edit-subcategory-field"><legend>Subcategorías · opcional</legend><div id="edit-subcategories"></div></fieldset><label for="edit-bpm">BPM · opcional</label><input id="edit-bpm" maxlength="16" placeholder="128 o 125–132" autocomplete="off"><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
             + '</section><section class="editor-section"><h3>Portada y animación</h3><fieldset class="set-media-editor"><legend class="sr-only">Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset></section><section class="editor-section"><h3>Visibilidad</h3><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label></section><footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>';
@@ -1723,6 +1774,10 @@
             field.focus();
         });
         for (const category of categories) form.querySelector('#edit-category').add(new Option(categoryLabel(category), category));
+        form.querySelector('#edit-category').addEventListener('change', () => {
+            const chosen = [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value);
+            refreshSubcategoryEditor(editorTrack, chosen);
+        });
         form.addEventListener('submit', saveSet); editor.append(form); setupAudioReplacement(editor);
         $('admin-entry').addEventListener('click', async () => {
             if (admin) { navigate('/#control'); return; }
@@ -1741,5 +1796,5 @@
             if (manifestoLanguage) loadManifestoLikes();
         });
     });
-    window.NCCSets = { categories, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
+    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
 })();

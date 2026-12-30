@@ -222,7 +222,7 @@ test('Admin dashboard combines category, track search and status, and recovers a
     clear.events.click();
     assert.equal(second.hidden,false);
     const picker = first.children[2];
-    picker.value='INDUSTRIAL'; await picker.events.change();
+    picker.value='TECHNO'; await picker.events.change();
     assert.equal(picker.value,'DEEP');
     assert.equal(picker.disabled,false);
     assert.equal(feedback.textContent,'Sin conexión');
@@ -258,7 +258,15 @@ test('Set categories respect manual choices, preserve tags and use a reversible 
     vm.runInContext(client.slice(client.indexOf('const categories ='), client.indexOf('function editSet(')), context);
     const { categoryForSet, editorTags } = context;
     const track = { slug:'45percy', name:'RAW CUT / PERCY', tags:['live', 'club'] };
-    assert.equal(categoryForSet(track), 'INDUSTRIAL');
+    assert.equal(categoryForSet(track), 'TECHNO');
+    assert.equal(categoryForSet({ tags:['INDUSTRIAL','live'] }), 'TECHNO');
+    assert.deepEqual([...context.subcategoriesForSet(track)], ['INDUSTRIAL']);
+    assert.deepEqual([...context.subcategoriesForSet({tags:['TECHNO','industrial','groovy','RAW']})], ['RAW','GROOVY','INDUSTRIAL']);
+    const tempoTags = editorTags('live, BPM:126-134', 'TECHNO', undefined, '128–136', ['GROOVY']);
+    assert.equal(context.bpmForSet({tags:tempoTags}), '128–136');
+    assert.deepEqual([...tempoTags], ['TECHNO','live','GROOVY','BPM:128-136']);
+    assert.equal(context.bpmForSet({tags:editorTags('BPM:128', 'TECHNO', undefined, '', [])}), '');
+    assert.throws(() => editorTags('', 'TECHNO', undefined, '139-115'), /BPM/);
     assert.equal(categoryForSet({ name:'WARM-UP PROMO MIX' }), 'DEEP');
     assert.equal(categoryForSet({ name:'Opening Set' }), 'DEEP');
     assert.equal(categoryForSet({ tags:['DARK'] }), 'TECHNO');
@@ -281,7 +289,10 @@ test('Editar ficha opens at the top with an audio picker before the form, includ
     };
     const editor = $('edit-dialog');
     editor.showModal = () => { editor.scrollTop = 500; };
-    const context = vm.createContext({ $, adminTracks: [] });
+    const el = () => ({ append() {} });
+    const context = vm.createContext({ $, el, adminTracks: [] });
+    $('edit-subcategories').replaceChildren = () => {};
+    $('edit-subcategories').append = () => {};
     $('edit-category').options = [{}];
     vm.runInContext(client.slice(client.indexOf('const setAlbums ='), client.indexOf('async function saveSet(')), context);
     context.editSet({ key:'test.flac', name:'Test', tags:['DEEP', 'live'], tracklist:[] });

@@ -218,7 +218,10 @@ function renderCatalogue() {
         const cover = document.createElement('img'); cover.className = 'track-thumb'; cover.src = track.cover; cover.alt = ''; cover.loading = 'lazy';
         const copy = document.createElement('span'); copy.className = 'track-text';
         const title = document.createElement('button'); title.type = 'button'; title.className = 'track-title'; title.textContent = track.name; title.setAttribute('aria-label', `Abrir reproductor ampliado: ${track.name}`);
-        copy.append(title); main.append(cover, copy);
+        copy.append(title);
+        const bpm = window.NCCSets?.bpmForSet?.(track);
+        if (bpm) { const tempo = document.createElement('small'); tempo.className = 'set-bpm'; tempo.textContent = bpm + ' BPM'; copy.append(tempo); }
+        main.append(cover, copy);
         const rowPlay = document.createElement('button'); rowPlay.type = 'button'; rowPlay.className = 'track-play';
         rowPlay.innerHTML = icon('play'); rowPlay.setAttribute('aria-label', `Reproducir ${track.name}`); rowPlay.title = 'Reproducir';
         const duration = document.createElement('span'); duration.className = 'track-duration';

@@ -1806,3 +1806,11 @@ html:lang(ja) .footer-dedication[lang="ja"] { display:block; }
 html:lang(es) .about-language[lang="es"],
 html:lang(en) .about-language[lang="en"],
 html:lang(ja) .about-language[lang="ja"] { display:block; }
+
+/* Optional set tempo metadata and subcategory controls. */
+.set-bpm { display:inline-block; color:var(--muted); font:500 10px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.set-card > .set-bpm { margin:0 8px; }
+#edit-dialog .edit-subcategory-field { border:0; padding:0; margin:0 0 18px; min-width:0; }
+#edit-dialog #edit-subcategories { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+#edit-dialog .edit-subcategory { display:flex; align-items:center; gap:6px; border:1px solid var(--line); padding:6px 9px; border-radius:4px; font-size:12px; }
+#edit-dialog .edit-subcategory input { margin:0; width:auto; min-height:0; }

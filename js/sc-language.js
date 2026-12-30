@@ -15,6 +15,7 @@
         ["Favoritos","Favorites","お気に入り"],
         ["Buscar sets o temas","Search sets or tracks","セットや曲を検索"],
         ["Filtrar por categoría","Filter by category","カテゴリーで絞り込む"],
+        ["Filtrar por mood","Filter by mood","ムードで絞り込む"],
         ["Buscar y filtrar","Search and filter","検索と絞り込み"],
         ["No hay sets en esta categoría.","No sets in this category.","このカテゴリーにはセットがありません。"],
         ["Ordenar sets","Sort sets","並べ替え"],
