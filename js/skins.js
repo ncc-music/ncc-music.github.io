@@ -403,6 +403,9 @@
     const categoryBar = node('div', 'nns-categories');
     categoryBar.setAttribute('role', 'group');
     categoryBar.setAttribute('aria-label', 'Filtrar por mood');
+    const primaryMoods = node('div','nns-primary-moods');
+    const secondaryMoods = node('div','nns-secondary-moods');
+    categoryBar.append(primaryMoods,secondaryMoods);
     const albums = new Map(window.NCCSets.setAlbums.map(album => [album.id, track => window.NCCSets.belongsToAlbum(track,album.id)]));
     function selectAlbum(value) {
         if (playerState.favoritesOnly) favorites.click();
@@ -430,7 +433,7 @@
             else if (resort) renderCatalogue();
         });
         moodNodes.push({button,category});
-        categoryBar.append(button);
+        (category === 'TECHNO' || category === 'FAVS' ? secondaryMoods : primaryMoods).append(button);
     }
     function matchesSelection(track, featuredKeys) {
         if (selectedCategory === 'FAVS') return featuredKeys?.has(track.key) || false;
