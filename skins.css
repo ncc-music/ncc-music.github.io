@@ -1482,3 +1482,5 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 @media(max-width:960px) {
     [data-layout="nns"] .sc-sidebar:not(.is-open) > .sc-contact { display:none; }
 }
+
+.sc-repost b { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }

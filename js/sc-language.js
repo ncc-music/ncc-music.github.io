@@ -209,6 +209,7 @@
         ["Ver todo","View all","すべて見る"],
         ["Ver perfil","View profile","プロフィール"],
         ["Siguiendo en SoundCloud","Following on SoundCloud","SoundCloudでフォロー中"],
+        ["Reposts de SoundCloud","SoundCloud reposts","SoundCloudのリポスト"],
         ["Comentarios recientes","Recent comments","最近のコメント"],
         ["En","On","曲"],
         ["Instalar NCC","Install NCC","NCCをインストール"],

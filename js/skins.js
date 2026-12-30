@@ -183,10 +183,10 @@
                 ['Wick', 'V+1032D Wick - Bite Force', '/wild369wick/sets/wick-bite-force', 'artworks-SHiayFjR6Xm2kgPJ-4VF8jg', 'EP · 2026'],
                 ['CVNSUMED', 'Methodical Ruler', '/cvnsumed/methodical-ruler', 'artworks-61OpYboTZ1NlNCnS-m6eEVg', '34.9K plays']
             ],
-            artists:[
-                ['Somniac One', '/somniac_one', 'avatars-JG1JLKx7q5B9DhVG-Uir8HQ', '11.5K', 30],
-                ['IMPVLSIV', '/impvlsivtech', 'avatars-UfcMZ9yzo8ywpjZt-fpPO0Q', '469', 3],
-                ['TÉNÈBRE', '/tenebreaudio', 'avatars-cEyjV0W7zzcgEz61-D681og', '3,030', 109]
+            reposts:[
+                ['KHIDI', 'KHIDI Podcast 210: Ancient Methods', '/khidi/khidi-podcast-210-ancient', 'artworks-xQyzc3gWsyJHRiUh-Cw6rog'],
+                ['Intercell', 'Perc & Ansome hybrid live at Intercell Industrial Night 2026 | Full Set', '/intercell/perc-ansome-hybrid-live-at-intercell-industrial-night-2026', 'artworks-plff3umu0IFiD7j0-0DN0IQ'],
+                ['Scalameriya', 'Scalameriya — Jiuskin-Mix (August 2026)', '/scalameriya/scalameriya-jiuskin-mix', 'artworks-yscTLti8cclwwMgR-3jdmCA']
             ]
         };
         function link(path, label, cls = '') {
@@ -264,16 +264,14 @@
             item.append(thumbnail(art),copy);
             likes.append(item);
         }
-        const following = group('Following on SoundCloud','following');
-        for (const [name,path,art,count,tracks] of profileData.artists) {
-            const item = link(path,null,'sc-item sc-person');
+        const reposts = group('SoundCloud reposts','reposts');
+        for (const [artist,title,path,art] of profileData.reposts) {
+            const item = link(path,null,'sc-item sc-repost');
             const copy = node('span','');
-            const meta = node('small','');
-            meta.innerHTML = icon('user') + count + icon('wave') + tracks;
-            meta.setAttribute('aria-label',count + ' followers, ' + tracks + ' tracks');
-            copy.append(node('b','',name),meta);
-            item.append(thumbnail(art),copy,node('span','sc-visit','View profile'));
-            following.append(item);
+            copy.append(node('span','',artist),node('b','',title));
+            item.title = title;
+            item.append(thumbnail(art),copy);
+            reposts.append(item);
         }
         const comments = node('section','sc-group');
         const recent = node('div','');
