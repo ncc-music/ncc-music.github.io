@@ -1541,7 +1541,7 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 @media(max-width:540px) {
     [data-layout="nns"] .nns-categories { grid-template-columns:repeat(6,minmax(0,1fr)); }
     [data-layout="nns"] .nns-categories .nns-category { grid-column:span 2; font-size:11px; min-height:33px; }
-    [data-layout="nns"] .nns-categories .nns-category:is([value="TECHNO"],[value="RAW CUTS"]) { grid-column:span 3; }
+    [data-layout="nns"] .nns-categories .nns-category:is([value="TECHNO"],[value="FAVS"]) { grid-column:span 3; }
 }
 .nns-set-meta .set-bpm { font-size:9px; white-space:nowrap; color:#aaa; font-weight:500; }
 

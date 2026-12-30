@@ -385,7 +385,7 @@
     const albumPanel = window.NCCSets.albumCards(selectAlbum, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     const moodNodes = [];
-    for (const category of ['FAVS', 'DEEP', '', 'TECHNO', 'RAW CUTS']) {
+    for (const category of ['RAW CUTS', 'DEEP', '', 'TECHNO', 'FAVS']) {
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
