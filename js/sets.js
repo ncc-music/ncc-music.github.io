@@ -587,7 +587,7 @@
         const bpm = bpmForSet(track);
         if (bpm) card.append(el('span','set-bpm',bpm + ' BPM'));
         const visibleTags = (track.tags || []).filter(tag => !bpmTagPattern.test(tag) && tag !== 'PEAK' && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
-        if (visibleTags.length) card.append(el('p', 'set-tags', visibleTags.map(tag => `#${tag}`).join(' ')));
+        if (visibleTags.length) card.append(el('p', 'set-tags', visibleTags.map(tag => `#${tag === 'DEEP' && track.tags?.[0] === 'DEEP' ? 'WARMUP' : tag}`).join(' ')));
         if (detailed) {
             const waveformCard = el('div', 'waveform-community-card detail-waveform-card');
             const host = el('div', 'detail-waveform'); host.id = 'detail-waveform-host';
@@ -1359,7 +1359,7 @@
     }
     const categories = ['DEEP', 'TECHNO'];
     const subcategories = { DEEP: ['WARM UP','LOUNGE'], TECHNO: ['RAW','GROOVY','INDUSTRIAL'] };
-    const categoryLabel = value => value;
+    const categoryLabel = value => value === 'DEEP' ? 'WARM UP' : value;
     const categoryLevel = value => ['I.', 'II.'][categories.indexOf(value)];
     const normalizeTag = value => String(value).trim().toUpperCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
     const legacyCategory = value => ['INDUSTRIAL','PEAK'].includes(value) ? 'TECHNO' : '';

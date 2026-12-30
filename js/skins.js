@@ -712,7 +712,7 @@
             plays.classList.add('nns-plays');
             if (window.NCCSets.isAdmin()) actions.append(window.NCCSets.editAction(track));
             meta.dataset.level = category;
-            meta.append(plays, node('span','nns-genre','#' + window.NCCSets.categoryLabel(category)));
+            meta.append(plays, node('span','nns-genre','#' + window.NCCSets.categoryLabel(category).replace(/\s+/g,'')));
             const bpm = window.NCCSets.bpmForSet(track);
             if (bpm) meta.append(node('small','set-bpm',bpm + ' BPM'));
             row.append(meta);
