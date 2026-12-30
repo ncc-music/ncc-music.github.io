@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v221`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v222`;
 const APP_SHELL = [
     '/',
     '/index.html',
