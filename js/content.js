@@ -19,7 +19,13 @@
     const defaultBios = Object.fromEntries(langs.map(lang => [lang, Array.from(document.querySelectorAll(`.about-language[lang="${lang}"] p`), p => p.textContent).join('\n\n')]));
     const defaultBio = defaultBios.es;
     const normalize = text => String(text ?? '').replace(/\s+/g, ' ').trim();
-    previousBios.add(normalize(defaultBio.replace('¡Que lo disfruten!', 'Enjoy!')));
+    const previousLocalizedBios = {
+    "es": "Conocí la música electrónica a principios de 2003 y desde entonces no la pude dejar.\n\nCasi 24 años después, desde Buenos Aires, quiero compartir con ustedes algunos de los temas que más me marcaron en todo este tiempo.\n\nPara mí, la música electrónica se hizo para escucharla con todos sus detalles. Por eso creé NCC. Acá pueden escuchar mis sets en FLAC y WAV, sin pérdida de calidad, tal como los grabé.\n\n¡Que lo disfruten!",
+    "en": "I discovered electronic music in early 2003 and I’ve been hooked ever since.\n\nNearly 24 years later, from Buenos Aires, I want to share some of the tracks that have stayed with me all these years.\n\nTo me, electronic music is meant to be heard in full detail. That’s why I built NCC. Here you can stream my sets in lossless FLAC and WAV, just as I recorded them.\n\nEnjoy!",
+    "ja": "2003年の初めにエレクトロニック・ミュージックと出会って以来、ずっと夢中です。\n\nあれからもうすぐ24年。今も心に残っている曲を、ブエノスアイレスから皆さんに届けたいと思っています。\n\nエレクトロニック・ミュージックは、細かな音まで聴いてこそだと思います。そんな思いでNCCを作りました。ここでは僕のDJセットを、録音したままの音質で、ロスレスのFLACとWAVで聴けます。\n\n楽しんでください！"
+};
+    previousBios.add(normalize(previousLocalizedBios.es));
+    previousBios.add(normalize(previousLocalizedBios.es.replace('¡Que lo disfruten!', 'Enjoy!')));
     const previousFooter = {
         text_es: 'Creado con ❤️ para los amantes de la música.',
         text_en: 'Made with ❤️ for music lovers.',
@@ -39,7 +45,7 @@
             const about = result.content.about;
             // Keep existing localized edits; give previously monolingual records a language-specific default.
             for (const lang of ['en','ja']) {
-                if (typeof about['body_' + lang] !== 'string' || !about['body_' + lang].trim()) about['body_' + lang] = defaultBios[lang];
+                if (typeof about['body_' + lang] !== 'string' || !about['body_' + lang].trim() || normalize(about['body_' + lang]) === normalize(previousLocalizedBios[lang])) about['body_' + lang] = defaultBios[lang];
             }
         }
         if (result.content?.footer) for (const field of Object.keys(previousFooter)) {
