@@ -498,6 +498,7 @@
             order.value = 'recent';
         }
         waveObserver.disconnect();
+        stopArtwork(active,true);
         tracksByKey.clear();
         active = null;
         updateTvPlay();
@@ -544,10 +545,30 @@
         if (pending?.request === playerState.requestId && isSeekable(player)) player.currentTime = pending.fraction * player.duration;
         pending = null;
     });
+    function stopArtwork(item, release = false) {
+        const animation = item?.animation;
+        if (!animation) return;
+        animation.pause(); animation.hidden = true;
+        if (release && animation.hasAttribute('src')) { animation.removeAttribute('src'); animation.load(); }
+    }
+    function syncArtwork(item, playing) {
+        const animation = item?.animation;
+        if (!animation) return;
+        if (!playing) { stopArtwork(item); return; }
+        if (!animation.hasAttribute('src')) animation.src = 'assets/skull-pieces.mp4';
+        if (!animation.paused && animation.readyState >= 2) { animation.hidden = false; return; }
+        if (animation.dataset.starting) return;
+        animation.dataset.starting = '1';
+        animation.play().then(() => {
+            if (active === item && playerState.isPlaying && animation.isConnected && !animation.paused) animation.hidden = false;
+            else stopArtwork(item,true);
+        }).catch(() => { animation.hidden = true; }).finally(() => { delete animation.dataset.starting; });
+    }
     function sync() {
         syncDock();
         const next = tracksByKey.get(currentTrack()?.key);
         if (active && active !== next) {
+            stopArtwork(active,true);
             active.row.classList.remove('selected', 'playing');
             active.row.style.removeProperty('--played');
             active.play.innerHTML = icon('play');
@@ -563,6 +584,7 @@
         if (!active) { progress(); return; }
         active.row.classList.add('selected');
         active.row.classList.toggle('playing', playerState.isPlaying);
+        syncArtwork(active,playerState.isPlaying);
         active.play.innerHTML = icon(playerState.isPlaying ? 'pause' : 'play');
         active.play.setAttribute('aria-label', (playerState.isPlaying ? 'Pausar ' : 'Reproducir ') + active.track.name);
         progress();
@@ -619,6 +641,9 @@
             bar.classList.remove('previewing');
             bar.style.removeProperty('--cursor');
         };
+        slider.addEventListener('pointerdown', () => bar.classList.add('pointer-seek'));
+        slider.addEventListener('keydown', () => bar.classList.remove('pointer-seek'));
+        slider.addEventListener('blur', () => bar.classList.remove('pointer-seek'));
         slider.addEventListener('pointermove', event => {
             const rect = slider.getBoundingClientRect();
             showPosition(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)));
@@ -668,7 +693,11 @@
         art.type = 'button';
         const image = node('img', '');
         image.loading = 'lazy'; image.alt = ''; image.src = track.animationPosterUrl || track.cover;
-        art.append(image);
+        const animation = node('video','skin-art-animation');
+        animation.muted = true; animation.defaultMuted = true; animation.loop = true; animation.playsInline = true;
+        animation.preload = 'none'; animation.hidden = true; animation.setAttribute('aria-hidden','true');
+        animation.setAttribute('playsinline','');
+        art.append(image,animation);
         // Keep the same artwork when the listener searches, reorders or filters.
         if (!track.animationPosterUrl) {
             row.dataset.tone = String(index % 5);
@@ -720,13 +749,25 @@
             plays.classList.add('nns-plays');
             if (window.NCCSets.isAdmin()) actions.append(window.NCCSets.editAction(track));
             meta.dataset.level = category;
-            meta.append(plays, node('span','nns-genre','#' + window.NCCSets.categoryLabel(category).replace(/\s+/g,'')));
+            meta.append(plays);
+            const intensity = window.NCCSets.intensityBadge(track);
+            if (intensity) meta.append(intensity);
+            const hashtags = window.NCCSets.hashtagsForSet(track);
+            if (hashtags.length) {
+                const group = node('span','nns-hashtags nns-hashtags-desktop');
+                for (const hashtag of hashtags) group.append(node('span','nns-genre',hashtag));
+                meta.append(group);
+                const mobile = group.cloneNode(true);
+                mobile.className = 'nns-hashtags nns-hashtags-mobile';
+                mobile.dataset.level = category;
+                actions.append(mobile);
+            }
             const bpm = window.NCCSets.bpmForSet(track);
             if (bpm) meta.append(node('small','set-bpm',bpm + ' BPM'));
             row.append(meta);
         }
         const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...window.NCCSets.subcategoriesForSet(track), window.NCCSets.bpmForSet(track), ...(track.tags || []), ...(track.tracklist || [])].join(' '));
-        tracksByKey.set(track.key, { track, row, play, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
+        tracksByKey.set(track.key, { track, row, play, animation, keywords, category, slider:wave?.slider, elapsed:wave?.elapsed });
         return row;
     }
     // Keep the transport, Media Session and the visible queue in the same order.
@@ -892,7 +933,7 @@
             const ordered = sortSets([...items]);
             const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
             waveObserver.disconnect();
-            tracksByKey.clear(); active = null;
+            stopArtwork(active,true); tracksByKey.clear(); active = null;
             for (const item of ordered) feed.append(entry(item, grid));
             container.append(feed, empty);
             filter();

@@ -1814,3 +1814,11 @@ html:lang(ja) .about-language[lang="ja"] { display:block; }
 #edit-dialog #edit-subcategories { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 #edit-dialog .edit-subcategory { display:flex; align-items:center; gap:6px; border:1px solid var(--line); padding:6px 9px; border-radius:4px; font-size:12px; }
 #edit-dialog .edit-subcategory input { margin:0; width:auto; min-height:0; }
+
+/* Manual intensity markers are independent of category and tempo. */
+.set-intensity-dot { display:inline-block; width:9px; height:9px; border-radius:50%; flex:none; background:var(--intensity-color); vertical-align:middle; }
+[data-intensity="YELLOW"] { --intensity-color:#d4b34f; }
+[data-intensity="ORANGE"] { --intensity-color:#d98141; }
+[data-intensity="BLUE"] { --intensity-color:#709bd4; }
+#edit-dialog #edit-intensity { display:block; width:100%; padding:12px; margin:8px 0 20px; border:1px solid #ffffff30; background:var(--bg); color:var(--text); border-radius:8px; font:inherit; }
+#edit-dialog #edit-intensity[data-intensity]:not([data-intensity=""]) { border-left:6px solid var(--intensity-color); }

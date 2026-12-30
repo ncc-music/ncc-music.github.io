@@ -267,6 +267,12 @@ test('Set categories respect manual choices, preserve tags and use a reversible 
     assert.deepEqual([...tempoTags], ['TECHNO','live','GROOVY','BPM:128-136']);
     assert.equal(context.bpmForSet({tags:editorTags('BPM:128', 'TECHNO', undefined, '', [])}), '');
     assert.throws(() => editorTags('', 'TECHNO', undefined, '139-115'), /BPM/);
+    const decorated = editorTags('live', 'TECHNO', undefined, '128', ['GROOVY'], '#techno #groovy #dark', 'ORANGE');
+    assert.deepEqual([...context.hashtagsForSet({tags:decorated})], ['#techno','#groovy','#dark']);
+    assert.equal(context.intensityForSet({tags:decorated}), 'ORANGE');
+    assert.throws(() => editorTags('', 'TECHNO', undefined, '', [], '#a #b #c #d', ''), /3 hashtags/);
+    assert.deepEqual([...context.hashtagsForSet({tags:editorTags('', 'TECHNO', undefined, '', [], '', '')})], []);
+
     assert.equal(categoryForSet({ name:'WARM-UP PROMO MIX' }), 'DEEP');
     assert.equal(categoryForSet({ name:'Opening Set' }), 'DEEP');
     assert.equal(categoryForSet({ tags:['DARK'] }), 'TECHNO');
@@ -284,7 +290,7 @@ test('Set categories respect manual choices, preserve tags and use a reversible 
 test('Editar ficha opens at the top with an audio picker before the form, including on repeated opens', () => {
     const nodes = new Map();
     const $ = id => {
-        if (!nodes.has(id)) nodes.set(id, {});
+        if (!nodes.has(id)) nodes.set(id, {dataset:{}});
         return nodes.get(id);
     };
     const editor = $('edit-dialog');

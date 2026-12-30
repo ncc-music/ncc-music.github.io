@@ -586,8 +586,10 @@
         if (album) card.append(el('p','set-album-label',album.title));
         const bpm = bpmForSet(track);
         if (bpm) card.append(el('span','set-bpm',bpm + ' BPM'));
-        const visibleTags = (track.tags || []).filter(tag => !bpmTagPattern.test(tag) && tag !== 'PEAK' && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
-        if (visibleTags.length) card.append(el('p', 'set-tags', visibleTags.map(tag => `#${tag === 'DEEP' && track.tags?.[0] === 'DEEP' ? 'WARMUP' : tag}`).join(' ')));
+        const intensity = intensityBadge(track);
+        if (intensity) card.append(intensity);
+        const visibleTags = hashtagsForSet(track);
+        if (visibleTags.length) card.append(el('p', 'set-tags', visibleTags.join(' ')));
         if (detailed) {
             const waveformCard = el('div', 'waveform-community-card detail-waveform-card');
             const host = el('div', 'detail-waveform'); host.id = 'detail-waveform-host';
@@ -1387,6 +1389,35 @@
             return labels.includes(label);
         });
     }
+    const hashtagPattern = /^#[\p{L}\p{N}_-]{1,31}$/u;
+    const noHashtags = 'HASHTAGS:NONE';
+    const intensityLabels = { YELLOW:'Amarillo', ORANGE:'Naranja', BLUE:'Azul' };
+    const intensityTagPattern = /^INTENSITY:(YELLOW|ORANGE|BLUE)$/;
+    function hashtagsForSet(track) {
+        const tags = track.tags || [];
+        const explicit = tags.filter(tag => hashtagPattern.test(tag));
+        if (explicit.length) return [...new Set(explicit.map(tag => tag.toLowerCase()))].slice(0,3);
+        if (tags.includes(noHashtags)) return [];
+        return ['#' + categoryLabel(categoryForSet(track)).toLowerCase().replace(/\s+/g,'')];
+    }
+    function parseHashtags(value) {
+        const tags = [...new Set(String(value || '').trim().split(/[\s,]+/).filter(Boolean).map(tag => '#' + tag.replace(/^#+/,'').toLowerCase()))];
+        if (tags.length > 3) throw new Error('Podés mostrar hasta 3 hashtags por set.');
+        if (tags.some(tag => !hashtagPattern.test(tag))) throw new Error('Cada hashtag admite letras, números, guiones y hasta 31 caracteres, sin espacios.');
+        return tags.length ? tags : [noHashtags];
+    }
+    function intensityForSet(track) {
+        return (track.tags || []).map(tag => tag.match(intensityTagPattern)).find(Boolean)?.[1] || '';
+    }
+    function intensityBadge(track) {
+        const color = intensityForSet(track);
+        if (!color) return null;
+        const badge = el('span','set-intensity-dot');
+        badge.dataset.intensity = color;
+        badge.title = 'Intensidad: ' + intensityLabels[color];
+        badge.setAttribute('role','img'); badge.setAttribute('aria-label',badge.title);
+        return badge;
+    }
     const bpmTagPattern = /^BPM:\s*(\d{2,3}(?:\.\d)?)(?:[-–—](\d{2,3}(?:\.\d)?))?$/i;
     function bpmForSet(track) {
         const match = (track.tags || []).map(tag => tag.match(bpmTagPattern)).find(Boolean);
@@ -1411,7 +1442,7 @@
             host.append(item);
         }
     }
-    function editorTags(value, category, album, bpm, subgenres) {
+    function editorTags(value, category, album, bpm, subgenres, hashtags, intensity) {
         let tags = value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
         if (album !== undefined) {
             tags = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
@@ -1427,6 +1458,14 @@
             tags = tags.filter(tag => !bpmTagPattern.test(tag));
             const value = bpmTag(bpm);
             if (value) tags.push(value);
+        }
+        if (hashtags !== undefined) {
+            tags = tags.filter(tag => !hashtagPattern.test(tag) && tag !== noHashtags);
+            tags.push(...parseHashtags(hashtags));
+        }
+        if (intensity !== undefined) {
+            tags = tags.filter(tag => !intensityTagPattern.test(tag));
+            if (intensity && Object.hasOwn(intensityLabels,intensity)) tags.push('INTENSITY:' + intensity);
         }
         if (categories.includes(category)) tags.unshift(category);
         const unique = [...new Set(tags)];
@@ -1446,8 +1485,11 @@
         const album = albumForSet(editorTrack);
         $('edit-album').value = album?.id || '';
         $('edit-bpm').value = bpmForSet(editorTrack);
+        $('edit-hashtags').value = hashtagsForSet(editorTrack).join(' ');
+        $('edit-intensity').value = intensityForSet(editorTrack);
+        $('edit-intensity').dataset.intensity = intensityForSet(editorTrack);
         refreshSubcategoryEditor(editorTrack, subcategoriesForSet(editorTrack));
-        $('edit-tags').value = tags.filter(tag => !bpmTagPattern.test(tag) && !(subcategories[categoryForSet(editorTrack)] || []).includes(normalizeTag(tag)) && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
+        $('edit-tags').value = tags.filter(tag => !bpmTagPattern.test(tag) && !hashtagPattern.test(tag) && tag !== noHashtags && !intensityTagPattern.test(tag) && !(subcategories[categoryForSet(editorTrack)] || []).includes(normalizeTag(tag)) && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
         $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
         $('edit-animation-poster').value = ''; $('edit-animation-video').value = '';
@@ -1474,7 +1516,10 @@
         event.preventDefault(); if (!editorTrack || $('save-set').disabled) return;
         const button = $('save-set'); button.disabled = $('choose-audio').disabled = true; $('edit-status').textContent = 'Guardando…';
         try {
-            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value, $('edit-bpm').value, [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value));
+            const hashtagValue = $('edit-hashtags').value;
+            const hadHashtags = (editorTrack.tags || []).some(tag => hashtagPattern.test(tag) || tag === noHashtags);
+            const keepAutomaticHashtag = !hadHashtags && hashtagValue.trim() === hashtagsForSet(editorTrack).join(' ');
+            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value, $('edit-bpm').value, [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value), keepAutomaticHashtag ? undefined : hashtagValue, $('edit-intensity').value);
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
             if (posterFile && (posterFile.type !== 'image/png' || posterFile.size > 5 * 1024 * 1024)) throw new Error('Elegí una imagen PNG de hasta 5 MB.');
@@ -1743,7 +1788,7 @@
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
         editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><fieldset class="edit-subcategory-field"><legend>Subcategorías · opcional</legend><div id="edit-subcategories"></div></fieldset><label for="edit-bpm">BPM · opcional</label><input id="edit-bpm" maxlength="16" placeholder="128 o 125–132" autocomplete="off"><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><fieldset class="edit-subcategory-field"><legend>Subcategorías · opcional</legend><div id="edit-subcategories"></div></fieldset><label for="edit-bpm">BPM · opcional</label><input id="edit-bpm" maxlength="16" placeholder="128 o 125–132" autocomplete="off"><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select><div class="editor-field-grid"><div><label for="edit-hashtags">Hashtags públicos · hasta 3</label><input id="edit-hashtags" maxlength="100" placeholder="#techno #groovy #dark" autocomplete="off"></div><div><label for="edit-intensity">Color de intensidad</label><select id="edit-intensity"><option value="">Sin color</option><option value="YELLOW">Amarillo</option><option value="ORANGE">Naranja</option><option value="BLUE">Azul</option></select></div></div><label for="edit-tags">Etiquetas internas · separadas por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
             + '</section><section class="editor-section"><h3>Portada y animación</h3><fieldset class="set-media-editor"><legend class="sr-only">Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset></section><section class="editor-section"><h3>Visibilidad</h3><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label></section><footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>';
@@ -1774,6 +1819,7 @@
             field.focus();
         });
         for (const category of categories) form.querySelector('#edit-category').add(new Option(categoryLabel(category), category));
+        form.querySelector('#edit-intensity').addEventListener('change', event => { event.target.dataset.intensity = event.target.value; });
         form.querySelector('#edit-category').addEventListener('change', () => {
             const chosen = [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value);
             refreshSubcategoryEditor(editorTrack, chosen);
@@ -1796,5 +1842,5 @@
             if (manifestoLanguage) loadManifestoLikes();
         });
     });
-    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
+    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, hashtagsForSet, intensityForSet, intensityBadge, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
 })();
