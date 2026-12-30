@@ -5,14 +5,16 @@
         sets: [['title', 'Nombre de la colección', 120], ['genres', 'Descripción musical', 200], ['description', 'Texto de presentación', 500]],
         about: [['title', 'Nombre', 120], ['body', 'Biografía', 10000, true], ['bookingEmail', 'Correo de BOOK ME', 254]],
         tour: [['title', 'Título', 120], ['body', 'Fechas y lugares · una fecha por línea', 10000, true]],
+        footer: [['text_es', 'Leyenda · Español', 240], ['text_en', 'Leyenda · English', 240], ['text_ja', 'Leyenda · 日本語', 240]],
         manifesto: [['title_en', 'Título · English', 160], ['author_en', 'Autor · English', 200], ['body_en', 'Texto · English', 20000, true], ['title_es', 'Título · Español', 160], ['author_es', 'Autor · Español', 200], ['body_es', 'Texto · Español', 20000, true]]
     };
-    const names = { sets: 'Sets', about: 'About', tour: 'Tour Dates', manifesto: 'Manifesto' };
+    const names = { sets: 'Sets', about: 'About', tour: 'Tour Dates', manifesto: 'Manifesto', footer: 'pie de página' };
     // Use the new bio only for the previous placeholder and the original site default.
     const previousBios = new Set([
         'Buenos Aires, Argentina. Does it matter? ENJOY THE MUSIC! x) Loosless Quality Flac 16-bit. 44.1kHz',
         'Does it matter? Enjoy the music! x) Sets en audio lossless, FLAC y WAV.'
     ]);
+    const defaultFooter = Object.fromEntries(['es','en','ja'].map(lang => ['text_' + lang, document.getElementById('footer-dedication-' + lang)?.textContent || '']));
     const defaultBio = Array.from(document.querySelectorAll('.about-copy p'), p => p.textContent).join('\n\n');
     async function request(path, options = {}) {
         const response = await fetch('/api/' + path, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
@@ -115,6 +117,11 @@
     }
     function render() {
         const content = snapshot?.content; if (!content) return;
+        for (const lang of ['es','en','ja']) {
+            const label = $('footer-dedication-' + lang);
+            const text = content.footer?.['text_' + lang];
+            if (label) label.textContent = typeof text === 'string' ? text : defaultFooter['text_' + lang];
+        }
         if (content.manifesto) for (const lang of ['en', 'es']) {
             const article = $('manifesto-' + lang);
             const title = node('h2', content.manifesto['title_' + lang]); title.id = 'manifesto-title-' + lang;
@@ -151,6 +158,7 @@
         try {
             snapshot = await request('admin/content'); section = key;
             if (key === 'manifesto' && !snapshot.content.manifesto) snapshot.content.manifesto = currentManifesto();
+            if (key === 'footer') snapshot.content.footer = { ...defaultFooter, ...snapshot.content.footer };
             editor.querySelector('h2').textContent = 'Editar ' + names[key];
             const form = editor.querySelector('form'); form.replaceChildren();
             for (const [name, label, limit, multiline] of fields[key]) {

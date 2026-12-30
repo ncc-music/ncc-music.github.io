@@ -1791,3 +1791,12 @@ main:has(#set-detail-section:not([hidden])) .page-heading { position:absolute; w
     box-shadow:none;
 }
 .ncc-album-card[aria-pressed=true] .ncc-album-copy small { color:#10110e; opacity:1; }
+
+/* Restored NCC dedication, subordinate to the site copyright. */
+.page-footer .footer-credit { display:grid; gap:4px; line-height:1.4; min-width:0; }
+.footer-dedication { display:none; color:var(--muted); font-size:11px; font-weight:400; }
+html:lang(es) .footer-dedication[lang="es"],
+html:lang(en) .footer-dedication[lang="en"],
+html:lang(ja) .footer-dedication[lang="ja"] { display:block; }
+.footer-dedication:empty { display:none!important; }
+@media(max-width:540px) { .page-footer .footer-credit { grid-column:1; grid-row:2; } }

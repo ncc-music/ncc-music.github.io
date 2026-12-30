@@ -793,7 +793,7 @@
         analytics.type = 'button'; analytics.title = 'Ver estadísticas · datos agregados, sin perfiles personales';
         analytics.addEventListener('click', showAnalytics);
         tools.append(analytics, refresh, backup, moderation);
-        for (const [key, name] of [['sets', 'Sets'], ['about', 'About'], ['tour', 'Tour Dates'], ['manifesto', 'Manifesto']]) {
+        for (const [key, name] of [['sets', 'Sets'], ['about', 'About'], ['tour', 'Tour Dates'], ['manifesto', 'Manifesto'], ['footer', 'pie de página']]) {
             const edit = el('button', 'edit-set', 'Editar ' + name); edit.type = 'button'; edit.addEventListener('click', () => window.NCCContent?.edit(key)); tools.append(edit);
         }
         root.append(tools);
