@@ -1760,7 +1760,7 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
         display:grid; grid-column:1/-1; grid-row:1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
     }
     [data-layout="nns"] .nns-secondary-moods {
-        display:grid; grid-column:2; grid-row:2; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:3px;
+        display:grid; grid-column:2; grid-row:2; grid-template-columns:minmax(0,1.8fr) minmax(32px,.8fr); gap:3px;
     }
     [data-layout="nns"] #sets-section #techno-freaks .set-count { grid-column:1; grid-row:2; gap:3px; }
     [data-layout="nns"] .nns-categories .nns-category { grid-column:auto; min-height:32px; font-size:11px; }
