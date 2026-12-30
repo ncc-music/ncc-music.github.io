@@ -16,6 +16,7 @@
         ["Buscar sets o temas","Search sets or tracks","セットや曲を検索"],
         ["Filtrar por categoría","Filter by category","カテゴリーで絞り込む"],
         ["Filtrar por mood","Filter by mood","ムードで絞り込む"],
+        ["Vista de lista","List view","リスト表示"],
         ["Intensidad: Amarillo","Intensity: Yellow","強度：黄色"],
         ["Intensidad: Naranja","Intensity: Orange","強度：オレンジ"],
         ["Intensidad: Azul","Intensity: Blue","強度：青"],

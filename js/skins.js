@@ -339,6 +339,23 @@
 
 
     const countLabel = $('playlist-count').nextSibling;
+    const catalogueViewKey = 'ncc-catalogue-list-v1';
+    let compactList = false;
+    try { compactList = localStorage.getItem(catalogueViewKey) === '1'; } catch { /* Session only. */ }
+    const listToggle = node('button','nns-list-toggle');
+    listToggle.type = 'button';
+    listToggle.setAttribute('aria-label','Vista de lista');
+    listToggle.setAttribute('aria-controls','playlist');
+    listToggle.title = 'Vista de lista';
+    listToggle.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>';
+    listToggle.setAttribute('aria-pressed', String(compactList));
+    listToggle.addEventListener('click', () => {
+        compactList = !compactList;
+        listToggle.setAttribute('aria-pressed', String(compactList));
+        try { localStorage.setItem(catalogueViewKey, compactList ? '1' : '0'); } catch { /* Session only. */ }
+        renderCatalogue();
+    });
+    $('playlist-count').parentElement.append(listToggle);
     const searchBox = node('label', 'skin-searchbox');
     searchBox.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
     const search = node('input', 'skin-search');
@@ -363,7 +380,7 @@
     const albumPanel = window.NCCSets.albumCards(selectAlbum, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     const moodNodes = [];
-    for (const category of ['DEEP', '', 'TECHNO', 'RAW CUTS', 'FAVS']) {
+    for (const category of ['FAVS', 'DEEP', '', 'TECHNO', 'RAW CUTS']) {
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
@@ -468,7 +485,7 @@
         countLabel.textContent = ' sets';
         const original = theme === 'original';
         profile.hidden = original;
-        categoryBar.hidden = searchToggle.hidden = original;
+        categoryBar.hidden = searchToggle.hidden = listToggle.hidden = original;
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);
@@ -692,7 +709,7 @@
         }
     }
     const englishDates = new Intl.DateTimeFormat('en-US', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
-    function entry({track, index, playlist}, grid) {
+    function entry({track, index, playlist}, grid, compact = false) {
         const row = node('article', 'skin-entry');
         const expand = event => window.NCCSets.expand(event.currentTarget, track);
         const art = node('button', 'skin-art');
@@ -715,6 +732,7 @@
         }
         const title = node('button', 'skin-title', track.name);
         title.type = 'button'; title.onclick = expand;
+        if (compact) title.title = track.name;
         const play = node('button', 'skin-play');
         play.type = 'button'; play.innerHTML = icon('play');
         play.setAttribute('aria-label', 'Reproducir ' + track.name);
@@ -744,9 +762,16 @@
         list.type = 'button'; list.onclick = () => window.NCCSets.open(track);
         if (grid && track.tracklist?.length) list.append(node('span', '', track.tracklist.length));
         const album = window.NCCSets.albumForSet(track);
+        if (compact) {
+            list.textContent = '';
+            list.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h8M3 6h1M3 12h1M3 18h1"/></svg>';
+            list.setAttribute('aria-label','Ver tracklist');
+            list.title = 'Ver tracklist';
+            if (album) credit.append(node('small','nns-list-album',album.title));
+        }
         actions.append(list);
-        if (album) actions.append(node('span','set-album-label',album.title));
-        const wave = grid ? null : seekBar(track, index, duration);
+        if (album && !compact) actions.append(node('span','set-album-label',album.title));
+        const wave = grid || compact ? null : seekBar(track, index, duration);
         row.append(art, play, title, credit, wave ? wave.bar : duration, actions);
         const category = window.NCCSets.categoryForSet(track);
         if (root.dataset.layout === 'nns') {
@@ -763,10 +788,12 @@
                 const group = node('span','nns-hashtags nns-hashtags-desktop');
                 for (const hashtag of hashtags) group.append(node('span','nns-genre',hashtag));
                 meta.append(group);
-                const mobile = group.cloneNode(true);
-                mobile.className = 'nns-hashtags nns-hashtags-mobile';
-                mobile.dataset.level = category;
-                actions.append(mobile);
+                if (!compact) {
+                    const mobile = group.cloneNode(true);
+                    mobile.className = 'nns-hashtags nns-hashtags-mobile';
+                    mobile.dataset.level = category;
+                    actions.append(mobile);
+                }
             }
             const bpm = window.NCCSets.bpmForSet(track);
             if (bpm) meta.append(node('small','set-bpm',bpm + ' BPM'));
@@ -938,10 +965,11 @@
             refreshAlbums();
             updateEnergyOption(items);
             const ordered = sortSets([...items]);
-            const feed = node('div', grid ? 'skin-grid' : 'skin-feed');
+            const compact = !grid && compactList && root.dataset.layout === 'nns';
+            const feed = node('div', grid ? 'skin-grid' : compact ? 'skin-feed nns-compact-list' : 'skin-feed');
             waveObserver.disconnect();
             stopArtwork(active,true); tracksByKey.clear(); active = null;
-            for (const item of ordered) feed.append(entry(item, grid));
+            for (const item of ordered) feed.append(entry(item, grid, compact));
             container.append(feed, empty);
             filter();
             sync();

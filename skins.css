@@ -1541,7 +1541,7 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 @media(max-width:540px) {
     [data-layout="nns"] .nns-categories { grid-template-columns:repeat(6,minmax(0,1fr)); }
     [data-layout="nns"] .nns-categories .nns-category { grid-column:span 2; font-size:11px; min-height:33px; }
-    [data-layout="nns"] .nns-categories .nns-category:is([value="RAW CUTS"],[value="FAVS"]) { grid-column:span 3; }
+    [data-layout="nns"] .nns-categories .nns-category:is([value="TECHNO"],[value="RAW CUTS"]) { grid-column:span 3; }
 }
 .nns-set-meta .set-bpm { font-size:9px; white-space:nowrap; color:#aaa; font-weight:500; }
 
@@ -1598,4 +1598,80 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .nns-categories .nns-category { min-height:clamp(35px,2.8vw,46px); }
     html[data-layout="nns"] .player-dock { padding-inline:clamp(18px,1.5vw,28px); }
     html[data-layout="nns"] .player-dock .dock-up-next { right:clamp(18px,1.5vw,28px); }
+}
+
+/* The list shortcut sits with the catalogue count; the wider catalogue retains the current filters. */
+[data-layout="nns"] #sets-section #techno-freaks .set-count {
+    display:flex; align-items:center; justify-self:start; gap:3px; margin:0;
+    min-width:0; white-space:nowrap;
+}
+.nns-list-toggle {
+    display:grid; place-items:center; width:29px; height:29px; margin-left:5px;
+    padding:0; background:transparent; color:var(--muted); border:1px solid var(--line);
+    border-radius:4px; flex:none;
+}
+.nns-list-toggle .icon { width:17px; height:17px; stroke-width:1.8; }
+.nns-list-toggle:is(:hover,:focus-visible,[aria-pressed=true]) { color:var(--accent); border-color:var(--accent); background:#ffffff08; }
+@media(max-width:960px) {
+    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:minmax(0,1fr) 38px 38px; gap:4px; }
+    [data-layout="nns"] #sets-section #techno-freaks .set-count {
+        grid-column:1; grid-row:1; position:static; width:auto; height:auto;
+        overflow:visible; clip-path:none; font-size:12px;
+    }
+    [data-layout="nns"] .nns-categories { grid-column:1/-1; grid-row:2; }
+    [data-layout="nns"] .nns-search-panel { grid-row:3; }
+    [data-layout="nns"] .nns-list-toggle { width:29px; height:29px; }
+}
+#techno-freaks:has(#collection-filters[hidden]) .nns-list-toggle { display:none; }
+
+/* Compact NCC catalogue: real rows, with no empty waveform placeholders. */
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-entry {
+    grid-template-columns:34px 54px minmax(0,1fr) minmax(48px,auto) auto;
+    grid-template-areas:"play art title duration actions" "play art credit meta actions";
+    grid-template-rows:auto auto; gap:3px 10px; padding:10px 2px;
+    min-height:76px; align-items:center;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-art { width:100%; align-self:center; border-radius:4px; }
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-play { width:32px; height:32px; align-self:center; }
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-play .icon { width:15px; height:15px; }
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-title {
+    align-self:end; font-size:15px; font-weight:650; line-height:1.25;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-credit {
+    align-self:start; font-size:11px; gap:3px 7px; line-height:1.35;
+    justify-content:flex-start; flex-wrap:wrap; padding:0; min-width:0;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-credit span { font-size:10px; letter-spacing:.06em; }
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-credit time { flex-basis:auto; }
+[data-layout="nns"] .skin-feed.nns-compact-list .nns-list-album {
+    font-size:9px; color:var(--muted); font-weight:650; white-space:nowrap;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .skin-duration {
+    justify-self:end; align-self:end; color:var(--text); font:600 12px/1.35 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums; background:none; padding:0; position:static;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta {
+    grid-area:meta; align-self:start; gap:4px 6px; font-size:10px; flex-wrap:wrap;
+    justify-content:flex-end; max-width:156px; white-space:normal;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .nns-hashtags-desktop { display:inline-flex; }
+[data-layout="nns"] .skin-feed.nns-compact-list .track-actions {
+    justify-self:end; justify-content:flex-end; gap:3px; max-width:100%; flex-wrap:wrap;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .track-actions :is(.track-action,.skin-list,.admin-edit-action) {
+    box-sizing:border-box; margin:0; min-width:27px; min-height:30px; padding:4px;
+    font-size:11px; gap:3px; border-radius:4px;
+}
+[data-layout="nns"] .skin-feed.nns-compact-list .track-actions .icon { width:14px; height:14px; }
+@media(max-width:1250px) and (min-width:961px), (max-width:700px) {
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry {
+        grid-template-columns:30px 48px minmax(0,1fr) auto;
+        grid-template-areas:"play art title duration" "play art credit meta" "play art actions actions";
+        grid-template-rows:auto auto auto; gap:4px 7px; padding:8px 0; min-height:72px;
+    }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-play { width:29px; height:29px; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .track-actions { justify-self:start; justify-content:flex-start; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:105px; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-title { font-size:14px; }
 }
