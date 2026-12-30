@@ -1627,16 +1627,18 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     background:#ffffff04; color:var(--text); border:1px solid var(--line); border-radius:5px;
     font:650 12px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums;
 }
-.nns-view-switch {
-    display:grid; place-items:center; flex:none; width:26px; min-height:29px; padding:0;
-    border:0; border-radius:4px; background:none; color:var(--muted); cursor:pointer;
+.nns-view-switch { display:inline-flex; flex:none; align-items:center; gap:2px; }
+.nns-view-choice {
+    display:grid; place-items:center; flex:none; width:28px; min-height:29px; padding:0;
+    border:1px solid transparent; border-radius:4px; background:none; color:#b0b0b0; cursor:pointer;
 }
-.nns-view-switch .icon { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.nns-view-switch:is(:hover,:focus-visible,[aria-pressed=true]) { color:var(--accent); }
-.nns-view-switch:focus-visible { outline:1px solid var(--accent); }
+.nns-view-choice .icon { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.nns-view-choice:is(:hover,:focus-visible) { color:var(--accent); }
+.nns-view-choice[aria-pressed=true] { color:var(--accent); background:#ffffff0b; border-color:var(--accent); }
+.nns-view-choice:focus-visible { outline:1px solid var(--accent); outline-offset:1px; }
 #techno-freaks:has(#collection-filters[hidden]) .nns-view-switch { display:none; }
 @media(min-width:961px) {
-    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:minmax(100px,1fr) minmax(0,auto) minmax(44px,1fr); }
+    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:minmax(125px,1fr) minmax(0,auto) minmax(44px,1fr); }
     [data-layout="nns"] .nns-categories { grid-column:2; grid-row:1; width:min(64vw,940px); }
     [data-layout="nns"] .nns-search-toggle { grid-column:3; grid-row:1; justify-self:end; }
     [data-layout="nns"] .nns-search-panel { grid-row:2; }

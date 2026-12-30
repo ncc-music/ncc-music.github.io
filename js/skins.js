@@ -345,24 +345,34 @@
     let compactList = false;
     try { compactList = localStorage.getItem(catalogueViewKey) === 'list'; } catch { /* Session only. */ }
     const countCopy = node('span','nns-count-copy');
-    const viewSwitch = node('button','nns-view-switch');
-    viewSwitch.type = 'button';
-    viewSwitch.setAttribute('aria-controls','playlist');
+    const viewSwitch = node('div','nns-view-switch');
+    viewSwitch.setAttribute('role','group');
+    viewSwitch.setAttribute('aria-label','Vistas de sets');
+    const views = [
+        ['wave','Vista de ondas','<path d="M3 10v4m3-7v10m3-13v16m3-12v8m3-14v20m3-15v10m3-7v4"/>'],
+        ['list','Vista de lista','<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>']
+    ];
     function updateViewSwitch() {
-        const label = compactList ? 'Vista de ondas' : 'Vista de lista';
-        viewSwitch.title = label;
-        viewSwitch.setAttribute('aria-label',label);
-        viewSwitch.setAttribute('aria-pressed',String(compactList));
-        viewSwitch.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' +
-            (compactList ? '<path d="M3 10v4m3-7v10m3-13v16m3-12v8m3-14v20m3-15v10m3-7v4"/>' :
-            '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>') + '</svg>';
+        for (const button of viewSwitch.children) {
+            button.setAttribute('aria-pressed',String(button.dataset.view === (compactList ? 'list' : 'wave')));
+        }
     }
-    viewSwitch.addEventListener('click',() => {
-        compactList = !compactList;
-        updateViewSwitch();
-        try { localStorage.setItem(catalogueViewKey,compactList ? 'list' : 'wave'); } catch { /* Session only. */ }
-        renderCatalogue();
-    });
+    for (const [id,label,glyph] of views) {
+        const button = node('button','nns-view-choice');
+        button.type = 'button'; button.dataset.view = id; button.title = label;
+        button.setAttribute('aria-label',label);
+        button.setAttribute('aria-controls','playlist');
+        button.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' + glyph + '</svg>';
+        button.addEventListener('click',() => {
+            const next = id === 'list';
+            if (compactList === next) return;
+            compactList = next;
+            updateViewSwitch();
+            try { localStorage.setItem(catalogueViewKey,id); } catch { /* Session only. */ }
+            renderCatalogue();
+        });
+        viewSwitch.append(button);
+    }
     updateViewSwitch();
     countHost.append(countCopy,viewSwitch);
     let previousCount = countValue.textContent;
