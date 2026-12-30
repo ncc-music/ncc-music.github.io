@@ -362,13 +362,21 @@
     }, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     const moodNodes = [];
-    for (const category of window.NCCSets.categories) {
+    for (const category of ['', ...window.NCCSets.categories]) {
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
-        button.setAttribute('aria-pressed','false');
-        button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
-        button.addEventListener('click', () => selectCategory(selectedCategory === category ? '' : category));
+        button.setAttribute('aria-pressed',String(!category));
+        if (category) button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
+        else button.append(node('span','','ALL'));
+        button.addEventListener('click', () => {
+            if (category) { selectCategory(selectedCategory === category ? '' : category); return; }
+            const resort = order.value !== 'recent';
+            order.value = 'recent'; search.value = '';
+            selectCategory('');
+            if (playerState.favoritesOnly) favorites.click();
+            else if (resort) renderCatalogue();
+        });
         moodNodes.push({button,category});
         categoryBar.append(button);
     }
@@ -632,7 +640,7 @@
         return { bar, slider, elapsed };
     }
     const dates = new Intl.DateTimeFormat('es-AR', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
-    const setDate = track => Date.parse(track.date || track.uploaded);
+    const setDate = track => Date.parse(track.date) || Date.parse(track.uploaded);
     // Energy is curated in the existing tag editor, never guessed from BPM or titles.
     const energyLabels = ['CHILL', 'AFTER CHILL', 'SOFT', 'WARM UP', 'MAIN', 'AFTER HARD', 'PEAK TIME'];
     function energyIndex(track) {
@@ -731,9 +739,6 @@
             if (order.value === 'energy') {
                 const difference = energyIndex(a.track) - energyIndex(b.track);
                 if (difference) return difference;
-            }
-            if (root.dataset.layout === 'nns') {
-                return direction * (latestSetDate(a.track) - latestSetDate(b.track));
             }
             const left = setDate(a.track), right = setDate(b.track);
             if (!Number.isFinite(left)) return Number.isFinite(right) ? 1 : 0;

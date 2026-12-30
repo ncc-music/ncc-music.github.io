@@ -1511,36 +1511,41 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .nns-category { padding-inline:2px; gap:3px; font-size:clamp(9px,2.6vw,13px); }
 }
 
-/* Single-line mood graphic: only two nodes and no expandable menu. */
+/* Three direct filters in a single compact row, without a submenu. */
 .nns-categories {
-    position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
-    width:min(100%,266px); min-width:0; gap:9px; align-items:center;
-}
-.nns-categories::before {
-    position:absolute; content:""; top:50%; left:calc(50% - 5px); width:10px; height:1px;
-    background:var(--muted); opacity:.7; pointer-events:none;
+    position:relative; display:grid; grid-template-columns:minmax(44px,.64fr) minmax(0,1.25fr) minmax(0,1.2fr);
+    width:clamp(305px,32vw,410px); min-width:0; gap:6px; align-items:center;
 }
 .nns-categories .nns-category {
-    min-height:35px; width:100%; position:relative; gap:5px; border:1px solid var(--category-color);
-    border-radius:4px; padding:4px 10px; background:color-mix(in srgb,var(--category-color) 13%,transparent);
-    color:var(--category-ink); font-size:12px; letter-spacing:.025em; white-space:nowrap;
+    min-height:35px; min-width:0; width:100%; position:relative; gap:4px; border:1px solid var(--category-color);
+    border-radius:4px; padding:4px 5px; background:color-mix(in srgb,var(--category-color) 13%,transparent);
+    color:var(--category-ink); font-size:12px; letter-spacing:0; white-space:nowrap;
 }
 .nns-categories .nns-level { font:inherit; }
 .nns-categories .nns-category::after { display:none; }
+.nns-categories .nns-category[value=""] { --category-color:#4e4e4e; --category-ink:#c5c5c5; background:transparent; }
+.nns-categories .nns-category[value=""][aria-pressed=true] { background:#424242; border-color:#777; color:#fff; }
 .nns-categories .nns-category[value="TECHNO"] { background:#192e50; color:#b8cde9; }
 .nns-categories .nns-category[value="TECHNO"] .nns-level { color:inherit; }
-.nns-categories .nns-category[aria-pressed=true] { background:#d4b34f; color:#171717; }
+.nns-categories .nns-category[value="DEEP"][aria-pressed=true] { background:#d4b34f; color:#171717; }
 .nns-categories .nns-category[value="TECHNO"][aria-pressed=true] { background:#315382; border-color:#92acd2; color:#fff; }
 .nns-categories .nns-category:hover { border-color:var(--category-ink); }
 .nns-categories .nns-category:focus-visible { outline:2px solid var(--category-ink); outline-offset:2px; }
 @media(max-width:960px) {
-    [data-layout="nns"] .nns-categories { width:100%; gap:7px; }
-    [data-layout="nns"] .nns-categories .nns-category { min-height:38px; font-size:clamp(10px,2.8vw,12px); padding:3px 2px; gap:3px; }
+    [data-layout="nns"] .nns-categories { width:100%; grid-template-columns:minmax(29px,.55fr) minmax(0,1.35fr) minmax(0,1.25fr); gap:3px; }
+    [data-layout="nns"] .nns-categories .nns-category { min-height:38px; font-size:clamp(8px,2.35vw,11px); padding:3px 1px; gap:2px; }
 }
 .nns-set-meta .set-bpm { font-size:9px; white-space:nowrap; color:#aaa; font-weight:500; }
+
+/* A genuinely black, understated SoundCloud card, rather than an accent banner. */
 [data-layout="nns"] .sc-sidebar .sc-follow,
-[data-layout="nns"] .sc-sidebar .sc-follow:is(:visited,:hover,:focus-visible),
-[data-layout="nns"] .sc-sidebar .sc-follow :is(strong,span,.sc-cloud-icon) {
-    color:#111 !important;
+[data-layout="nns"] .sc-sidebar .sc-follow:is(:visited,:hover,:focus-visible) {
+    background:#080808; color:#eee; border:1px solid #3b3b3b; min-height:44px;
+    padding:7px 10px; gap:9px; margin-bottom:14px; justify-content:flex-start; border-radius:4px;
 }
-[data-layout="nns"] .sc-sidebar .sc-follow span { opacity:1; }
+[data-layout="nns"] .sc-sidebar .sc-follow:is(:hover,:focus-visible) { border-color:var(--accent); background:#101010; }
+[data-layout="nns"] .sc-sidebar .sc-follow .sc-cloud-icon { color:#ededed; width:25px; height:25px; flex:none; }
+[data-layout="nns"] .sc-sidebar .sc-follow-copy { gap:1px; }
+[data-layout="nns"] .sc-sidebar .sc-follow-copy strong { font:700 12px/1.2 system-ui,sans-serif; color:#eeeeee; padding:0; background:none; }
+[data-layout="nns"] .sc-sidebar .sc-follow-copy span { font:500 10px/1.2 system-ui,sans-serif; color:#aaa; opacity:1; }
+[data-layout="nns"] .sc-sidebar .sc-follow:hover strong { color:#fff; filter:none; }
