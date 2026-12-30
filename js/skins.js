@@ -362,13 +362,13 @@
     }, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     const moodNodes = [];
-    for (const category of ['', ...window.NCCSets.categories]) {
+    for (const category of ['DEEP', '', 'TECHNO']) {
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
         button.setAttribute('aria-pressed',String(!category));
         if (category) button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
-        else button.append(node('span','','ALL'));
+        else button.append(node('span','','ALL MIXES'));
         button.addEventListener('click', () => {
             if (category) { selectCategory(selectedCategory === category ? '' : category); return; }
             const resort = order.value !== 'recent';

@@ -1513,8 +1513,8 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 
 /* Three direct filters in a single compact row, without a submenu. */
 .nns-categories {
-    position:relative; display:grid; grid-template-columns:minmax(44px,.64fr) minmax(0,1.25fr) minmax(0,1.2fr);
-    width:clamp(305px,32vw,410px); min-width:0; gap:6px; align-items:center;
+    position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    width:clamp(410px,43vw,560px); min-width:0; gap:6px; align-items:center;
 }
 .nns-categories .nns-category {
     min-height:35px; min-width:0; width:100%; position:relative; gap:4px; border:1px solid var(--category-color);
@@ -1527,12 +1527,14 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 .nns-categories .nns-category[value=""][aria-pressed=true] { background:#424242; border-color:#777; color:#fff; }
 .nns-categories .nns-category[value="TECHNO"] { background:#192e50; color:#b8cde9; }
 .nns-categories .nns-category[value="TECHNO"] .nns-level { color:inherit; }
-.nns-categories .nns-category[value="DEEP"][aria-pressed=true] { background:#d4b34f; color:#171717; }
+.nns-categories .nns-category[value="DEEP"] { background:#bb9b43; border-color:#bb9b43; color:#161616; }
+.nns-categories .nns-category[value="DEEP"] .nns-level { color:inherit; }
+.nns-categories .nns-category[value="DEEP"][aria-pressed=true] { background:#e3bf55; border-color:#f8df94; color:#171717; box-shadow:inset 0 0 0 1px #f8df94; }
 .nns-categories .nns-category[value="TECHNO"][aria-pressed=true] { background:#315382; border-color:#92acd2; color:#fff; }
 .nns-categories .nns-category:hover { border-color:var(--category-ink); }
 .nns-categories .nns-category:focus-visible { outline:2px solid var(--category-ink); outline-offset:2px; }
 @media(max-width:960px) {
-    [data-layout="nns"] .nns-categories { width:100%; grid-template-columns:minmax(29px,.55fr) minmax(0,1.35fr) minmax(0,1.25fr); gap:3px; }
+    [data-layout="nns"] .nns-categories { width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; }
     [data-layout="nns"] .nns-categories .nns-category { min-height:38px; font-size:clamp(8px,2.35vw,11px); padding:3px 1px; gap:2px; }
 }
 .nns-set-meta .set-bpm { font-size:9px; white-space:nowrap; color:#aaa; font-weight:500; }
