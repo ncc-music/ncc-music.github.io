@@ -1679,3 +1679,15 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:105px; }
     [data-layout="nns"] .skin-feed.nns-compact-list .skin-title { font-size:14px; }
 }
+
+[data-layout="nns"] .skin-feed .track-actions .set-share-action {
+    color:var(--accent); border-color:color-mix(in srgb,var(--accent) 55%,transparent); background:#ffffff05;
+}
+[data-layout="nns"] .skin-feed .track-actions .set-share-action:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+@media(min-width:1101px) {
+    [data-layout="nns"] .skin-feed .track-actions .set-share-action .share-action-label { display:inline; }
+}
+@media(max-width:1100px) {
+    [data-layout="nns"] .skin-feed .track-actions .set-share-action .share-action-label { display:none; }
+}
+.share-dialog:not(.ig-mode) .ig-shortcut { margin-top:10px; min-height:37px; font-size:12px; }

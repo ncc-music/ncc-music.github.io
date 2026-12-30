@@ -218,19 +218,18 @@ test('mobile expanded player covers the complete viewport', async () => {
     assert.match(css, /@media \(max-width: 760px\) \{[^]*\.now-player \{[^}]*inset: 0;[^}]*width: 100vw;[^}]*height: 100dvh;/);
 });
 
-test('expanded actions place likes after comments and align link copying with social destinations', async () => {
+test('sharing prioritizes the copy link and places share immediately after likes', async () => {
     const [html, sets, css] = await Promise.all([read('index.html'), read('js/sets.js'), read('styles.css')]);
     const actions = html.slice(html.indexOf('<div class="waveform-action-row">'), html.indexOf('<button type="button" class="community-toggle"'));
     assert.ok(actions.indexOf('id="comment-form"') < actions.indexOf('id="expanded-like"'));
     assert.ok(actions.indexOf('id="expanded-like"') < actions.indexOf('id="expanded-share"'));
-    assert.doesNotMatch(actions, /expanded-copy-link/);
-    assert.doesNotMatch(sets, /share-url|copySetLink|expanded-copy-link/);
-    assert.match(sets, /el\('button', 'destination-choice share-copy-choice'\)/);
-    assert.match(sets, /copyIcon\.innerHTML = icon\('link'\)/);
-    assert.match(sets, /destinations\.append\(copy\)/);
-    assert.doesNotMatch(sets, /share-link-row|copyLabel/);
-    assert.match(css, /\.destination-grid \{[^}]*grid-template-columns: repeat\(6,minmax\(0,1fr\)\);/);
-    assert.match(css, /\.share-copy-mark \{[^}]*background: var\(--text\);/);
+    assert.match(sets, /actions\.querySelector\('\[data-preference="favorites"\]'\)\.before\(share\)/);
+    assert.match(sets, /el\('button', 'share-copy-primary'\)/);
+    assert.match(sets, /primary\.append\(field, copy\)/);
+    assert.match(sets, /field\.readOnly = true/);
+    assert.match(sets, /if \(typeof navigator\.share === 'function'\)/);
+    assert.match(css, /\.destination-grid \{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\);/);
+    assert.match(css, /\.share-copy-primary \{[^}]*background:var\(--accent\);/);
 });
 
 test('expanded comments omit fire reactions and use a smaller compact label', async () => {

@@ -430,7 +430,10 @@
         const actions = originalActions(track);
         actions.querySelector('[data-preference="likes"]').replaceWith(likeButton(track));
         const share = action('Compartir ' + track.name, 'share', () => shareSet(track)); share.disabled = !track.slug;
-        actions.append(share, playCountBadge(track)); return actions;
+        share.classList.add('set-share-action');
+        share.append(el('span','share-action-label','Compartir'));
+        actions.querySelector('[data-preference="favorites"]').before(share);
+        actions.append(playCountBadge(track)); return actions;
     };
     const originalPreferences = syncPlayerPreferences;
     syncPlayerPreferences = () => { originalPreferences(); syncSocial(); };
@@ -1029,19 +1032,12 @@
     };
     const sharePlatformSVG = Object.fromEntries(Object.entries(rawSharePlatformSVG).map(([platform, markup]) => [platform, shieldSafeShareSVG(markup)]));
     function renderSharePreview(track) {
-        $('share-preview-cover').src = track.animationPosterUrl || 'assets/social/calavera-metalica.webp';
+        $('share-preview-cover').src = track.animationPosterUrl || track.cover || 'assets/social/calavera-metalica.webp';
         $('share-preview-title').textContent = track.name;
-        $('share-preview-meta').textContent = ['CARDÚ', track.duration > 0 ? formatTrackDuration(track.duration) : '', track.date ? track.date.split('-').reverse().join('.') : 'NCC.AR'].filter(Boolean).join(' · ');
-        const waveform = $('share-preview-waveform'); waveform.replaceChildren();
-        const peaks = Array.isArray(track.peaks) && track.peaks.length ? track.peaks : Array.from({ length: 44 }, (_, index) => .22 + Math.abs(Math.sin(index * .71)) * .58);
-        const step = Math.max(1, Math.floor(peaks.length / 44));
-        for (let index = 0; index < peaks.length && waveform.children.length < 44; index += step) {
-            const bar = el('span'); bar.style.setProperty('--share-peak', String(Math.max(.12, Math.min(1, Number(peaks[index]) || .12)))); waveform.append(bar);
-        }
+        $('share-preview-meta').textContent = ['CARDÚ', track.duration > 0 ? formatTrackDuration(track.duration) : '', 'NCC.AR'].filter(Boolean).join(' · ');
     }
     async function shareSet(track, selection) {
         if (!track?.slug) { showMessage('El enlace del set todavía no está disponible.'); return; }
-        $('share-preview-waveform').hidden = false;
         $('share-preview-cover').classList.remove('manifesto-share-skull');
         renderSharePreview(track);
         openShareDestinations({ title: 'CARDÚ — ' + track.name, url: setURL(track) }, track, selection);
@@ -1053,8 +1049,6 @@
         $('share-preview-cover').classList.add('manifesto-share-skull');
         $('share-preview-title').textContent = title;
         $('share-preview-meta').textContent = spanish ? 'Publicado por NCC · Autor desconocido' : 'Published by NCC · Author unknown';
-        $('share-preview-waveform').replaceChildren();
-        $('share-preview-waveform').hidden = true;
         openShareDestinations({ title: title + ' — Published by NCC', url: 'https://ncc.ar/manifesto/' + (spanish ? '?lang=es' : '') }, null);
     }
     async function copyShareURL(url) {
@@ -1073,34 +1067,41 @@
         return copied;
     }
     async function shareToInstagram(data) {
-        const status = $('share-status');
         const copied = await copyShareURL(data.url);
+        const status = $('share-status');
         status.replaceChildren(document.createTextNode(copied
-            ? 'Enlace copiado. En Instagram, creá una historia y pegalo en el sticker Enlace, o envialo por mensaje.'
-            : 'Copiá el enlace de abajo y pegalo en el sticker Enlace de tu historia o en un mensaje.'));
-        const field = document.createElement('input');
-        field.type = 'url'; field.readOnly = true; field.value = data.url;
-        field.className = 'instagram-link-field'; field.setAttribute('aria-label', 'Enlace para Instagram');
-        field.addEventListener('click', () => field.select());
+            ? 'Enlace copiado. Pegalo en una historia o mensaje de Instagram.'
+            : 'Seleccioná el enlace y copialo para compartirlo en Instagram.'));
         const open = document.createElement('a');
         open.className = 'instagram-share-open'; open.href = 'https://www.instagram.com/';
         open.target = '_blank'; open.rel = 'noopener noreferrer'; open.textContent = 'Abrir Instagram';
-        status.append(field, open);
-        if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
-            const native = document.createElement('button');
-            native.type = 'button'; native.className = 'instagram-share-open'; native.textContent = 'Compartir desde el teléfono';
-            native.addEventListener('click', async () => {
-                try { await navigator.share({ title: data.title, url: data.url }); }
-                catch (error) { if (error.name !== 'AbortError') status.firstChild.textContent = 'Usá el enlace copiado para compartir en Instagram.'; }
-            });
-            status.append(native);
-        }
+        status.append(open);
+        if (!copied) $('share-link-field').select();
     }
     function openShareDestinations(data, track, selection) {
         const reportShare = destination => track ? recordAnalytics('share', track, destination) : recordManifesto('share', destination);
         const dialog = $('share-dialog'), destinations = dialog.querySelector('.destination-grid'); destinations.replaceChildren();
+        const primary = dialog.querySelector('.share-link-row'); primary.replaceChildren();
         dialog.querySelector('.share-native')?.remove();
         dialog.querySelector('.ig-shortcut')?.remove();
+        const field = el('input','share-link-field');
+        field.id = 'share-link-field'; field.type = 'url'; field.readOnly = true; field.value = data.url;
+        field.setAttribute('aria-label','Enlace del set'); field.addEventListener('click', () => field.select());
+        const copy = el('button', 'share-copy-primary'); copy.type = 'button';
+        const copyLabel = el('span','','Copiar enlace');
+        copy.innerHTML = icon('link'); copy.append(copyLabel);
+        copy.addEventListener('click', async () => {
+            if (await copyShareURL(data.url)) {
+                reportShare('copy');
+                copyLabel.textContent = 'Copiado';
+                copy.classList.add('is-copied');
+                $('share-status').textContent = 'Enlace copiado.';
+            } else {
+                field.focus(); field.select();
+                $('share-status').textContent = 'No se pudo copiar el enlace.';
+            }
+        });
+        primary.append(field, copy);
         const canClip = track?.url && track.available !== false && window.NCCInstagram;
         function editClip(platform = 'Instagram', facebookURL) {
             window.NCCInstagram.open({
@@ -1115,24 +1116,26 @@
             clip.addEventListener('click', () => editClip('Instagram / Facebook'));
             destinations.after(clip);
         }
-        if (track && typeof navigator.share === 'function') {
-            const native = el('button', 'share-native', 'Compartir enlace…'); native.type = 'button';
+        if (typeof navigator.share === 'function') {
+            const native = el('button', 'share-native'); native.type = 'button';
+            native.innerHTML = icon('share'); native.append(el('span','','Compartir desde el dispositivo'));
             native.addEventListener('click', async () => {
                 try {
                     await navigator.share({ title: data.title, url: data.url });
-                    recordAnalytics('share', track, 'native', false);
+                    if (track) recordAnalytics('share', track, 'native', false);
+                    else recordManifesto('share', 'native');
                 } catch (error) {
                     if (error.name !== 'AbortError') $('share-status').textContent = 'Usá Copiar para compartir el enlace.';
                 }
             });
-            destinations.before(native);
+            primary.after(native);
         }
         for (const platform of [
-            { id: 'twitter', name: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(data.title) + '&url=' + encodeURIComponent(data.url) },
-            { id: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(data.url) },
+            { id: 'whatsapp', name: 'WhatsApp', url: 'https://wa.me/?text=' + encodeURIComponent(data.title + ' ' + data.url) },
+            { id: 'telegram', name: 'Telegram', url: 'https://t.me/share/url?url=' + encodeURIComponent(data.url) + '&text=' + encodeURIComponent(data.title) },
             { id: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/' },
-            { id: 'whatsapp', name: 'WhatsApp', url: 'https://wa.me/?text=' + encodeURIComponent(track ? data.url : data.title + ' ' + data.url) },
-            { id: 'telegram', name: 'Telegram', url: 'https://t.me/share/url?url=' + encodeURIComponent(data.url) + '&text=' + encodeURIComponent(data.title) }
+            { id: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(data.url) },
+            { id: 'twitter', name: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(data.title) + '&url=' + encodeURIComponent(data.url) }
         ]) {
             const link = el('button', 'destination-choice'); link.type = 'button'; link.setAttribute('aria-label', `Compartir en ${platform.name}`);
             const icon = el('span', 'destination-mark');
@@ -1140,28 +1143,17 @@
             link.append(icon, el('span', 'destination-label', platform.name));
             link.addEventListener('click', () => {
                 reportShare(platform.id);
-                if (platform.id === 'facebook' && canClip) {
-                    editClip(platform.name, platform.url);
-                    return;
-                }
                 if (platform.id !== 'instagram') {
                     window.open(platform.url, '_blank', 'noopener,noreferrer');
                     return;
                 }
-                if (canClip) editClip();
-                else shareToInstagram(data);
+                shareToInstagram(data);
             });
             destinations.append(link);
         }
-        const copy = el('button', 'destination-choice share-copy-choice'); copy.type = 'button'; copy.setAttribute('aria-label', 'Copiar enlace'); copy.title = 'Copiar enlace';
-        const copyIcon = el('span', 'destination-mark share-copy-mark'); copyIcon.innerHTML = icon('link');
-        copy.append(copyIcon, el('span', 'destination-label', 'Copiar'));
-        copy.addEventListener('click', async () => {
-            try { if (!(await copyShareURL(data.url))) throw new Error('copy'); reportShare('copy'); $('share-status').textContent = 'Enlace copiado.'; }
-            catch { $('share-status').textContent = 'No se pudo copiar el enlace.'; }
-        });
-        destinations.append(copy);
         $('share-status').textContent = ''; dialog.showModal();
+        dialog.scrollTop = 0;
+        copy.focus({preventScroll:true});
         if (canClip && selection) editClip();
     }
     function setAdminTracks(tracks) {
@@ -1791,14 +1783,13 @@
         const sharing = makeDialog('share-dialog', 'Compartir'); sharing.classList.add('share-dialog');
         const preview = el('section', 'share-preview'); preview.setAttribute('aria-label', 'Vista previa del set');
         const cover = el('img', 'share-preview-cover'); cover.id = 'share-preview-cover'; cover.alt = '';
-        const previewBody = el('div', 'share-preview-body'); const previewTop = el('div', 'share-preview-top');
-        const previewPlay = el('span', 'share-preview-play'); previewPlay.innerHTML = icon('play');
-        const previewCopy = el('div'); const previewTitle = el('strong'); previewTitle.id = 'share-preview-title'; const previewMeta = el('span'); previewMeta.id = 'share-preview-meta';
-        previewCopy.append(previewTitle, previewMeta); previewTop.append(previewPlay, previewCopy);
-        const previewWaveform = el('div', 'share-preview-waveform'); previewWaveform.id = 'share-preview-waveform'; previewWaveform.setAttribute('aria-hidden', 'true');
-        previewBody.append(previewTop, previewWaveform); preview.append(cover, previewBody); sharing.append(preview);
-        const shareHeading = el('p', 'share-section-label', 'Compartir en'); sharing.append(shareHeading, el('div', 'destination-grid'));
-        const status = el('p'); status.id = 'share-status'; status.setAttribute('role', 'status'); sharing.append(status);
+        const previewBody = el('div', 'share-preview-body');
+        const previewTitle = el('strong', 'share-preview-title'); previewTitle.id = 'share-preview-title';
+        const previewMeta = el('span','share-preview-meta'); previewMeta.id = 'share-preview-meta';
+        previewBody.append(previewTitle, previewMeta); preview.append(cover, previewBody); sharing.append(preview);
+        const status = el('p'); status.id = 'share-status'; status.setAttribute('role', 'status');
+        const shareHeading = el('p', 'share-section-label', 'Compartir en');
+        sharing.append(el('div','share-link-row'), status, shareHeading, el('div', 'destination-grid'));
         const moderationDialog = makeDialog('moderation-dialog', 'Moderar comentarios'); const moderationList = el('div', 'moderation-list'); moderationList.id = 'moderation-list'; moderationDialog.append(moderationList);
         const editor = makeDialog('edit-dialog', 'Editar ficha');
         editor.classList.add('set-editor');
