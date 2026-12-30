@@ -287,7 +287,7 @@ test('Set categories respect manual choices, preserve tags and use a reversible 
     assert.throws(() => editorTags('a,b,c,d,e,f,g,h,i,j,k,l', 'DEEP'), /12/);
 });
 
-test('Editar ficha opens at the top with an audio picker before the form, including on repeated opens', () => {
+test('Editar ficha opens at the top with compact controls and collapsed optional sections', () => {
     const nodes = new Map();
     const $ = id => {
         if (!nodes.has(id)) nodes.set(id, {dataset:{}});
@@ -305,16 +305,20 @@ test('Editar ficha opens at the top with an audio picker before the form, includ
     assert.equal($('edit-category').value, 'DEEP');
     assert.equal($('edit-tags').value, 'live');
     const track = { key: 'techno-freaks/test.flac', tracklist: [], name: 'Test' };
+    const folds = ['edit-tracklist-section', 'edit-media-section', 'edit-audio-section', 'edit-advanced-section'];
     for (const available of [true, false, undefined]) {
+        for (const id of folds) $(id).open = true;
         context.editSet({ ...track, available });
         assert.equal($('edit-category').value, '');
         assert.equal(editor.scrollTop, 0);
+        for (const id of folds) assert.equal($(id).open, false);
         assert.equal($('choose-audio').disabled, available === false);
         assert.equal($('replacement-file').accept, '.flac');
         assert.equal($('replace-audio').hidden, true);
     }
-    assert.match(client, /replacement\.innerHTML = .<button[^>]*id="choose-audio"[^>]*autofocus>.*Reemplazar audio/);
-    assert.match(client, /editor\.append\(replacement\);[\s\S]*id="edit-title"[\s\S]*editor\.append\(form\)/);
+    assert.match(client, /replacement\.innerHTML = .<button[^>]*id="choose-audio"[^>]*>.*Reemplazar audio/);
+    assert.match(client, /<details class="editor-fold" id="edit-audio-section">/);
+    assert.match(client, /form\.querySelector\('#edit-audio-section'\)\.append\(replacement\)/);
 });
 
 test('local album grouping uses NCC metadata and accepts an explicit editorial album', () => {

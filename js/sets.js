@@ -1509,6 +1509,7 @@
         $('edit-audio').textContent = archived ? 'Set archivado. No hay audio disponible para reemplazar.'
             : editorTrack.key.split('/').pop() + ' · Elegí otro archivo ' + editorTrack.format + '.';
         $('edit-status').textContent = '';
+        for (const id of ['edit-tracklist-section', 'edit-media-section', 'edit-audio-section', 'edit-advanced-section']) $(id).open = false;
         editor.showModal();
         editor.scrollTop = 0;
     }
@@ -1779,19 +1780,69 @@
         identity.innerHTML = '<img id="edit-cover-preview" alt=""><div><strong id="edit-current-name"></strong><span id="edit-current-format"></span></div>';
         editor.append(identity);
         const replacement = el('section'); replacement.id = 'audio-replacement';
-        replacement.innerHTML = `<button type="button" class="primary-button" id="choose-audio" aria-describedby="edit-audio" autofocus>${icon('wave')}Reemplazar audio</button>
+        replacement.innerHTML = `<button type="button" class="primary-button" id="choose-audio" aria-describedby="edit-audio">${icon('wave')}Reemplazar audio</button>
             <input id="replacement-file" type="file" aria-label="Archivo corregido" hidden>
             <p class="audio-reference" id="edit-audio"></p>
             <progress id="audio-progress" aria-label="Progreso del reemplazo" max="100" hidden></progress>
             <p role="status" id="audio-status"></p>
             <div class="audio-actions"><button type="button" class="primary-button" id="replace-audio" disabled hidden>Confirmar reemplazo</button>
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
-        editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><fieldset class="edit-subcategory-field"><legend>Subcategorías · opcional</legend><div id="edit-subcategories"></div></fieldset><label for="edit-bpm">BPM · opcional</label><input id="edit-bpm" maxlength="16" placeholder="128 o 125–132" autocomplete="off"><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select><div class="editor-field-grid"><div><label for="edit-hashtags">Hashtags públicos · hasta 3</label><input id="edit-hashtags" maxlength="100" placeholder="#techno #groovy #dark" autocomplete="off"></div><div><label for="edit-intensity">Color de intensidad</label><select id="edit-intensity"><option value="">Sin color</option><option value="YELLOW">Amarillo</option><option value="ORANGE">Naranja</option><option value="BLUE">Azul</option></select></div></div><label for="edit-tags">Etiquetas internas · separadas por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
-            + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
-            + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
-            + '</section><section class="editor-section"><h3>Portada y animación</h3><fieldset class="set-media-editor"><legend class="sr-only">Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset></section><section class="editor-section"><h3>Visibilidad</h3><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label></section><footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>';
+        form.innerHTML = `
+            <section class="editor-quick" aria-label="Datos del set">
+                <label for="edit-title">Nombre del set</label>
+                <input id="edit-title" required maxlength="240">
+                <div class="editor-field-grid">
+                    <div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div>
+                    <div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select></div>
+                    <div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div>
+                    <div><label for="edit-bpm">BPM</label><input id="edit-bpm" maxlength="16" placeholder="128 o 125–132" autocomplete="off"></div>
+                </div>
+                <fieldset class="edit-subcategory-field"><legend>Subcategorías</legend><div id="edit-subcategories"></div></fieldset>
+                <label for="edit-hashtags">Hashtags · hasta 3</label>
+                <input id="edit-hashtags" maxlength="100" placeholder="#techno #groovy #dark" autocomplete="off">
+                <div class="editor-field-grid editor-last-row">
+                    <div><label for="edit-intensity">Intensidad</label><select id="edit-intensity"><option value="">Sin color</option><option value="YELLOW">Amarillo</option><option value="ORANGE">Naranja</option><option value="BLUE">Azul</option></select></div>
+                    <label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label>
+                </div>
+            </section>
+            <details class="editor-fold" id="edit-tracklist-section">
+                <summary>Tracklist y descripción</summary>
+                <div class="editor-fold-body">
+                    <label for="edit-tracklist">Tracklist · una pista por línea</label>
+                    <textarea id="edit-tracklist" rows="6"></textarea>
+                    <label for="edit-notes">Texto y contacto · opcional</label>
+                    <textarea id="edit-notes" rows="4" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>
+                    <button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>
+                </div>
+            </details>
+            <details class="editor-fold" id="edit-media-section">
+                <summary>Portada y animación</summary>
+                <div class="editor-fold-body">
+                    <fieldset class="set-media-editor">
+                        <legend class="sr-only">Imagen del reproductor ampliado</legend>
+                        <div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div>
+                        <div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div>
+                    </fieldset>
+                </div>
+            </details>
+            <details class="editor-fold" id="edit-audio-section"><summary>Reemplazar audio</summary></details>
+            <details class="editor-fold" id="edit-advanced-section">
+                <summary>Enlace y etiquetas internas</summary>
+                <div class="editor-fold-body">
+                    <label for="edit-slug">Enlace corto · ncc.ar/set/</label>
+                    <input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002">
+                    <p class="slug-help">Los enlaces anteriores redirigen al nuevo. Usá minúsculas, números y guiones.</p>
+                    <label for="edit-tags">Etiquetas internas · separadas por comas</label>
+                    <input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse">
+                </div>
+            </details>
+            <footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>`;
+        form.querySelector('#edit-audio-section').append(replacement);
+        form.addEventListener('invalid', event => {
+            const section = event.target.closest('details');
+            if (section) section.open = true;
+        }, true);
         for (const kind of ['poster', 'video']) {
             const file = form.querySelector(`#edit-animation-${kind}`), useDefault = form.querySelector(`#edit-animation-${kind}-default`), state = form.querySelector(`#edit-animation-${kind}-state`);
             file.addEventListener('change', () => { if (file.files.length) { useDefault.checked = false; state.textContent = 'Nuevo archivo seleccionado'; } });
