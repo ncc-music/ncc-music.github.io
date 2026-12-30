@@ -1565,3 +1565,32 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     .nns-hashtags-mobile { display:inline-flex; }
     .nns-hashtags-mobile .nns-genre { display:inline; }
 }
+
+/* NNS desktop: use the wide proportions of the Safari reference, independent of browser zoom. */
+@media (min-width:1101px) {
+    [data-layout="nns"] .site-header:has(.skin-control),
+    [data-layout="nns"] #main-content:has(#sets-section:not([hidden])) {
+        width:93.5%; max-width:1560px; padding-inline:0; margin-inline:auto;
+    }
+    [data-layout="nns"] .site-header:has(.skin-control) {
+        grid-template-rows:minmax(clamp(56px,4.48vw,72px),auto) auto clamp(48px,3.84vw,62px);
+    }
+    [data-layout="nns"] .skin-profile { height:clamp(160px,12.8vw,208px); }
+    [data-layout="nns"] #sets-section:not([hidden]) {
+        grid-template-columns:minmax(0,1fr) min(29.2%,460px);
+        column-gap:2.4%;
+    }
+    [data-layout="nns"] .skin-feed .skin-entry {
+        grid-template-columns:clamp(106px,8.5vw,142px) clamp(40px,3.2vw,52px) minmax(0,1fr) auto;
+        column-gap:clamp(14px,1.12vw,18px);
+        padding-block:clamp(22px,1.76vw,29px);
+    }
+    [data-layout="nns"] .skin-feed .skin-play {
+        width:clamp(40px,3.2vw,52px); height:clamp(40px,3.2vw,52px);
+    }
+    [data-layout="nns"] .skin-wave { height:clamp(52px,4.2vw,68px); }
+    [data-layout="nns"] .nns-categories { width:clamp(410px,44vw,680px); }
+    [data-layout="nns"] .nns-categories .nns-category { min-height:clamp(35px,2.8vw,46px); }
+    html[data-layout="nns"] .player-dock { padding-inline:clamp(18px,1.5vw,28px); }
+    html[data-layout="nns"] .player-dock .dock-up-next { right:clamp(18px,1.5vw,28px); }
+}
