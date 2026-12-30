@@ -1312,21 +1312,21 @@
     // Manual categories are stored as the first uppercase tag in the existing set API.
     const setAlbums = [
         { id: 'PROMO MIXES', title: 'PROMO MIXES', cover: 'assets/albums/promo-mixes.jpg' },
-        { id: 'RAW CUTS', title: 'RAW CUTS', cover: 'assets/albums/raw-cuts.jpg' }
+        { id: 'RAW CUTS', title: 'RAW CUTS', cover: 'assets/albums/raw-cuts.jpg' },
+        { id: 'DJ SETS', title: 'DJ SETS', cover: 'assets/albums/dj-sets.jpg' }
     ];
-    function belongsToAlbum(track, album) {
-        const explicit = (track.tags || []).find(value => setAlbums.some(item => item.title.toLowerCase() === value.toLowerCase()));
-        if (explicit) return setAlbums.find(item => item.title.toLowerCase() === explicit.toLowerCase()).id === album;
-        const labels = [track.name, track.slug, track.legacySlug, ...(track.tags || [])].filter(Boolean);
-        if (album === 'RAW CUTS') {
-            return labels.some(value => /\braw[\s_-]*cut(?:['’]?s)?(?=$|[^a-z])/i.test(value))
-                || labels.includes('rorganic-mork') || /^rorganic\s*\/\s*mork$/i.test(track.name);
-        }
-        return album === 'PROMO MIXES' && (labels.some(value => /\bpromo(?:\s*mix(?:es)?)?\b/i.test(value.replace(/[_-]+/g, ' ')))
-            || /^side b$/i.test(track.name));
-    }
     function albumForSet(track) {
-        return setAlbums.find(album => belongsToAlbum(track,album.id)) || null;
+        const explicit = (track.tags || []).find(value => setAlbums.some(item => item.title.toLowerCase() === value.toLowerCase()));
+        if (explicit) return setAlbums.find(item => item.title.toLowerCase() === explicit.toLowerCase());
+        const labels = [track.name, track.slug, track.legacySlug, ...(track.tags || [])].filter(Boolean);
+        const promo = labels.some(value => /\bpromo(?:\s*mix(?:es)?)?\b/i.test(value.replace(/[_-]+/g, ' ')))
+            || /^side b$/i.test(track.name);
+        const raw = labels.some(value => /\braw[\s_-]*cut(?:['’]?s)?(?=$|[^a-z])/i.test(value))
+            || labels.includes('rorganic-mork') || /^rorganic\s*\/\s*mork$/i.test(track.name);
+        return setAlbums.find(item => item.id === (promo ? 'PROMO MIXES' : raw ? 'RAW CUTS' : 'DJ SETS'));
+    }
+    function belongsToAlbum(track, album) {
+        return albumForSet(track)?.id === album;
     }
     function albumCards(onSelect) {
         const section = el('section','ncc-albums');
@@ -1692,7 +1692,7 @@
             <button type="button" class="edit-set" id="cancel-audio" hidden>Cancelar</button></div>`;
         editor.append(replacement);
         const form = el('form', 'set-form');
-        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
+        form.innerHTML = '<section class="editor-section"><h3>Información del set</h3><label for="edit-title">Nombre del set</label><input id="edit-title" required maxlength="240"><label for="edit-slug">Enlace corto · ncc.ar/set/</label><input id="edit-slug" required minlength="3" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" spellcheck="false" autocomplete="off" placeholder="preview-002"><p class="slug-help">Usá letras minúsculas, números y guiones. Si lo cambiás, los enlaces anteriores redirigen al nuevo.</p><div class="editor-field-grid"><div><label for="edit-date">Fecha</label><input id="edit-date" type="date"></div><div><label for="edit-category">Categoría</label><select id="edit-category"><option value="">Automática</option></select></div></div><label for="edit-album">Álbum</label><select id="edit-album"><option value="">Automático</option><option value="PROMO MIXES">PROMO MIXES</option><option value="RAW CUTS">RAW CUTS</option><option value="DJ SETS">DJ SETS</option></select><label for="edit-tags">Tags · separados por comas</label><input id="edit-tags" maxlength="400" placeholder="techno, live, warehouse"></section><section class="editor-section"><h3>Tracklist y descripción</h3><label for="edit-tracklist">Tracklist · una pista por línea</label><textarea id="edit-tracklist" rows="10"></textarea>'
             + '<label for="edit-notes">Texto y contacto · opcional</label><textarea id="edit-notes" rows="6" maxlength="4000" placeholder="Descripción, créditos o contacto. Se muestra debajo del tracklist, sin numeración."></textarea>'
             + '<button type="button" class="track-action" id="insert-contact">Agregar contacto y redes</button>'
             + '</section><section class="editor-section"><h3>Portada y animación</h3><fieldset class="set-media-editor"><legend class="sr-only">Imagen del reproductor ampliado</legend><div class="set-media-field"><label for="edit-animation-poster">Imagen fija · PNG</label><span id="edit-animation-poster-state"></span><input id="edit-animation-poster" type="file" accept="image/png"><label class="set-media-default"><input type="checkbox" id="edit-animation-poster-default"> Usar imagen predeterminada</label></div><div class="set-media-field"><label for="edit-animation-video">Animación al reproducir · MP4</label><span id="edit-animation-video-state"></span><input id="edit-animation-video" type="file" accept="video/mp4"><label class="set-media-default"><input type="checkbox" id="edit-animation-video-default"> Usar video predeterminado</label></div><p>Cada set puede usar sus propios archivos. Si no elegís otros, se mantiene la calavera predeterminada.</p></fieldset></section><section class="editor-section"><h3>Visibilidad</h3><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label></section><footer class="editor-footer"><p id="edit-status" role="status"></p><button id="save-set" class="primary-button" type="submit">Guardar cambios</button></footer>';
