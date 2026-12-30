@@ -330,3 +330,17 @@ test('local album grouping uses NCC metadata and accepts an explicit editorial a
     assert.equal(context.belongsToAlbum({ name:'Raw Cut / Percy', tags:['Promo Mixes'] }, 'RAW CUTS'), false);
     assert.deepEqual([...context.editorTags('warehouse, Raw Cuts', 'TECHNO', 'PROMO MIXES')], ['TECHNO', 'PROMO MIXES', 'warehouse']);
 });
+
+test('FAVS fills three popular sets, prioritizes manual picks and caps the selection at five', () => {
+    const context = vm.createContext({});
+    vm.runInContext(client.slice(client.indexOf('const setAlbums ='), client.indexOf('function editSet(')), context);
+    const tracks = Array.from({length:7}, (_, i) => ({key:String(i), likes:i, playCount:i, tags:[]}));
+    assert.deepEqual([...context.featuredSetKeys(tracks)], ['6','5','4']);
+    tracks[0].tags = ['NCC:FAVS'];
+    assert.deepEqual([...context.featuredSetKeys(tracks)], ['0','6','5']);
+    for (const track of tracks) track.tags = ['NCC:FAVS'];
+    tracks[6].published = false;
+    assert.deepEqual([...context.featuredSetKeys(tracks)], ['5','4','3','2','1']);
+    assert.deepEqual([...context.editorTags('', 'TECHNO', undefined, undefined, undefined, undefined, undefined, true)], ['TECHNO','NCC:FAVS']);
+    assert.deepEqual([...context.editorTags('NCC:FAVS', 'TECHNO', undefined, undefined, undefined, undefined, undefined, false)], ['TECHNO']);
+});

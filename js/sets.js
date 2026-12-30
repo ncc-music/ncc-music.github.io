@@ -1319,6 +1319,21 @@
         { id: 'RAW CUTS', title: 'RAW CUTS', cover: 'assets/albums/raw-cuts-banner.jpg' },
         { id: 'DJ SETS', title: 'DJ SETS', cover: 'assets/albums/dj-sets-banner.jpg' }
     ];
+    const featuredTag = 'NCC:FAVS';
+    const isFeatured = track => (track.tags || []).includes(featuredTag);
+    function featuredSetKeys(tracks) {
+        const ranked = tracks.filter(track => track.published !== false && track.available !== false && track.key)
+            .sort((a,b) => (Number(b.likes) || 0) - (Number(a.likes) || 0)
+                || (Number(b.playCount) || 0) - (Number(a.playCount) || 0)
+                || (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
+                || String(a.key).localeCompare(String(b.key)));
+        const chosen = ranked.filter(isFeatured).slice(0,5);
+        for (const track of ranked) {
+            if (chosen.length >= 3) break;
+            if (!chosen.includes(track)) chosen.push(track);
+        }
+        return new Set(chosen.map(track => track.key));
+    }
     function albumForSet(track) {
         const explicit = (track.tags || []).find(value => setAlbums.some(item => item.title.toLowerCase() === value.toLowerCase()));
         if (explicit) return setAlbums.find(item => item.title.toLowerCase() === explicit.toLowerCase());
@@ -1442,7 +1457,7 @@
             host.append(item);
         }
     }
-    function editorTags(value, category, album, bpm, subgenres, hashtags, intensity) {
+    function editorTags(value, category, album, bpm, subgenres, hashtags, intensity, featured) {
         let tags = value.split(',').map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
         if (album !== undefined) {
             tags = tags.filter(tag => !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase()));
@@ -1467,6 +1482,10 @@
             tags = tags.filter(tag => !intensityTagPattern.test(tag));
             if (intensity && Object.hasOwn(intensityLabels,intensity)) tags.push('INTENSITY:' + intensity);
         }
+        if (featured !== undefined) {
+            tags = tags.filter(tag => tag !== featuredTag);
+            if (featured) tags.push(featuredTag);
+        }
         if (categories.includes(category)) tags.unshift(category);
         const unique = [...new Set(tags)];
         if (unique.length > 12) throw new Error('Se admiten hasta 12 etiquetas, incluida la categoría.');
@@ -1488,8 +1507,9 @@
         $('edit-hashtags').value = hashtagsForSet(editorTrack).join(' ');
         $('edit-intensity').value = intensityForSet(editorTrack);
         $('edit-intensity').dataset.intensity = intensityForSet(editorTrack);
+        $('edit-featured').checked = isFeatured(editorTrack);
         refreshSubcategoryEditor(editorTrack, subcategoriesForSet(editorTrack));
-        $('edit-tags').value = tags.filter(tag => !bpmTagPattern.test(tag) && !hashtagPattern.test(tag) && tag !== noHashtags && !intensityTagPattern.test(tag) && !(subcategories[categoryForSet(editorTrack)] || []).includes(normalizeTag(tag)) && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
+        $('edit-tags').value = tags.filter(tag => !bpmTagPattern.test(tag) && !hashtagPattern.test(tag) && tag !== noHashtags && tag !== featuredTag && !intensityTagPattern.test(tag) && !(subcategories[categoryForSet(editorTrack)] || []).includes(normalizeTag(tag)) && !setAlbums.some(item => item.title.toLowerCase() === tag.toLowerCase())).join(', ');
         $('edit-notes').value = editorTrack.notes || '';
         $('edit-tracklist').value = editorTrack.tracklist.join('\n'); $('edit-published').checked = editorTrack.published;
         $('edit-animation-poster').value = ''; $('edit-animation-video').value = '';
@@ -1520,7 +1540,13 @@
             const hashtagValue = $('edit-hashtags').value;
             const hadHashtags = (editorTrack.tags || []).some(tag => hashtagPattern.test(tag) || tag === noHashtags);
             const keepAutomaticHashtag = !hadHashtags && hashtagValue.trim() === hashtagsForSet(editorTrack).join(' ');
-            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value, $('edit-bpm').value, [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value), keepAutomaticHashtag ? undefined : hashtagValue, $('edit-intensity').value);
+            const tags = editorTags($('edit-tags').value, $('edit-category').value, $('edit-album').value, $('edit-bpm').value, [...$('edit-subcategories').querySelectorAll('input:checked')].map(input => input.value), keepAutomaticHashtag ? undefined : hashtagValue, $('edit-intensity').value, $('edit-featured').checked);
+            if ($('edit-featured').checked && $('edit-published').checked && editorTrack.available !== false) {
+                const catalogue = adminTracks.length ? adminTracks : allKnownTracks();
+                const others = catalogue.filter(track => track.id !== editorTrack.id && track.published !== false && track.available !== false && isFeatured(track));
+                if (others.length >= 5 && !isFeatured(editorTrack)) throw new Error('FAVS admite hasta 5 sets. Quitá uno antes de agregar otro.');
+                if (others.length >= 5 && editorTrack.published === false) throw new Error('FAVS admite hasta 5 sets publicados. Quitá uno antes de publicar este.');
+            }
             const posterFile = $('edit-animation-poster-default').checked ? null : $('edit-animation-poster').files[0];
             const videoFile = $('edit-animation-video-default').checked ? null : $('edit-animation-video').files[0];
             if (posterFile && (posterFile.type !== 'image/png' || posterFile.size > 5 * 1024 * 1024)) throw new Error('Elegí una imagen PNG de hasta 5 MB.');
@@ -1803,7 +1829,7 @@
                 <input id="edit-hashtags" maxlength="100" placeholder="#techno #groovy #dark" autocomplete="off">
                 <div class="editor-field-grid editor-last-row">
                     <div><label for="edit-intensity">Intensidad</label><select id="edit-intensity"><option value="">Sin color</option><option value="YELLOW">Amarillo</option><option value="ORANGE">Naranja</option><option value="BLUE">Azul</option></select></div>
-                    <label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label>
+                    <div class="editor-toggles"><label class="published-label"><input type="checkbox" id="edit-published"> Publicado</label><label class="published-label" title="Destacar este set en FAVS (máximo 5)"><input type="checkbox" id="edit-featured"> FAVS</label></div>
                 </div>
             </section>
             <details class="editor-fold" id="edit-tracklist-section">
@@ -1893,5 +1919,5 @@
             if (manifestoLanguage) loadManifestoLikes();
         });
     });
-    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, hashtagsForSet, intensityForSet, intensityBadge, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
+    window.NCCSets = { categories, subcategories, subcategoriesForSet, bpmForSet, hashtagsForSet, intensityForSet, intensityBadge, categoryLevel, categoryLabel, categoryForSet, setAlbums, belongsToAlbum, albumForSet, albumCards, featuredSetKeys, open: openSet, toggleLike, favoriteChanged, share: shareSet, expand: openNowPlayer, collapse: closeNowPlayer, isAdmin: () => admin, excludeTraffic, edit: editSet, editAction, playCountBadge, move: moveSet };
 })();

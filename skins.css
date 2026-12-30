@@ -1514,8 +1514,8 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 
 /* Mood and album shortcuts in a single compact row, without a submenu. */
 .nns-categories {
-    position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
-    width:clamp(510px,56vw,740px); min-width:0; gap:6px; align-items:center;
+    position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+    width:clamp(600px,64vw,840px); min-width:0; gap:6px; align-items:center;
 }
 .nns-categories .nns-category {
     min-height:35px; min-width:0; width:100%; position:relative; gap:4px; border:1px solid var(--category-color);
@@ -1524,8 +1524,8 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 }
 .nns-categories .nns-level { font:inherit; }
 .nns-categories .nns-category::after { display:none; }
-.nns-categories .nns-category:is([value=""],[value="RAW CUTS"]) { --category-color:#4e4e4e; --category-ink:#c5c5c5; background:transparent; }
-.nns-categories .nns-category:is([value=""],[value="RAW CUTS"])[aria-pressed=true] { background:#424242; border-color:#777; color:#fff; }
+.nns-categories .nns-category:is([value=""],[value="RAW CUTS"],[value="FAVS"]) { --category-color:#4e4e4e; --category-ink:#c5c5c5; background:transparent; }
+.nns-categories .nns-category:is([value=""],[value="RAW CUTS"],[value="FAVS"])[aria-pressed=true] { background:#424242; border-color:#777; color:#fff; }
 .nns-categories .nns-category[value="TECHNO"] { background:#192e50; color:#b8cde9; }
 .nns-categories .nns-category[value="TECHNO"] .nns-level { color:inherit; }
 .nns-categories .nns-category[value="DEEP"] { background:#252218; border-color:#796537; color:#bca051; }
@@ -1535,8 +1535,13 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 .nns-categories .nns-category:hover { border-color:var(--category-ink); }
 .nns-categories .nns-category:focus-visible { outline:2px solid var(--category-ink); outline-offset:2px; }
 @media(max-width:960px) {
-    [data-layout="nns"] .nns-categories { width:100%; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
+    [data-layout="nns"] .nns-categories { width:100%; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; }
     [data-layout="nns"] .nns-categories .nns-category { min-height:38px; font-size:clamp(8px,2.35vw,11px); padding:3px 1px; gap:2px; white-space:normal; line-height:1.15; }
+}
+@media(max-width:540px) {
+    [data-layout="nns"] .nns-categories { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    [data-layout="nns"] .nns-categories .nns-category { grid-column:span 2; font-size:11px; min-height:33px; }
+    [data-layout="nns"] .nns-categories .nns-category:is([value="RAW CUTS"],[value="FAVS"]) { grid-column:span 3; }
 }
 .nns-set-meta .set-bpm { font-size:9px; white-space:nowrap; color:#aaa; font-weight:500; }
 
@@ -1589,7 +1594,7 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
         width:clamp(40px,3.2vw,52px); height:clamp(40px,3.2vw,52px);
     }
     [data-layout="nns"] .skin-wave { height:clamp(52px,4.2vw,68px); }
-    [data-layout="nns"] .nns-categories { width:clamp(510px,56vw,840px); }
+    [data-layout="nns"] .nns-categories { width:clamp(600px,64vw,940px); }
     [data-layout="nns"] .nns-categories .nns-category { min-height:clamp(35px,2.8vw,46px); }
     html[data-layout="nns"] .player-dock { padding-inline:clamp(18px,1.5vw,28px); }
     html[data-layout="nns"] .player-dock .dock-up-next { right:clamp(18px,1.5vw,28px); }

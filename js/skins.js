@@ -363,16 +363,17 @@
     const albumPanel = window.NCCSets.albumCards(selectAlbum, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     const moodNodes = [];
-    for (const category of ['DEEP', '', 'TECHNO', 'RAW CUTS']) {
+    for (const category of ['DEEP', '', 'TECHNO', 'RAW CUTS', 'FAVS']) {
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
         button.setAttribute('aria-pressed',String(!category));
         if (category === 'RAW CUTS') button.append(node('span','',"RAW CUT'S"));
+        else if (category === 'FAVS') { button.append(node('span','','FAVS')); button.title = 'Selección destacada de CARDÚ'; }
         else if (category) button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
         else button.append(node('span','','ALL MIXES'));
         button.addEventListener('click', () => {
-            if (albums.has(category)) { selectAlbum(category); return; }
+            if (albums.has(category) || category === 'FAVS') { selectAlbum(category); return; }
             if (category) { selectCategory(selectedCategory === category ? '' : category); return; }
             const resort = order.value !== 'recent';
             order.value = 'recent'; search.value = '';
@@ -383,12 +384,13 @@
         moodNodes.push({button,category});
         categoryBar.append(button);
     }
-    function matchesSelection(track) {
+    function matchesSelection(track, featuredKeys) {
+        if (selectedCategory === 'FAVS') return featuredKeys?.has(track.key) || false;
         const inAlbum = albums.get(selectedCategory);
         return inAlbum ? inAlbum(track) : !selectedCategory || window.NCCSets.categoryForSet(track) === selectedCategory;
     }
     function selectCategory(value) {
-        if (albums.has(selectedCategory) || albums.has(value)) shuffled = null;
+        if (albums.has(selectedCategory) || albums.has(value) || selectedCategory === 'FAVS' || value === 'FAVS') shuffled = null;
         selectedCategory = value;
         for (const {button,category} of moodNodes) button.setAttribute('aria-pressed',String(value === category));
         filter();
@@ -517,8 +519,9 @@
         if (!empty.isConnected) return;
         const term = normalize(search.value);
         let count = 0;
+        const featured = selectedCategory === 'FAVS' ? window.NCCSets.featuredSetKeys(getPlaylistById(playerState.filter)?.tracks || []) : null;
         for (const { row, keywords, track } of tracksByKey.values()) {
-            const matches = matchesSelection(track);
+            const matches = matchesSelection(track, featured);
             row.hidden = !matches || !keywords.includes(term);
             if (!row.hidden) count++;
         }
@@ -798,12 +801,13 @@
         if (shuffled?.tracks !== playlist.tracks) shuffled = null;
         const items = shuffled ? [...shuffled.items] : sortSets(playlist.tracks.map((track, index) => ({ track, index, playlistId:playlist.id })));
         if (!selectedCategory) return items;
-        const queue = items.filter(item => matchesSelection(item.track));
+        const featured = selectedCategory === 'FAVS' ? window.NCCSets.featuredSetKeys(playlist.tracks) : null;
+        const queue = items.filter(item => matchesSelection(item.track, featured));
         if (!queue.length) return items;
         // Keep the current set playing until the listener advances into the album.
         const index = playerState.currentTrackIndex;
         const track = playlist.tracks[index];
-        if (track && !matchesSelection(track)) queue.unshift({track, index, playlistId:playlist.id});
+        if (track && !matchesSelection(track, featured)) queue.unshift({track, index, playlistId:playlist.id});
         return queue;
     }
     const symbols = {
