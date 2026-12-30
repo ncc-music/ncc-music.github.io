@@ -920,15 +920,15 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 .site-header :is(.install-app,.site-guide) .icon { width:23px; height:23px; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .site-header :is(.install-app,.site-guide):hover { color:#c2db9e; }
 .site-header :is(.install-app,.site-guide):focus-visible { outline:1px solid currentColor; outline-offset:-3px; }
-.install-app-short { display:none; }
+.site-header .install-app-label { display:none; }
+.site-header .install-app { flex-direction:column; gap:1px; width:34px; padding:2px 0; }
+.site-header .install-app .icon { width:21px; height:21px; }
+.install-app-short { display:block; font-size:8px; letter-spacing:.06em; line-height:1; }
 html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
 @media(max-width:760px) {
     .site-header .site-guide { width:30px; padding:0; }
     .site-header .site-guide .icon { width:20px; height:20px; }
-    .site-header .guide-label, .site-header .install-app-label { display:none; }
-    .site-header .install-app { flex-direction:column; gap:1px; width:34px; padding:2px 0; }
-    .site-header .install-app .icon { width:21px; height:21px; }
-    .install-app-short { display:block; font-size:8px; letter-spacing:.06em; line-height:1; }
+    .site-header .guide-label { display:none; }
 }
 @media(max-width:370px) {
     .site-header .site-guide { width:26px; }
