@@ -79,171 +79,97 @@
         return lines;
     }
 
-    // Print the supplied poster in two inks. Map warm metal to the skull's
-    // mustard, neutral metal to NCC green, leaving the recesses nearly black.
+    // Keep the artist's actual cover unmodified, including its original colours.
     function printCover(ctx,image) {
-        const skull = image.src?.includes('calavera-metalica.webp');
-        const scale = (skull ? 496 : 404) / Math.max(image.naturalWidth,image.naturalHeight);
+        const scale = 500 / Math.max(image.naturalWidth,image.naturalHeight);
         const w = image.naturalWidth*scale, h = image.naturalHeight*scale;
-        const x = Math.floor(360-w/2), y = Math.floor(517-h/2);
-        const plate = document.createElement('canvas');
-        plate.width = Math.ceil(w); plate.height = Math.ceil(h);
-        const c = plate.getContext('2d');
-        c.drawImage(image,0,0,w,h);
-        const copy = c.getImageData(0,0,plate.width,plate.height);
-        const pixels = copy.data;
-        const [green,ochre] = Object.values(inks).map(hex => hex.match(/\w\w/g).map(part => parseInt(part,16)));
-        for (let p=0; p<pixels.length; p+=4) {
-            if (!pixels[p+3]) continue;
-            const r = pixels[p], g = pixels[p+1], b = pixels[p+2];
-            const warm = r > g && g-b > 20;
-            const tone = warm ? ochre : green;
-            const exposure = warm ? (r-52)/122 : (.28*r+.59*g+.13*b-58)/148;
-            const grain = ((p*71 >>> 2)%97/97-.5)*.12;
-            const amount = Math.max(0,Math.min(1,exposure+grain));
-            for (let k=0;k<3;k++) pixels[p+k] = 5+(tone[k]-5)*amount;
-        }
-        c.putImageData(copy,0,0);
-        ctx.drawImage(plate,x,y);
+        ctx.drawImage(image,360-w/2,472-h/2,w,h);
     }
 
-    // The static layer is printed once, so the grain stays fixed through the
-    // recording and dragging the cue does not have to reprocess the cover.
+    // The static design follows the NCC profile: dark, diagonal accent, real art.
     function printSleeve(track,image,ink) {
         const layer = document.createElement('canvas');
         layer.width = 720; layer.height = 1280;
-        const ctx = layer.getContext('2d'), black = '#070806';
-        const accent = inks[ink], second = ink === 'ncc' ? inks.mustard : inks.ncc;
-        let seed = 83711;
-        const rnd = () => ((seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296);
+        const ctx = layer.getContext('2d');
+        const accent = inks[ink] || inks.ncc;
         const rule = (x,y,w,h,color) => { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); };
-        const mono = 'bold 23px "Courier New",monospace';
         ctx.textBaseline = 'middle';
-        rule(0,0,720,1280,black);
+        rule(0,0,720,1280,'#111211');
 
-        // Torn edges and broad dry roller passes behind the metal mask.
-        ctx.save();
-        ctx.translate(360,518); ctx.rotate(-.04);
+        // A restrained diagonal motif behind the header; keep story controls clear.
+        ctx.fillStyle = '#171917';
         ctx.beginPath();
-        for (let i=-305;i<=305;i+=4) ctx.lineTo(i,-199+rnd()*10+Math.sin(i*.08)*3);
-        for (let i=305;i>=-305;i-=4) ctx.lineTo(i,202-rnd()*12+Math.sin(i*.07)*4);
-        ctx.closePath(); ctx.clip();
-        rule(-306,-208,612,420,accent+'29');
-        ctx.transform(1,0,-.42,1,0,0);
-        for (let i=-432;i<440;i+=152) {
-            rule(i,-210,84,420,accent+'58');
-            rule(i+91,-210,5,420,accent+'88');
-            for (let n=0;n<70;n++) {
-                rule(i+rnd()*90,-215+rnd()*410,1+rnd()*5,8+rnd()*190,black+'68');
-            }
-        }
-        ctx.restore();
-        // Register marks at the edges of the print.
-        for (const x of [48,672]) for (const y of [113,1104]) {
-            rule(x-10,y,21,2,accent); rule(x,y-10,2,22,accent);
-        }
-        rule(72,113,576,2,accent);
-        ctx.fillStyle = accent; ctx.font = mono;
-        ctx.fillText('MIXED BY',58,143);
-        ctx.textAlign = 'right'; ctx.fillText('BUENOS AIRES',662,143);
-        for (let i=0;i<5;i++) rule(334+i*12,135,6,15,second);
-
-        // Keep the actual artist wordmark clear of the upper edge of the cover.
-        ctx.save();
-        ctx.translate(360,231); ctx.rotate(-.026);
-        ctx.textAlign = 'center'; ctx.font = '166px "Road Rage",Impact,sans-serif';
-        const word = 'CARDÚ', metrics = ctx.measureText(word);
-        const ascent = metrics.actualBoundingBoxAscent || 0;
-        const descent = metrics.actualBoundingBoxDescent || 0;
-        ctx.scale(572/Math.max(1,metrics.width),136/(ascent+descent || 136));
+        ctx.moveTo(520,0); ctx.lineTo(720,0); ctx.lineTo(720,220);
+        ctx.lineTo(420,220); ctx.closePath(); ctx.fill();
         ctx.fillStyle = accent;
-        ctx.fillText(word,0,(ascent-descent)/2);
-        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(583,0); ctx.lineTo(602,0); ctx.lineTo(502,220);
+        ctx.lineTo(483,220); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(644,0); ctx.lineTo(720,0); ctx.lineTo(720,220);
+        ctx.lineTo(544,220); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#f5f5f3';
+        ctx.textAlign = 'left';
+        ctx.font = '900 76px Arial,sans-serif';
+        ctx.fillText('CARDÚ',60,161);
+        rule(60,205,54,4,accent);
+        rule(109,221,502,502,'#343631');
+        rule(110,222,500,500,'#080908');
         if (image) printCover(ctx,image);
 
-        // Rubber-stamped title on an uneven strip of ink.
-        ctx.save();
-        ctx.translate(360,793); ctx.rotate(-.023);
-        ctx.font = '900 67px Arial,sans-serif';
-        const lines = titleLines(ctx,track.name,559);
-        const double = lines.length > 1, half = double ? 60 : 47;
-        rule(-313,-half,626,2*half,accent);
-        for (let i=0;i<500;i++) {
-            const side = rnd()>.5 ? 1 : -1;
-            rule(-313+rnd()*610,side*half-2,rnd()*19,1+rnd()*4,rnd()>.45 ? black : accent);
-        }
-        ctx.fillStyle = black;
-        ctx.beginPath(); ctx.moveTo(-290,-17); ctx.lineTo(-263,0); ctx.lineTo(-290,17); ctx.fill();
         ctx.textAlign = 'left';
-        ctx.font = '900 '+(double ? 51 : 67)+'px Arial,sans-serif';
-        lines.forEach((line,i) => ctx.fillText(line,-237,4+(i-(lines.length-1)/2)*53,534));
-        ctx.restore();
+        ctx.font = '900 51px Arial,sans-serif';
+        const lines = titleLines(ctx,String(track.name || 'DJ SET'),600);
+        let size = lines.length > 1 ? 43 : 51;
+        const width = Math.max(...lines.map(line => ctx.measureText(line).width));
+        size = Math.max(20,Math.min(size,Math.floor(size*600/Math.max(1,width))));
+        ctx.font = '900 '+size+'px Arial,sans-serif';
+        ctx.fillStyle = '#f5f5f3';
+        lines.forEach((line,i) => ctx.fillText(line,60,773+i*48,600));
 
-        // Set the listening address beside the printed barcode.
-        rule(49,998,622,2,accent);
-        ctx.fillStyle = accent; ctx.font = 'bold 24px "Courier New",monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText('FULL SET',50,1045);
-        for (let x=189;x<427;) {
-            const width = 1+Math.floor(rnd()*6);
-            rule(x,1022,width,43,accent); x += width+2+Math.floor(rnd()*5);
-        }
-        ctx.font = '99px "Road Rage",Impact,sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText('NCC.AR',669,1045,208);
-        rule(72,1104,576,2,accent);
-
-        // Stable flecks, scratched emulsion and seams like a photocopied sleeve.
-        for (let i=0;i<118;i++) {
-            const x=rnd()*720, y=rnd()*1280;
-            const width = rnd()>.5 ? 1 : 2;
-            rule(x,y,width,8+rnd()*165,rnd()<.65 ? black+'80' : accent+'2a');
-        }
-        for (let i=0;i<40;i++) {
-            const x=rnd()*720, y=rnd()*1280;
-            for (let j=0;j<85;j++) rule(x+(rnd()-.5)*98,y+(rnd()-.5)*8,rnd()*5,rnd()*2,black+'99');
-        }
-        for (let i=0;i<22000;i++) {
-            const size = rnd()**4*2+.7;
-            rule(rnd()*720,rnd()*1280,size,size*.8,i%3 ? black+'c7' : accent+'44');
-        }
+        rule(60,979,600,1,'#353831');
+        ctx.font = 'bold 24px Arial,sans-serif';
+        ctx.fillStyle = '#dbddd6'; ctx.textAlign = 'left';
+        ctx.fillText('FULL SET',60,1030);
+        ctx.font = '900 47px Arial,sans-serif'; ctx.textAlign = 'right';
+        ctx.fillStyle = accent; ctx.fillText('NCC.AR',660,1030);
         return layer;
     }
 
     function drawCard(canvas,track,image,start,seconds = recommended,ink = 'ncc') {
         const layer = printSleeve(track,image,ink), screen = canvas.getContext('2d');
-        const accent = inks[ink], second = ink === 'ncc' ? inks.mustard : inks.ncc;
-        const peaks = track.peaks || [];
-        const bars = Array.from({length:104}, (_,i) => {
-            const from = Math.floor(i*peaks.length/104), to = Math.ceil((i+1)*peaks.length/104);
-            let peak = 0;
-            for (let j=from;j<to;j++) peak = Math.max(peak,Math.abs(peaks[j]) || 0);
-            return 4+Math.round(42*Math.min(1,peak));
-        });
+        const accent = inks[ink] || inks.ncc, peaks = track.peaks || [];
+        const count = 100;
+        let cachedFrom, cachedLength, bars;
         return (fraction,bins,from=start,length=seconds) => {
-            screen.drawImage(layer,0,0);
-            // Left and right frequency meters, facing the mask.
-            screen.lineWidth = 3;
-            screen.strokeStyle = accent; screen.beginPath();
-            for (let i=0;i<55;i++) {
-                const bin = Math.round(2+(i/54)**2*166);
-                const level = bins ? bins[bin]/255 : .35;
-                const y = 682-i*6, width = (i%5 ? 7 : 14)+Math.round(29*level);
-                screen.moveTo(52,y); screen.lineTo(52+width,y);
-                screen.moveTo(668,y); screen.lineTo(668-width,y);
+            fraction = Math.max(0,Math.min(1,fraction || 0));
+            if (!bars || from !== cachedFrom || length !== cachedLength) {
+                cachedFrom = from; cachedLength = length;
+                const total = Number(track.duration) || 0;
+                const left = total ? Math.max(0,Math.min(1,from/total)) : 0;
+                const right = total ? Math.min(1,(from+length)/total) : 1;
+                bars = Array.from({length:count},(_,i) => {
+                    const a = Math.floor((left+(right-left)*i/count)*peaks.length);
+                    const b = Math.ceil((left+(right-left)*(i+1)/count)*peaks.length);
+                    let peak = 0;
+                    for (let j=a;j<b;j++) peak = Math.max(peak,Math.abs(peaks[j]) || 0);
+                    return 3+Math.round(42*Math.min(1,peak));
+                });
             }
-            screen.stroke();
+            screen.drawImage(layer,0,0);
+            const x0=60, baseline=895;
             bars.forEach((height,i) => {
-                const h = peaks.length ? height : 5+((bins?.[i+2] || 0)/255)*39;
-                screen.fillStyle = i < fraction*bars.length ? accent : second;
-                screen.fillRect(50+i*6,920-h,4,h);
-                screen.globalAlpha = .45; screen.fillRect(50+i*6,924,4,Math.round(h*.5)); screen.globalAlpha = 1;
+                const h = peaks.length ? height : 3+Math.round((bins?.[i+2] || 0)/255*42);
+                const x = x0+i*6;
+                screen.fillStyle = i < fraction*count ? accent : '#737770';
+                screen.fillRect(x,baseline-h,4,h*2);
             });
             screen.fillStyle = accent;
-            screen.fillRect(49+fraction*624,870,3,83);
-            screen.textAlign = 'left'; screen.font = 'bold 22px monospace';
-            screen.fillText(time(from+fraction*length),50,979);
-            screen.textAlign = 'right';
-            screen.fillText(time(from+length),672,979);
+            screen.fillRect(x0+fraction*596,845,2,100);
+            screen.font = 'bold 21px monospace'; screen.textBaseline = 'middle';
+            screen.textAlign = 'left'; screen.fillText(time(from+fraction*length),60,956);
+            screen.textAlign = 'right'; screen.fillText(time(from+length),660,956);
         };
     }
 
@@ -562,7 +488,7 @@
             if (!operation?.clock) draw();
         };
         cover.onerror = () => { cover.onerror = null; cover.src = '/assets/social/calavera-metalica.webp'; };
-        cover.src = track.animationPosterUrl || '/assets/social/calavera-metalica.webp';
+        cover.src = track.animationPosterUrl || track.cover || '/assets/social/calavera-metalica.webp';
         format.onchange = () => choose(start);
         lengthInput.onchange = () => {
             requested = clipLength(lengthInput.valueAsNumber,duration);

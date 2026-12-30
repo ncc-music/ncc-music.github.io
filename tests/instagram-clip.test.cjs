@@ -135,27 +135,22 @@ test('08:31 waits for metadata, retries ignored seeks and only starts at the cue
     media.currentTime = start + 1;
     assert.equal(cueState(media,start),'seek');
 });
-test('the printed poster uses the two NCC inks and keeps transparency', () => {
-    const pixels = new Uint8ClampedArray([249,195,21,255, 245,245,245,255, 0,0,0,0]);
-    const plate = {drawImage(){},getImageData(){return {data:pixels}},putImageData(){}};
-    const {printCover} = setup(null,{createElement:()=>({getContext:()=>plate})});
-    printCover({drawImage(){}},{naturalWidth:3,naturalHeight:1});
-    assert.deepEqual([...pixels],[157,124,35,255,159,190,122,255,0,0,0,0]);
+test('the original cover keeps its colours and aspect ratio', () => {
+    const {printCover} = setup(null);
+    const poster = {naturalWidth:1000,naturalHeight:500};
+    let draw;
+    printCover({drawImage(...args){draw=args}},poster);
+    assert.deepEqual(draw,[poster,110,347,500,250]);
 });
-test('promo cover caches its print, keeps the title, animates the spectrum and advances the clock', () => {
-    const labels = [], rays = [];
+test('promo cover caches the artwork, keeps the title, and advances the clock', () => {
+    const labels = [], progress = [];
     let images = 0;
-    const alignment = [];
     const ctx = new Proxy({drawImage(){images++},
-        save(){alignment.push(this.textAlign)},
-        restore(){this.textAlign=alignment.pop()},
-        fillText(text){
-            if (text==='FULL SET') assert.equal(this.textAlign,'left');
-            labels.push(text);
-        },
-        measureText(text){return {width:text.length*30}},getImageData(){return {data:[]}}},
+        fillText(text){labels.push(text)},
+        measureText(text){return {width:text.length*30}}},
         {get(target,key){return target[key] ?? (()=>{});}});
-    const screen = new Proxy({fillText(text){labels.push(text)},lineTo(x){if (x<360) rays.push(x)}},
+    const screen = new Proxy({fillText(text){labels.push(text)},
+        fillRect(x,y,w,h){if(h===100) progress.push(x)}},
         {get(target,key){return target[key] ?? (()=>{});}});
     const {drawCard,titleLines} = setup(null,{createElement:()=>({getContext:()=>ctx})});
     const name = 'WICK & FRIENDS / TECHNO SESSION';
@@ -163,10 +158,9 @@ test('promo cover caches its print, keeps the title, animates the spectrum and a
     const paint = drawCard({getContext:()=>screen},{name,peaks:[0,.4,.9]},
         {naturalWidth:640,naturalHeight:640},511,30);
     paint(0,new Uint8Array(512));
-    const low = Math.max(...rays);
     paint(.5,new Uint8Array(512).fill(240)); paint(1);
-    assert.ok(Math.max(...rays) > low);
-    assert.equal(images,2); // Image to ink plate, plate to cached sleeve.
+    assert.deepEqual(progress,[60,358,656]);
+    assert.equal(images,1); // The original artwork is drawn once onto the static card.
     assert.ok(labels.includes('NCC.AR') && labels.includes('CARDÚ') && labels.includes('FULL SET'));
     assert.deepEqual(labels.slice(-6),['08:31','09:01','08:46','09:01','09:01','09:01']);
 });
