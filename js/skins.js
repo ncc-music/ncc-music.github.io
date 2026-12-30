@@ -342,43 +342,29 @@
     const countHost = countValue.parentElement;
     const countLabel = countValue.nextSibling;
     const catalogueViewKey = 'ncc-catalogue-view-v1';
-    let catalogueView = 'wave';
-    try {
-        const saved = localStorage.getItem(catalogueViewKey);
-        if (['wave','list','tv'].includes(saved)) catalogueView = saved;
-    } catch { /* Session only. */ }
+    let compactList = false;
+    try { compactList = localStorage.getItem(catalogueViewKey) === 'list'; } catch { /* Session only. */ }
     const countCopy = node('span','nns-count-copy');
-    countHost.append(countCopy);
-    const viewSwitch = node('div','nns-view-switch');
-    viewSwitch.setAttribute('role','group');
-    viewSwitch.setAttribute('aria-label','Vistas de sets');
-    const viewModes = [
-        ['wave','WAVE','Vista de ondas','<path d="M3 10v4m3-7v10m3-13v16m3-12v8m3-14v20m3-15v10m3-7v4"/>'],
-        ['list','LIST','Vista de lista','<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>'],
-        ['tv','TV','Vista TV','<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-6-13 5 3-5 3Z"/>']
-    ];
-    for (const [id,label,description,glyph] of viewModes) {
-        const button = node('button','nns-view-choice');
-        button.type = 'button'; button.dataset.view = id;
-        button.title = description; button.setAttribute('aria-label',description);
-        button.setAttribute('aria-controls','playlist');
-        button.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' + glyph + '</svg>';
-        button.append(node('span','',label));
-        button.addEventListener('click', () => {
-            if (catalogueView === id) return;
-            catalogueView = id;
-            updateViewSwitch();
-            try { localStorage.setItem(catalogueViewKey,id); } catch { /* Session only. */ }
-            renderCatalogue();
-        });
-        viewSwitch.append(button);
-    }
+    const viewSwitch = node('button','nns-view-switch');
+    viewSwitch.type = 'button';
+    viewSwitch.setAttribute('aria-controls','playlist');
     function updateViewSwitch() {
-        for (const button of viewSwitch.children) button.setAttribute('aria-pressed',String(button.dataset.view === catalogueView));
+        const label = compactList ? 'Vista de ondas' : 'Vista de lista';
+        viewSwitch.title = label;
+        viewSwitch.setAttribute('aria-label',label);
+        viewSwitch.setAttribute('aria-pressed',String(compactList));
+        viewSwitch.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' +
+            (compactList ? '<path d="M3 10v4m3-7v10m3-13v16m3-12v8m3-14v20m3-15v10m3-7v4"/>' :
+            '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>') + '</svg>';
     }
-    function inTvView() { return catalogueView === 'tv' && root.dataset.layout === 'nns' && playerState.filter !== 'radio'; }
+    viewSwitch.addEventListener('click',() => {
+        compactList = !compactList;
+        updateViewSwitch();
+        try { localStorage.setItem(catalogueViewKey,compactList ? 'list' : 'wave'); } catch { /* Session only. */ }
+        renderCatalogue();
+    });
     updateViewSwitch();
-    countHost.after(viewSwitch);
+    countHost.append(countCopy,viewSwitch);
     let previousCount = countValue.textContent;
     new MutationObserver(() => {
         const next = countValue.textContent;
@@ -584,87 +570,11 @@
         empty.hidden = count !== 0;
         if (!count) empty.textContent = term ? 'No hay sets para esa búsqueda.' : 'No hay sets en esta categoría.';
         updateTvPlay();
-        syncDeck();
     }
     search.addEventListener('input', filter);
     const player = $('audio-player');
     const playButton = $('play-button');
-    // The TV view is a second interface to the same lossless audio transport.
-    const tvDeck = node('section','nns-tv-deck');
-    tvDeck.setAttribute('aria-label','Reproductor TV');
-    const deckArt = node('div','nns-tv-art');
-    const deckPoster = node('img','');
-    deckPoster.src = 'assets/social/calavera-metalica.webp'; deckPoster.alt = 'NCC'; deckPoster.decoding = 'async';
-    const deckVideo = node('video','');
-    deckVideo.muted = true; deckVideo.defaultMuted = true; deckVideo.loop = true; deckVideo.playsInline = true;
-    deckVideo.preload = 'none'; deckVideo.hidden = true; deckVideo.setAttribute('playsinline',''); deckVideo.setAttribute('aria-hidden','true');
-    deckArt.append(deckPoster,deckVideo);
-    const deckInfo = node('div','nns-tv-info');
-    const deckTitle = node('h3','nns-tv-title');
-    const deckArtist = node('span','nns-tv-artist','CARDÚ');
-    const deckSlider = node('input','nns-tv-seek');
-    deckSlider.type = 'range'; deckSlider.min = 0; deckSlider.max = 1000; deckSlider.value = 0;
-    deckSlider.setAttribute('aria-label','Posición de reproducción');
-    const deckTimes = node('div','nns-tv-times');
-    const deckElapsed = node('span','','0:00'), deckDuration = node('span','','--:--');
-    deckTimes.append(deckElapsed,deckDuration);
-    const deckTransport = node('div','nns-tv-transport');
-    const deckPrev = node('button','nns-tv-skip'), deckPlay = node('button','nns-tv-play'), deckNext = node('button','nns-tv-skip');
-    for (const [button,symbol,label,source] of [[deckPrev,'prev','Set anterior','prev-button'],[deckPlay,'play','Reproducir','play-button'],[deckNext,'next','Siguiente set','next-button']]) {
-        button.type = 'button'; button.innerHTML = icon(symbol);
-        button.setAttribute('aria-label',label); button.title = label;
-        button.addEventListener('click',() => {
-            if (button === deckPlay && !currentTrack()) tvTarget()?.play.click();
-            else $(source).click();
-        });
-        deckTransport.append(button);
-    }
-    deckSlider.addEventListener('input',() => {
-        if (isSeekable(player)) { player.currentTime = player.duration * Number(deckSlider.value) / 1000; syncDeckProgress(); }
-    });
-    deckInfo.append(deckTitle,deckArtist,deckSlider,deckTimes,deckTransport);
-    tvDeck.append(deckArt,deckInfo);
-    function syncDeckProgress() {
-        if (!tvDeck.isConnected) return;
-        const track = currentTrack() || tvTarget()?.track;
-        const seekable = Boolean(currentTrack()) && isSeekable(player);
-        const portion = seekable ? Math.min(1,Math.max(0,player.currentTime / player.duration)) : 0;
-        deckSlider.disabled = !seekable;
-        deckSlider.value = String(Math.round(portion*1000));
-        deckSlider.style.setProperty('--tv-progress',portion*100 + '%');
-        deckElapsed.textContent = seekable ? formatTime(player.currentTime) : '0:00';
-        deckDuration.textContent = formatTrackDuration(seekable ? player.duration : track?.duration);
-    }
-    function syncDeck() {
-        const visible = inTvView() && tvDeck.isConnected && !document.hidden;
-        const playing = visible && playerState.isPlaying && !playerState.isBuffering;
-        if (!playing) { deckVideo.pause(); deckVideo.hidden = true; }
-        if (!visible) return;
-        const track = currentTrack() || tvTarget()?.track;
-        deckTitle.textContent = track?.name || 'NCC Music';
-        deckArtist.textContent = playerState.radio ? (track?.artist || 'NCC') : 'CARDÚ';
-        deckPlay.innerHTML = icon(playerState.isPlaying ? 'pause' : 'play');
-        const action = playerState.isPlaying ? 'Pausar' : 'Reproducir';
-        deckPlay.setAttribute('aria-label',action); deckPlay.title = action;
-        deckPlay.disabled = !track;
-        deckPrev.disabled = $('prev-button').disabled; deckNext.disabled = $('next-button').disabled;
-        syncDeckProgress();
-        if (playing) {
-            if (!deckVideo.hasAttribute('src')) deckVideo.src = 'assets/skull-pieces.mp4';
-            if (deckVideo.paused && !deckVideo.dataset.starting) {
-                deckVideo.dataset.starting = '1';
-                deckVideo.play().then(() => {
-                    if (inTvView() && tvDeck.isConnected && playerState.isPlaying && !document.hidden) deckVideo.hidden = false;
-                    else { deckVideo.pause(); deckVideo.hidden = true; }
-                }).catch(() => { deckVideo.hidden = true; }).finally(() => { delete deckVideo.dataset.starting; });
-            }
-        }
-    }
-    player.addEventListener('durationchange',syncDeckProgress);
-    document.addEventListener('visibilitychange',syncDeck);
-    new MutationObserver(() => { if (!tvDeck.isConnected && !deckVideo.paused) { deckVideo.pause(); deckVideo.hidden = true; } }).observe($('playlist'),{childList:true});
     function progress() {
-        syncDeckProgress();
         const seekable = isSeekable(player);
         const fraction = seekable ? player.currentTime / player.duration : 0;
         if (root.dataset.skin === 'soundcloud') playButton.style.setProperty('--ring', (fraction * 100) + '%');
@@ -690,7 +600,7 @@
     function syncArtwork(item, playing) {
         const animation = item?.animation;
         if (!animation) return;
-        if (!playing || inTvView()) { stopArtwork(item); return; }
+        if (!playing) { stopArtwork(item); return; }
         if (!animation.hasAttribute('src')) animation.src = 'assets/skull-pieces.mp4';
         if (!animation.paused && animation.readyState >= 2) { animation.hidden = false; return; }
         if (animation.dataset.starting) return;
@@ -717,7 +627,6 @@
         }
         active = next;
         updateTvPlay();
-        syncDeck();
         if (!active) { progress(); return; }
         active.row.classList.add('selected');
         active.row.classList.toggle('playing', playerState.isPlaying);
@@ -825,12 +734,7 @@
     const englishDates = new Intl.DateTimeFormat('en-US', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
     function entry({track, index, playlist}, grid, compact = false) {
         const row = node('article', 'skin-entry');
-        const expand = event => {
-            if (inTvView()) {
-                if (track.key !== currentTrack()?.key) playTrack(playlist.id,index);
-                else if (!playerState.isPlaying) togglePlay();
-            } else window.NCCSets.expand(event.currentTarget, track);
-        };
+        const expand = event => window.NCCSets.expand(event.currentTarget, track);
         const art = node('button', 'skin-art');
         art.type = 'button';
         const image = node('img', '');
@@ -861,7 +765,7 @@
             else playTrack(playlist.id, index);
         };
         art.onclick = expand;
-        art.setAttribute('aria-label', (inTvView() ? 'Reproducir ' : 'Abrir reproductor de ') + track.name);
+        art.setAttribute('aria-label', 'Abrir reproductor de ' + track.name);
         const stamp = setDate(track);
         const credit = node('span', 'skin-credit');
         credit.append(node('span', '', 'CARDÚ'));
@@ -1085,13 +989,11 @@
             refreshAlbums();
             updateEnergyOption(items);
             const ordered = sortSets([...items]);
-            const compact = !grid && catalogueView !== 'wave' && root.dataset.layout === 'nns';
+            const compact = !grid && compactList && root.dataset.layout === 'nns';
             const feed = node('div', grid ? 'skin-grid' : compact ? 'skin-feed nns-compact-list' : 'skin-feed');
             waveObserver.disconnect();
             stopArtwork(active,true); tracksByKey.clear(); active = null;
             for (const item of ordered) feed.append(entry(item, grid, compact));
-            if (inTvView()) container.append(tvDeck);
-            else { deckVideo.pause(); deckVideo.hidden = true; }
             container.append(feed, empty);
             filter();
             sync();
