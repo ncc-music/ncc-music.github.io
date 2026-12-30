@@ -1800,3 +1800,9 @@ html:lang(en) .footer-dedication[lang="en"],
 html:lang(ja) .footer-dedication[lang="ja"] { display:block; }
 .footer-dedication:empty { display:none!important; }
 @media(max-width:540px) { .page-footer .footer-credit { grid-column:1; grid-row:2; } }
+
+/* Keep each editable About translation independent of the UI text translator. */
+.about-language { display:none; }
+html:lang(es) .about-language[lang="es"],
+html:lang(en) .about-language[lang="en"],
+html:lang(ja) .about-language[lang="ja"] { display:block; }

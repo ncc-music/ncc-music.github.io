@@ -3,7 +3,7 @@
     let snapshot, editor, section, saving = false;
     const fields = {
         sets: [['title', 'Nombre de la colección', 120], ['genres', 'Descripción musical', 200], ['description', 'Texto de presentación', 500]],
-        about: [['title', 'Nombre', 120], ['body', 'Biografía', 10000, true], ['bookingEmail', 'Correo de BOOK ME', 254]],
+        about: [['title', 'Nombre', 120], ['body', 'Biografía · Español', 10000, true], ['body_en', 'Biografía · English', 10000, true], ['body_ja', 'Biografía · 日本語', 10000, true], ['bookingEmail', 'Correo de BOOK ME', 254]],
         tour: [['title', 'Título', 120], ['body', 'Fechas y lugares · una fecha por línea', 10000, true]],
         footer: [['text_es', 'Leyenda · Español', 240], ['text_en', 'Leyenda · English', 240], ['text_ja', 'Leyenda · 日本語', 240]],
         manifesto: [['title_en', 'Título · English', 160], ['author_en', 'Autor · English', 200], ['body_en', 'Texto · English', 20000, true], ['title_es', 'Título · Español', 160], ['author_es', 'Autor · Español', 200], ['body_es', 'Texto · Español', 20000, true]]
@@ -15,7 +15,16 @@
         'Does it matter? Enjoy the music! x) Sets en audio lossless, FLAC y WAV.'
     ]);
     const defaultFooter = Object.fromEntries(['es','en','ja'].map(lang => ['text_' + lang, document.getElementById('footer-dedication-' + lang)?.textContent || '']));
-    const defaultBio = Array.from(document.querySelectorAll('.about-copy p'), p => p.textContent).join('\n\n');
+    const langs = ['es', 'en', 'ja'];
+    const defaultBios = Object.fromEntries(langs.map(lang => [lang, Array.from(document.querySelectorAll(`.about-language[lang="${lang}"] p`), p => p.textContent).join('\n\n')]));
+    const defaultBio = defaultBios.es;
+    const normalize = text => String(text ?? '').replace(/\s+/g, ' ').trim();
+    previousBios.add(normalize(defaultBio.replace('¡Que lo disfruten!', 'Enjoy!')));
+    const previousFooter = {
+        text_es: 'Creado con ❤️ para los amantes de la música.',
+        text_en: 'Made with ❤️ for music lovers.',
+        text_ja: '音楽を愛する人たちのために、愛を込めて。'
+    };
     async function request(path, options = {}) {
         const response = await fetch('/api/' + path, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
         let result;
@@ -25,8 +34,16 @@
             result.content.about.bookingEmail = 'zara@ncc.ar';
         }
         const bio = result.content?.about?.body;
-        if (defaultBio && previousBios.has(bio?.replace(/\s+/g, ' ').trim())) {
-            result.content.about.body = defaultBio;
+        if (defaultBio && previousBios.has(normalize(bio))) result.content.about.body = defaultBio;
+        if (result.content?.about) {
+            const about = result.content.about;
+            // Keep existing localized edits; give previously monolingual records a language-specific default.
+            for (const lang of ['en','ja']) {
+                if (typeof about['body_' + lang] !== 'string' || !about['body_' + lang].trim()) about['body_' + lang] = defaultBios[lang];
+            }
+        }
+        if (result.content?.footer) for (const field of Object.keys(previousFooter)) {
+            if (result.content.footer[field] === previousFooter[field]) result.content.footer[field] = defaultFooter[field];
         }
         return result;
     }
@@ -135,9 +152,12 @@
         const collectionLink = document.querySelector('[data-collection="techno-freaks"]');
         collectionLink.setAttribute('aria-label', `Abrir la lista ${content.sets.title}: ${content.sets.genres}, ${content.sets.description}`);
         $('about-title').textContent = content.about.title;
-        const about = document.querySelector('.about-copy');
-        about.replaceChildren();
-        paragraphs(about, content.about.body);
+        for (const lang of langs) {
+            const about = document.querySelector(`.about-language[lang="${lang}"]`);
+            const body = content.about[lang === 'es' ? 'body' : 'body_' + lang];
+            about.replaceChildren();
+            paragraphs(about, typeof body === 'string' && body.trim() ? body : defaultBios[lang]);
+        }
 
         $('tour-title').textContent = content.tour.title;
         renderTourDates(document.querySelector('.tour-dates-list'), content.tour.body);

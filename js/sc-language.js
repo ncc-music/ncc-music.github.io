@@ -272,7 +272,7 @@
     const attributes = ['title','placeholder','aria-label','alt'];
     const controls = [
         '.main-nav .nav-link','.skin-trigger','#page-title','#sets-title','.booking-link span','.about-subtitle',
-        '.about-copy p','#tour-title','.tour-date-copy','#tracklists-section h2','.latest-sets-heading h2',
+        '#tour-title','.tour-date-copy','#tracklists-section h2','.latest-sets-heading h2',
         '.latest-all-heading','.sc-stat span','.sc-group h3','.sc-group h3 a','.sc-visit','.sc-item small',
         '.sc-source','.sc-comment','.sc-follow strong','.sc-follow span','.sc-booking','.collection-copy p','.community-toggle span',
         '.skin-credit time','.quality-label','.manifesto-share span','.back-to-sets','.set-count',
