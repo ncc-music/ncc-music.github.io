@@ -1729,11 +1729,17 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     -webkit-text-size-adjust:none; text-size-adjust:none;
 }
 
-/* Discreet desktop installation badge; keep the existing hit area. */
+/* Use a compact monitor-install glyph on desktop and keep the phone glyph on mobile. */
+.site-header .install-app .install-app-desktop-icon { display:none; }
 @media(min-width:961px) {
-    .site-header .install-app { width:30px; gap:1px; }
-    .site-header .install-app .icon { width:15px; height:15px; stroke-width:1.7; }
-    .site-header .install-app-short { font-size:7px; letter-spacing:.03em; font-weight:600; }
+    .site-header .install-app {
+        flex-direction:row; gap:4px; width:auto; height:30px; padding:0 6px;
+        border:1px solid #a6c98238; border-radius:4px;
+    }
+    .site-header .install-app .install-app-mobile-icon { display:none; }
+    .site-header .install-app .install-app-desktop-icon { display:block; width:19px; height:19px; stroke-width:1.65; }
+    .site-header .install-app-short { font:650 9px/1 system-ui,sans-serif; letter-spacing:.035em; }
+    .site-header .install-app:hover { border-color:currentColor; }
 }
 
 /* The expanded player shows tempo immediately before its waveform duration. */
