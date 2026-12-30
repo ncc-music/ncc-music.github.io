@@ -1745,3 +1745,24 @@ main:has(#set-detail-section:not([hidden])) .page-heading { position:absolute; w
 .ncc-album-copy strong { text-transform:uppercase; }
 .ncc-album-card img { width:64px; height:64px; }
 @media(max-width:650px) { .ncc-album-card img { width:48px; height:48px; } }
+
+/* Album wordmarks are complete, landscape artwork; don't repeat the title in HTML. */
+.ncc-album-card {
+    position:relative; display:block; padding:0; overflow:hidden;
+    border:1px solid var(--line); border-radius:5px; background:#000;
+}
+.ncc-album-card img {
+    display:block; width:100%; height:auto; aspect-ratio:3/1; object-fit:contain;
+    border-radius:0; background:#000;
+}
+.ncc-album-card .ncc-album-copy {
+    display:flex; justify-content:flex-end; padding:0 8px 5px;
+    background:#000; text-align:right;
+}
+.ncc-album-card .ncc-album-copy small { font-size:10px; line-height:1.2; color:var(--muted); }
+.ncc-album-card:is(:hover,[aria-pressed=true]) { background:#000; }
+.ncc-album-card[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent); }
+@media(max-width:650px) {
+    .ncc-album-card .ncc-album-copy { padding:0 5px 4px; }
+    .ncc-album-card .ncc-album-copy small { font-size:9px; }
+}

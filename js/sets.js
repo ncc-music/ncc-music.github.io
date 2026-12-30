@@ -1311,9 +1311,9 @@
     }
     // Manual categories are stored as the first uppercase tag in the existing set API.
     const setAlbums = [
-        { id: 'PROMO MIXES', title: 'PROMO MIXES', cover: 'assets/albums/promo-mixes.jpg' },
-        { id: 'RAW CUTS', title: 'RAW CUTS', cover: 'assets/albums/raw-cuts.jpg' },
-        { id: 'DJ SETS', title: 'DJ SETS', cover: 'assets/albums/dj-sets.jpg' }
+        { id: 'PROMO MIXES', title: 'PROMO MIXES', cover: 'assets/albums/promo-mixes-banner.jpg' },
+        { id: 'RAW CUTS', title: 'RAW CUTS', cover: 'assets/albums/raw-cuts-banner.jpg' },
+        { id: 'DJ SETS', title: 'DJ SETS', cover: 'assets/albums/dj-sets-banner.jpg' }
     ];
     function albumForSet(track) {
         const explicit = (track.tags || []).find(value => setAlbums.some(item => item.title.toLowerCase() === value.toLowerCase()));
@@ -1336,10 +1336,10 @@
             const button = el('button','ncc-album-card');
             button.type = 'button'; button.value = album.id; button.setAttribute('aria-pressed','false');
             button.setAttribute('aria-controls','playlist');
-            const art = el('img'); art.alt = ''; art.loading = 'lazy'; art.src = album.cover;
+            const art = el('img'); art.alt = album.title; art.loading = 'lazy'; art.src = album.cover;
             const info = el('span','ncc-album-copy');
             const count = el('small','','—');
-            info.append(el('strong','',album.title),count);
+            info.append(count);
             button.append(art,info);
             button.addEventListener('click',() => onSelect(album.id));
             list.append(button);

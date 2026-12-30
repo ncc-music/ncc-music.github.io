@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v194`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v195`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
-    '/styles.css?v=20261229albumart',
+    '/styles.css?v=20261229album-banners',
     '/skins.css?v=20261229reposts',
     '/js/sc-language.js?v=20261229reposts',
     '/js/skins.js?v=20261229reposts',
@@ -24,6 +24,9 @@ const APP_SHELL = [
     '/assets/albums/promo-mixes.jpg',
     '/assets/albums/raw-cuts.jpg',
     '/assets/albums/dj-sets.jpg',
+    '/assets/albums/promo-mixes-banner.jpg',
+    '/assets/albums/raw-cuts-banner.jpg',
+    '/assets/albums/dj-sets-banner.jpg',
     '/assets/nns-flac.svg?v=2',
     '/assets/fonts/RoadRage-Regular.woff2',
     '/js/waveform-stream.js?v=20261225audio',
@@ -31,7 +34,7 @@ const APP_SHELL = [
     '/js/detail-waveform.js?v=20261228emoji',
     '/js/tracklist-search.js?v=20260921b',
     '/js/instagram-clip.js?v=20261228raw2',
-    '/js/sets.js?v=20261229djsets',
+    '/js/sets.js?v=20261229album-banners',
     '/js/content.js?v=20261229about',
     '/js/visits.js?v=20261224audience',
     '/js/pwa.js?v=20261229install'
