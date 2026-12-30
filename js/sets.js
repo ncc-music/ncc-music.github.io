@@ -1431,32 +1431,33 @@
         return badge;
     }
     const bpmTagPattern = /^BPM:\s*(\d{2,3}(?:\.\d)?)(?:[-–—](\d{2,3}(?:\.\d)?))?$/i;
-    // Measured from four windows of the locally exported FLAC recordings that match the
-    // published title and duration. Do not use the Ableton project tempo (often 120).
-    // Explicit editor tags take precedence; recordings without a matching title/length or file size stay blank.
+    // Tempos measured from the local FLAC exports, matched to the published R2 objects.
+    // The API omits duration for older uploads, so use stable keys/slugs and object sizes
+    // rather than waiting for audio metadata. A different size invalidates the estimate.
     const measuredTempos = [
-        ['RAW CUT / PERCY',1662,365486850,'136'],
-        ['WICK & FRIENDS',3284,713478187,'138'],
-        ['SIDE B',2121,216936238,'134'],
-        ['WARM-UP PROMO MIX',3479,380052206,'131.6'],
-        ['RAW CUT / LINN',872,199200182,'139'],
-        ['RAW CUT / DARK MARIMBA',480,52467639,'130'],
-        ['RAW CUT / THE LAST WAR',880,96683811,'130'],
-        ['RORGANIC / MORK',3929.26,377990290,'130'],
-        ['RAW III / ENTER PARADAISE FOR 2HS',7236.86,743757693,'132.3'],
-        ['RAW II / BADD BASS',1739.82,170816385,'125.3'],
-        ['RAW I / SEPTEMBER RAIN',2757.70,286717459,'133.3']
+        ['45percy','techno-freaks/#45nice-industrial.flac',365486850,'136'],
+        ['42wick-friends','techno-freaks/#42wick&friends.flac',670452372,'138'],
+        ['promo-mix-side-b','techno-freaks/PROMO MIX - SIDE B.flac',216936238,'134'],
+        ['warm-up-promo-mix-dec-2026','techno-freaks/Warm-Up Promo Mix | Dec 2026.flac',380664908,'131.6'],
+        ['rawcut12-1-fixvol','techno-freaks/rawcut12-1-fixvol.flac',199200182,'139'],
+        ['cardu-raw-cut-01','techno-freaks/CARDÚ - RAW CUT 01.flac',52467639,'130'],
+        ['cardu-raw-cut-00','techno-freaks/CARDÚ - RAW CUT 00.flac',96683811,'130'],
+        ['rorganic-mork','techno-freaks/#32-rorganic-mork.flac',377990290,'130'],
+        ['ncc003-2hs-master','techno-freaks/ncc001-testxone92-2hs_MASTER_24bit-NC edit.flac',742779082,'132.3'],
+        ['raw-promo002','techno-freaks/NCC Records - Preview 002.flac',170573224,'125.3'],
+        ['raw-preview-001','techno-freaks/NCC Records - RAW Preview 001.flac',286341314,'133.3']
     ];
     function explicitBpmForSet(track) {
         const match = (track.tags || []).map(tag => tag.match(bpmTagPattern)).find(Boolean);
         return match ? match[1] + (match[2] ? '–' + match[2] : '') : '';
     }
     function measuredBpmForSet(track) {
-        const name = String(track.name || '').trim().replace(/\s+/g,' ').toUpperCase();
-        const duration = Number(track.duration);
-        const matched = measuredTempos.find(([title,length,size]) =>
-            Number.isFinite(duration) && Math.abs(duration-length) <= 2 &&
-            (name === title || Number(track.size) === size));
+        const key = String(track.key || '').normalize('NFC');
+        const slug = String(track.slug || '');
+        const actualSize = Number(track.size);
+        const matched = measuredTempos.find(([knownSlug,knownKey,size]) =>
+            (key === knownKey || slug === knownSlug) &&
+            (!Number.isFinite(actualSize) || actualSize <= 0 || actualSize === size));
         return matched?.[3] || '';
     }
     function bpmForSet(track) {

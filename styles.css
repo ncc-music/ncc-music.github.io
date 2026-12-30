@@ -1839,7 +1839,7 @@ html:lang(ja) .about-language[lang="ja"],
 html:lang(de) .about-language[lang="de"] { display:block; }
 
 /* Optional set tempo metadata and subcategory controls. */
-.set-bpm { display:inline-block; color:var(--muted); font:500 10px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.set-bpm { display:inline-block; color:var(--muted); font:500 8.5px/1.25 system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .set-card > .set-bpm { margin:0 8px; }
 #edit-dialog .edit-subcategory-field { border:0; padding:0; margin:2px 0 1px; min-width:0; }
 #edit-dialog #edit-subcategories { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }

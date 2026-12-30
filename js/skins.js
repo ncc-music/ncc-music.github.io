@@ -773,6 +773,8 @@
         const stamp = setDate(track);
         const credit = node('span', 'skin-credit');
         credit.append(node('span', '', 'CARDÚ'));
+        const bpm = window.NCCSets.bpmDisplayForSet(track);
+        if (bpm) credit.append(node('small','set-bpm',bpm));
         if (root.dataset.layout === 'nns') {
             const label = energyLabels[energyIndex(track)];
             if (label) credit.append(node('b', 'nns-energy', '[' + label + ']'));
@@ -822,8 +824,6 @@
                     actions.append(mobile);
                 }
             }
-            const bpm = window.NCCSets.bpmDisplayForSet(track);
-            if (bpm) meta.append(node('small','set-bpm',bpm));
             row.append(meta);
         }
         const keywords = normalize([track.name, category, window.NCCSets.categoryLabel(category), ...window.NCCSets.subcategoriesForSet(track), window.NCCSets.bpmForSet(track), ...(track.tags || []), ...(track.tracklist || [])].join(' '));

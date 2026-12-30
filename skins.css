@@ -1558,7 +1558,7 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .nns-categories .nns-category { grid-column:span 2; font-size:11px; min-height:33px; }
     [data-layout="nns"] .nns-categories .nns-category:is([value="TECHNO"],[value="FAVS"]) { grid-column:span 3; }
 }
-.nns-set-meta .set-bpm { font-size:9px; white-space:nowrap; color:#aaa; font-weight:500; }
+.skin-credit .set-bpm { flex:none; color:#999c96; font:500 8.5px/1.25 system-ui,sans-serif; letter-spacing:0; white-space:nowrap; }
 
 /* A genuinely black, understated SoundCloud card, rather than an accent banner. */
 [data-layout="nns"] .sc-sidebar .sc-follow,
