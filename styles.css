@@ -1766,3 +1766,21 @@ main:has(#set-detail-section:not([hidden])) .page-heading { position:absolute; w
     .ncc-album-card .ncc-album-copy { padding:0 5px 4px; }
     .ncc-album-card .ncc-album-copy small { font-size:9px; }
 }
+
+/* More compact album navigation, with the artwork as a small wordmark. */
+.ncc-album-list { gap:5px; }
+.ncc-album-card {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    width:min(100%,230px); gap:8px; padding:3px 7px;
+    background:transparent; border-color:#ffffff14; border-radius:4px;
+}
+.ncc-album-card img { width:100%; max-width:168px; height:auto; aspect-ratio:3/1; }
+.ncc-album-card .ncc-album-copy { padding:0; background:transparent; }
+.ncc-album-card .ncc-album-copy small { font-size:10px; white-space:nowrap; opacity:.8; }
+.ncc-album-card:is(:hover,[aria-pressed=true]) { background:#ffffff05; }
+@media(max-width:650px) {
+    .ncc-album-card { grid-template-columns:1fr; width:100%; gap:1px; padding:3px 5px; }
+    .ncc-album-card img { max-width:135px; justify-self:center; }
+    .ncc-album-card .ncc-album-copy { padding:0; }
+    .ncc-album-card .ncc-album-copy small { font-size:9px; }
+}
