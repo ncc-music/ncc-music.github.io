@@ -354,99 +354,36 @@
     const favorites = $('favorites-filter');
     const categoryBar = node('div', 'nns-categories');
     categoryBar.setAttribute('role', 'group');
-    categoryBar.setAttribute('aria-label', 'Filtrar por categoría');
+    categoryBar.setAttribute('aria-label', 'Filtrar por mood');
     const albums = new Map(window.NCCSets.setAlbums.map(album => [album.id, track => window.NCCSets.belongsToAlbum(track,album.id)]));
     const albumPanel = window.NCCSets.albumCards(value => {
         if (playerState.favoritesOnly) favorites.click();
-        moodOpen = false;
         selectCategory(selectedCategory === value ? '' : value);
     }, ['RAW CUTS','DJ SETS']);
-    const subcategoryBar = node('div','nns-subcategories mood-tree');
-    subcategoryBar.id = 'mood-tree';
-    subcategoryBar.setAttribute('role','group');
-    subcategoryBar.setAttribute('aria-label','Filtrar por mood');
-    subcategoryBar.hidden = true;
-    const moodTrigger = node('button','mood-trigger');
-    moodTrigger.type = 'button';
-    moodTrigger.setAttribute('aria-controls','mood-tree');
-    moodTrigger.setAttribute('aria-expanded','false');
-    moodTrigger.setAttribute('aria-label','Filtrar por mood');
-    const fork = node('span','mood-fork');
-    fork.setAttribute('aria-hidden','true');
-    fork.append(node('i',''),node('i',''));
-    const moodNames = node('span','mood-names');
-    moodNames.append(node('span','mood-deep','I. DEEP'),node('span','mood-techno','II. TECHNO'));
-    const moodCurrent = node('span','mood-current');
-    moodCurrent.hidden = true;
-    moodTrigger.append(fork,moodNames,moodCurrent,node('span','mood-chevron','⌄'));
-    categoryBar.append(moodTrigger);
-    let selectedCategory = '', selectedSubcategory = '', moodOpen = false;
+    let selectedCategory = '';
     const moodNodes = [];
-    const allMoods = node('button','mood-all','ALL SETS');
-    allMoods.type = 'button';
-    allMoods.setAttribute('aria-controls','playlist');
-    allMoods.addEventListener('click', () => selectCategory(''));
-    const branches = node('div','mood-branches');
     for (const category of window.NCCSets.categories) {
-        const branch = node('div','mood-branch');
-        branch.dataset.category = category;
         const button = node('button','nns-category');
         button.type = 'button'; button.value = category;
         button.setAttribute('aria-controls','playlist');
+        button.setAttribute('aria-pressed','false');
         button.append(node('span','nns-level',window.NCCSets.categoryLevel(category)),node('span','',window.NCCSets.categoryLabel(category)));
-        button.addEventListener('click', () => selectCategory(selectedCategory === category && !selectedSubcategory ? '' : category));
-        moodNodes.push({button,category,subcategory:''});
-        const leaves = node('div','mood-leaves');
-        for (const label of window.NCCSets.subcategories[category] || []) {
-            const leaf = node('button','nns-subcategory',label); leaf.type = 'button';
-            leaf.setAttribute('aria-controls','playlist');
-            leaf.addEventListener('click', () => {
-                const next = selectedCategory === category && selectedSubcategory === label ? '' : label;
-                selectCategory(category,next);
-            });
-            moodNodes.push({button:leaf,category,subcategory:label});
-            leaves.append(leaf);
-        }
-        branch.append(button,leaves); branches.append(branch);
+        button.addEventListener('click', () => selectCategory(selectedCategory === category ? '' : category));
+        moodNodes.push({button,category});
+        categoryBar.append(button);
     }
-    subcategoryBar.append(allMoods,branches);
     function matchesSelection(track) {
         const inAlbum = albums.get(selectedCategory);
-        if (inAlbum) return inAlbum(track);
-        return (!selectedCategory || window.NCCSets.categoryForSet(track) === selectedCategory)
-            && (!selectedSubcategory || window.NCCSets.subcategoriesForSet(track).includes(selectedSubcategory));
+        return inAlbum ? inAlbum(track) : !selectedCategory || window.NCCSets.categoryForSet(track) === selectedCategory;
     }
-    function refreshSubcategories() {
-        const active = window.NCCSets.categories.includes(selectedCategory);
-        subcategoryBar.hidden = !moodOpen || root.dataset.skin === 'original';
-        moodTrigger.setAttribute('aria-expanded',String(!subcategoryBar.hidden));
-        moodTrigger.dataset.category = active ? selectedCategory : '';
-        moodNames.hidden = active;
-        moodCurrent.hidden = !active;
-        moodCurrent.textContent = active ? (selectedSubcategory || window.NCCSets.categoryLevel(selectedCategory) + ' ' + selectedCategory) : '';
-        allMoods.setAttribute('aria-pressed',String(!selectedCategory));
-        for (const {button,category,subcategory} of moodNodes) {
-            button.setAttribute('aria-pressed',String(selectedCategory === category && selectedSubcategory === subcategory));
-        }
-    }
-    function selectCategory(value, subcategory = '') {
+    function selectCategory(value) {
         if (albums.has(selectedCategory) || albums.has(value)) shuffled = null;
         selectedCategory = value;
-        selectedSubcategory = subcategory;
-        refreshSubcategories();
+        for (const {button,category} of moodNodes) button.setAttribute('aria-pressed',String(value === category));
         filter();
         refreshAlbums();
         syncDock();
     }
-    moodTrigger.addEventListener('click', () => {
-        moodOpen = !moodOpen;
-        refreshSubcategories();
-    });
-    subcategoryBar.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
-            moodOpen = false; refreshSubcategories(); moodTrigger.focus();
-        }
-    });
     const searchToggle = node('button', 'nns-search-toggle');
     searchToggle.type = 'button';
     searchToggle.setAttribute('aria-label', 'Buscar y filtrar');
@@ -456,7 +393,7 @@
     searchPanel.id = 'catalogue-search';
     searchPanel.append(searchBox, order);
     searchToggle.setAttribute('aria-controls', searchPanel.id);
-    favorites.before(categoryBar, searchToggle, searchPanel, subcategoryBar);
+    favorites.before(categoryBar, searchToggle, searchPanel);
     function toggleSearch(open) {
         searchToggle.setAttribute('aria-expanded', String(open));
         searchPanel.hidden = !open;
@@ -519,8 +456,6 @@
         const original = theme === 'original';
         profile.hidden = original;
         categoryBar.hidden = searchToggle.hidden = original;
-        if (original) moodOpen = false;
-        refreshSubcategories();
         if (original) searchPanel.after(favorites);
         else searchPanel.append(favorites);
         toggleSearch(false);
