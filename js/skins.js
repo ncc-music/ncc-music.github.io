@@ -346,12 +346,17 @@
     listToggle.type = 'button';
     listToggle.setAttribute('aria-label','Vista de lista');
     listToggle.setAttribute('aria-controls','playlist');
-    listToggle.title = 'Vista de lista';
-    listToggle.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>';
-    listToggle.setAttribute('aria-pressed', String(compactList));
+    function updateListToggle() {
+        listToggle.title = compactList ? 'Vista de ondas' : 'Vista de lista';
+        listToggle.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' +
+            (compactList ? '<path d="M3 10v4m3-7v10m3-13v16m3-12v8m3-14v20m3-15v10m3-7v4"/>' :
+                '<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>') + '</svg>';
+        listToggle.setAttribute('aria-pressed', String(compactList));
+    }
+    updateListToggle();
     listToggle.addEventListener('click', () => {
         compactList = !compactList;
-        listToggle.setAttribute('aria-pressed', String(compactList));
+        updateListToggle();
         try { localStorage.setItem(catalogueViewKey, compactList ? '1' : '0'); } catch { /* Session only. */ }
         renderCatalogue();
     });
