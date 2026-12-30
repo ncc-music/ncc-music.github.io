@@ -1484,3 +1484,29 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 }
 
 .sc-repost b { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+
+/* Keep the mobile catalogue controls on the right, with unmistakable active states. */
+[data-layout="nns"] .nns-search-toggle[aria-expanded=true],
+[data-layout="nns"] .sc-more[aria-expanded=true] {
+    background:var(--accent); color:#10110e; border-color:var(--accent);
+}
+@media(max-width:960px) {
+    [data-layout="nns"] #sets-section #techno-freaks {
+        grid-template-columns:minmax(0,1fr) 38px 38px;
+    }
+    [data-layout="nns"] .nns-categories { grid-column:1; grid-row:1; gap:3px; }
+    [data-layout="nns"] .sc-more { grid-column:2; grid-row:1; width:38px; }
+    [data-layout="nns"] .nns-search-toggle { grid-column:3; grid-row:1; width:38px; justify-self:end; }
+    [data-layout="nns"] .sc-sidebar.is-open > .ncc-albums { display:none; }
+    [data-layout="nns"] .sc-more[aria-expanded=true] { background:var(--accent); color:#10110e; }
+}
+@media(max-width:700px) {
+    [data-layout="nns"] .skin-profile { min-height:124px; height:auto; padding:9px 4%; }
+    [data-layout="nns"] .skin-profile .skin-info { align-self:center; max-width:56%; gap:3px; }
+    [data-layout="nns"] .skin-info strong { font-size:clamp(27px,7vw,34px); }
+    [data-layout="nns"] .skin-info span { font-size:clamp(10px,3vw,12px); line-height:1.2; }
+    [data-layout="nns"] .skin-info .skin-city { font-size:clamp(10px,2.8vw,12px); line-height:1.2; gap:4px; }
+    [data-layout="nns"] .skin-info .sc-badges { position:static; order:1; margin-top:2px; }
+    [data-layout="nns"] .skin-info .sc-pro { font-size:9px; line-height:1; padding:3px 6px 3px 4px; }
+    [data-layout="nns"] .nns-category { padding-inline:2px; gap:3px; font-size:clamp(9px,2.6vw,13px); }
+}

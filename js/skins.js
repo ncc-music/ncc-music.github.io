@@ -359,8 +359,7 @@
     const albumPanel = window.NCCSets.albumCards(value => {
         if (playerState.favoritesOnly) favorites.click();
         selectCategory(selectedCategory === value ? '' : value);
-        $('playlist').scrollIntoView({block:'nearest',behavior:'smooth'});
-    });
+    }, ['RAW CUTS','DJ SETS']);
     let selectedCategory = '';
     function selectCategory(value) {
         if (albums.has(selectedCategory) || albums.has(value)) shuffled = null;

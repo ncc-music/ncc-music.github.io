@@ -1328,11 +1328,11 @@
     function belongsToAlbum(track, album) {
         return albumForSet(track)?.id === album;
     }
-    function albumCards(onSelect) {
+    function albumCards(onSelect, visibleIds = null) {
         const section = el('section','ncc-albums');
         section.append(el('h3','','Álbumes'));
         const list = el('div','ncc-album-list');
-        const cards = setAlbums.map(album => {
+        const cards = setAlbums.filter(album => !visibleIds || visibleIds.includes(album.id)).map(album => {
             const button = el('button','ncc-album-card');
             button.type = 'button'; button.value = album.id; button.setAttribute('aria-pressed','false');
             button.setAttribute('aria-controls','playlist');

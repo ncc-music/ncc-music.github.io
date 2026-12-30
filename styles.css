@@ -1784,3 +1784,10 @@ main:has(#set-detail-section:not([hidden])) .page-heading { position:absolute; w
     .ncc-album-card .ncc-album-copy { padding:0; }
     .ncc-album-card .ncc-album-copy small { font-size:9px; }
 }
+
+/* Strong, reversible album selection. */
+.ncc-album-card[aria-pressed=true] {
+    background:var(--accent); color:#10110e; border-color:var(--accent);
+    box-shadow:none;
+}
+.ncc-album-card[aria-pressed=true] .ncc-album-copy small { color:#10110e; opacity:1; }
