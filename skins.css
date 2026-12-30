@@ -1448,3 +1448,32 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 [data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit { filter:none; }
 [data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit:not(.nns-credit-light) { display:none; }
 [data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit-light { display:block; }
+
+/* A compact SoundCloud follow link leads the sidebar; no profile counters. */
+[data-layout="nns"] .sc-sidebar .sc-follow {
+    display:flex; width:100%; box-sizing:border-box; gap:12px; align-items:center;
+    justify-content:center; min-height:56px; padding:10px 12px; margin:0 0 20px;
+    text-align:left; color:#111; background:var(--pro-paper,var(--accent));
+    border:1px solid var(--accent); border-radius:5px; font-size:13px;
+}
+[data-layout="nns"] .sc-follow .sc-cloud-icon { width:32px; height:32px; flex:none; }
+[data-layout="nns"] .sc-follow-copy { display:grid; gap:2px; min-width:0; }
+[data-layout="nns"] .sc-follow strong { padding:0; background:none; color:inherit; }
+[data-layout="nns"] .sc-follow span { color:inherit; font-size:11px; font-weight:600; opacity:.8; }
+[data-layout="nns"] .sc-follow span::before { content:none; }
+[data-layout="nns"] .sc-sidebar .sc-follow:is(:hover,:focus-visible) { color:#111; background:color-mix(in srgb,var(--pro-paper,var(--accent)) 88%,white); }
+[data-layout="nns"] .sc-sidebar .sc-follow:hover strong { color:inherit; filter:none; }
+[data-layout="nns"] .sc-sidebar .sc-follow:is(:hover,:focus-visible) span { color:inherit; }
+@media(max-width:960px) {
+    [data-layout="nns"] #sets-section #techno-freaks { grid-template-columns:40px minmax(0,1fr) 44px; }
+    [data-layout="nns"] .nns-search-toggle { grid-column:1; grid-row:1; justify-self:start; }
+    [data-layout="nns"] .sc-more {
+        grid-column:3; grid-row:1; display:grid; place-items:center; width:44px; min-height:42px;
+        border:0; border-radius:4px; padding:0; background:none; color:var(--accent);
+    }
+    [data-layout="nns"] .sc-more .sc-cloud-icon { width:29px; height:29px; }
+    [data-layout="nns"] .sc-more::after { content:none; }
+    [data-layout="nns"] .sc-more:is(:hover,:focus-visible,[aria-expanded=true]) { background:color-mix(in srgb,var(--accent) 15%,transparent); }
+    [data-layout="nns"] .sc-sidebar:not(.is-open) > .sc-follow { display:none; }
+    [data-layout="nns"] .sc-sidebar .sc-follow { margin-bottom:12px; }
+}

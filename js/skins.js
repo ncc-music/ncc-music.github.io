@@ -105,12 +105,10 @@
     signature.alt = 'Same vibe. Lossless sound.';
     signature.src = 'assets/sc-lossless.svg';
     const formats = node('small', 'sc-formats');
-    const setTotal = node('strong', '', '—');
     function updateProfile() {
         updateComments?.();
         const playlist = getPlaylistById(playerState.filter);
         const tracks = (playlist?.tracks || []).filter(t => t.available !== false && t.published !== false);
-        setTotal.textContent = playlist && !playlist.error ? tracks.length.toLocaleString('en-US') : '—';
         const available = new Set(tracks.map(t => t.format));
         const lossless = ['WAV', 'FLAC'].filter(format => available.has(format));
         tagline.hidden = formats.hidden = !lossless.length;
@@ -178,7 +176,6 @@
     function buildSoundCloudSidebar() {
         const base = 'https://soundcloud.com';
         const account = '/nicolascardu';
-        const ncc = { followers:2769, following:221 };
         const profileData = {
             date:'Dec 28, 2026', likes:137,
             favorites:[
@@ -208,16 +205,14 @@
         }
         const aside = node('aside','sc-sidebar');
         aside.setAttribute('aria-label','CARDÚ’s NCC profile');
-        const stats = node('div','sc-stats');
-        for (const [label, value] of [['Followers', ncc.followers], ['Following', ncc.following], ['Tracks', setTotal]]) {
-            const stat = node('div','sc-stat');
-            stat.append(node('span','',label), typeof value === 'number' ? node('strong','',value.toLocaleString('en-US')) : value);
-            stats.append(stat);
-        }
         const details = node('div','sc-activity');
         details.id = 'sc-activity';
-        const toggle = node('button','sc-more','Profile');
+        const cloudMark = '<svg fill="currentColor" aria-hidden="true" class="sc-cloud-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.999 14.165c-.052 1.796-1.612 3.169-3.4 3.169h-8.18a.68.68 0 0 1-.675-.683V7.862a.747.747 0 0 1 .452-.724s.75-.513 2.333-.513a5.364 5.364 0 0 1 2.763.755 5.433 5.433 0 0 1 2.57 3.54c.282-.08.574-.121.868-.12.884 0 1.73.358 2.347.992s.948 1.49.922 2.373ZM10.721 8.421c.247 2.98.427 5.697 0 8.672a.264.264 0 0 1-.53 0c-.395-2.946-.22-5.718 0-8.672a.264.264 0 0 1 .53 0ZM9.072 9.448c.285 2.659.37 4.986-.006 7.655a.277.277 0 0 1-.55 0c-.331-2.63-.256-5.02 0-7.655a.277.277 0 0 1 .556 0Zm-1.663-.257c.27 2.726.39 5.171 0 7.904a.266.266 0 0 1-.532 0c-.38-2.69-.257-5.21 0-7.904a.266.266 0 0 1 .532 0Zm-1.647.77a26.108 26.108 0 0 1-.008 7.147.272.272 0 0 1-.542 0 27.955 27.955 0 0 1 0-7.147.275.275 0 0 1 .55 0Zm-1.67 1.769c.421 1.865.228 3.5-.029 5.388a.257.257 0 0 1-.514 0c-.21-1.858-.398-3.549 0-5.389a.272.272 0 0 1 .543 0Zm-1.655-.273c.388 1.897.26 3.508-.01 5.412-.026.28-.514.283-.54 0-.244-1.878-.347-3.54-.01-5.412a.283.283 0 0 1 .56 0Zm-1.668.911c.4 1.268.257 2.292-.026 3.572a.257.257 0 0 1-.514 0c-.241-1.262-.354-2.312-.023-3.572a.283.283 0 0 1 .563 0Z"/></svg>';
+        const toggle = node('button','sc-more');
         toggle.type = 'button';
+        toggle.innerHTML = cloudMark;
+        toggle.setAttribute('aria-label','Profile');
+        toggle.title = 'SoundCloud';
         aside.id = 'sc-profile-panel';
         toggle.setAttribute('aria-controls', aside.id);
         toggle.setAttribute('aria-expanded','false');
@@ -227,9 +222,11 @@
             aside.classList.toggle('is-open',open);
         };
         categoryBar.before(toggle);
-        const stamp = node('small','sc-stamp','NCC.AR');
         const follow = link(account,'','sc-follow');
-        follow.append(node('strong','','Follow Nicolás Cardú'), node('span','','on SoundCloud'));
+        follow.innerHTML = cloudMark;
+        const followCopy = node('div','sc-follow-copy');
+        followCopy.append(node('strong','','Follow Nicolás Cardú'), node('span','','on SoundCloud'));
+        follow.append(followCopy);
         follow.title = 'Open CARDÚ’s SoundCloud profile';
         const booking = node('p','sc-booking','Booking · ');
         const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';
@@ -246,7 +243,7 @@
             network.append(mark,name);
             socials.append(network);
         }
-        details.append(follow,booking,socials);
+        details.append(booking,socials);
         function group(title, path) {
             const block = node('section','sc-group');
             const heading = node('h3','',title);
@@ -338,7 +335,7 @@
         observer.observe(comments);
         refreshComments = () => { lastKey = ''; generation++; refresh(); };
         updateComments = refresh;
-        aside.append(stats, stamp, albumPanel.section, details);
+        aside.append(follow, albumPanel.section, details);
         return aside;
     }
 
