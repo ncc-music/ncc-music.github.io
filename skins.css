@@ -1440,3 +1440,11 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 @media(max-width:540px) {
     [data-layout="nns"] .skin-profile .nns-banner-skull { left:51%; top:35%; width:calc(49% - 56px); height:82%; }
 }
+
+/* Bake the metallic grayscale and light lettering into the PNGs: no WebKit filters. */
+[data-layout="nns"] .skin-profile .nns-banner-skull { filter:none; }
+[data-layout="nns"] .skin-profile .nns-credit { filter:none; }
+[data-layout="nns"] .skin-profile .nns-credit-light { display:none; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit { filter:none; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit:not(.nns-credit-light) { display:none; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit-light { display:block; }

@@ -147,9 +147,12 @@
     const credit = node('img', 'nns-credit');
     credit.src = '/assets/banner/mixed-by-cardu.png';
     credit.alt = 'Mixed by CARDÚ';
-    mixMark.append(credit);
+    const creditLight = node('img', 'nns-credit nns-credit-light');
+    creditLight.src = '/assets/banner/mixed-by-cardu-light.png';
+    creditLight.alt = 'Mixed by CARDÚ';
+    mixMark.append(credit, creditLight);
     const bannerSkull = node('img', 'nns-banner-skull');
-    bannerSkull.src = '/assets/banner/metal-skull.png';
+    bannerSkull.src = '/assets/banner/metal-skull-gray.png';
     bannerSkull.alt = '';
     bannerSkull.setAttribute('aria-hidden', 'true');
     profile.append(avatar, info, tagline, mixMark, bannerSkull);

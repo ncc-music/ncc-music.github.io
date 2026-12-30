@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v189`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v190`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261229albumart',
-    '/skins.css?v=20261229safari',
+    '/skins.css?v=20261229safari2',
     '/js/sc-language.js?v=20261229albumart',
-    '/js/skins.js?v=20261229safari',
+    '/js/skins.js?v=20261229safari2',
     '/assets/app-icons/icon-192-v2.png',
     '/assets/app-icons/icon-512-v2.png',
     '/assets/app-icons/icon-maskable-512-v2.png',
@@ -15,7 +15,8 @@ const APP_SHELL = [
     '/assets/cardu-skull-mustard.webp?v=20260923',
     '/assets/player-cover-clean.jpg',
     '/assets/social/calavera-metalica.webp',
-    '/assets/banner/metal-skull.png',
+    '/assets/banner/metal-skull-gray.png',
+    '/assets/banner/mixed-by-cardu-light.png',
     '/assets/banner/mixed-by-cardu.png',
     '/assets/player-control-brush.png?v=20260923',
     '/assets/mixed-by-single-line.webp?v=20260923',
