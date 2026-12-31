@@ -2179,11 +2179,17 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .site-header:has(.skin-control) { grid-template-rows:46px auto 48px; }
     [data-layout="nns"] .site-header .social-links { border:0; background:none; }
     [data-layout="nns"] .site-header .social-btn { display:none; }
-    [data-layout="nns"] .sc-networks { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; margin-top:10px; }
+    [data-layout="nns"] .sc-networks { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; margin-top:16px; }
     [data-layout="nns"] .sc-networks a:not([href*="facebook.com"]) { display:flex; }
-    [data-layout="nns"] .sc-networks a { min-height:36px; gap:8px; font-size:13px; }
+    [data-layout="nns"] .sc-networks a { min-height:36px; gap:9px; font-size:13px; }
     [data-layout="nns"] .sc-networks img { width:30px; height:30px; flex:none; opacity:1; }
+    [data-layout="nns"] .sc-sidebar > .sc-contact { margin-bottom:20px; }
+    [data-layout="nns"] .sc-sidebar .sc-follow,
+    [data-layout="nns"] .sc-sidebar .sc-follow:is(:visited,:hover,:focus-visible) { margin-bottom:18px; }
 }
+
+/* Keep the installation control icon-only, with its accessible label and tooltip intact. */
+[data-layout="nns"] #install-app .install-app-short { display:none; }
 
 /* Desktop PRO: align the logo with the navigation and move utilities to the catalogue. */
 @media(min-width:961px) {
@@ -2200,28 +2206,30 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
         display:flex; flex:0 0 auto; flex-direction:row; align-items:center; align-self:center;
         height:48px; gap:3px; margin:0; padding:0 8px; z-index:2;
     }
-    [data-layout="nns"] .nns-desktop-controls .brand { flex:0 0 38px; width:38px; height:38px; margin:0; }
-    [data-layout="nns"] .nns-desktop-controls .ncc-home #matrix-admin { position:static; flex:0 0 29px; width:29px; height:34px; margin:0 2px 0 0; }
+    [data-layout="nns"] .nns-desktop-controls .brand { flex:0 0 42px; width:42px; height:42px; margin:0; }
+    [data-layout="nns"] .nns-desktop-controls .main-nav #matrix-admin { position:static; flex:0 0 32px; width:32px; height:32px; margin:0 8px 0 0; }
     [data-layout="nns"] .nns-desktop-controls .main-nav {
         grid-area:sections; align-items:center; justify-content:flex-start; width:100%; overflow:clip; background:none;
     }
-    [data-layout="nns"] .nns-desktop-controls .main-nav .nav-link { padding-inline:clamp(15px,2.8vw,38px); }
-    [data-layout="nns"] .nns-desktop-controls .main-nav .rabbit-link { position:static; margin-left:auto; padding-inline:12px; }
+    [data-layout="nns"] .nns-desktop-controls .main-nav .nav-link:not(.rabbit-link) {
+        flex:1 1 0; min-width:0; padding-inline:clamp(12px,2vw,24px); justify-content:center;
+    }
+    [data-layout="nns"] .nns-desktop-controls .main-nav .rabbit-link { position:static; flex:0 0 40px; margin-left:0; padding-inline:8px; }
     [data-layout="nns"] .nns-desktop-controls .social-links { display:none; }
     [data-layout="nns"] .nns-desktop-controls .nns-settings { grid-area:settings; height:48px; margin:0; padding:0 8px; gap:3px; }
     [data-layout="nns"] .nns-desktop-controls .nns-settings:empty { display:none; }
     [data-layout="nns"] :is(.nns-desktop-controls,.nns-toolbar-actions) .install-app {
         display:flex; align-items:center; justify-content:center; flex:0 0 32px;
-        flex-direction:column; width:32px; height:32px; padding:1px 0; gap:1px;
+        flex-direction:row; width:32px; height:32px; padding:0; gap:0;
         border:0; border-radius:4px; background:none; color:var(--accent); cursor:pointer;
     }
     [data-layout="nns"] :is(.nns-desktop-controls,.nns-toolbar-actions) .install-app .install-app-mobile-icon { display:block; width:20px; height:20px; }
     [data-layout="nns"] :is(.nns-desktop-controls,.nns-toolbar-actions) .install-app .install-app-desktop-icon,
     [data-layout="nns"] .nns-toolbar-actions .install-app-label { display:none; }
-    [data-layout="nns"] :is(.nns-desktop-controls,.nns-toolbar-actions) .install-app-short { font-size:8px; line-height:1; }
+    [data-layout="nns"] :is(.nns-desktop-controls,.nns-toolbar-actions) .install-app-short { display:none; }
     [data-layout="nns"] .nns-desktop-controls .nns-settings .site-language { height:38px; font-size:12px; }
     [data-layout="nns"] #sets-section #techno-freaks:has(.nns-toolbar-actions) {
-        grid-template-columns:minmax(125px,1fr) minmax(0,940px) minmax(146px,1fr) 32px;
+        grid-template-columns:minmax(125px,1fr) minmax(0,940px) minmax(137px,1fr) 32px;
     }
     [data-layout="nns"] #sets-section #techno-freaks:has(.nns-toolbar-actions) .nns-categories { width:100%; min-width:0; }
     [data-layout="nns"] .nns-toolbar-actions {
@@ -2232,9 +2240,9 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .nns-toolbar-actions .install-app { order:2; }
     [data-layout="nns"] .nns-toolbar-actions .site-language {
         position:relative; display:flex; align-items:center; justify-content:center; flex:none; order:3;
-        width:42px; height:32px; padding:0; font-size:12px; font-weight:700; color:var(--accent); white-space:nowrap;
+        width:32px; height:32px; padding:0; font-size:10px; font-weight:700; color:var(--accent); white-space:nowrap;
     }
-    [data-layout="nns"] .nns-toolbar-actions .site-language .icon { width:16px; height:16px; margin-right:3px; }
+    [data-layout="nns"] .nns-toolbar-actions .site-language .icon { width:14px; height:14px; margin-right:2px; }
     [data-layout="nns"] .nns-toolbar-actions .skin-trigger {
         display:grid; place-items:center; width:32px; height:32px; min-height:32px; padding:0;
         border:0; border-radius:4px; background:none; color:var(--accent); line-height:1;

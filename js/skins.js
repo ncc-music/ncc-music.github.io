@@ -171,7 +171,7 @@
         header.classList.toggle('nns-desktop-controls',desktop);
         if (desktop && home.parentElement !== nav) nav.prepend(home);
         if (!desktop && home.parentElement !== header) nav.before(home);
-        if (matrixAdmin && desktop && matrixAdmin.parentElement !== home) home.append(matrixAdmin);
+        if (matrixAdmin && desktop && matrixAdmin.parentElement !== nav) nav.append(matrixAdmin);
         if (matrixAdmin && !desktop && matrixAdmin.parentElement !== socialLinks) {
             socialLinks.querySelector('.social-btn').before(matrixAdmin);
         }
