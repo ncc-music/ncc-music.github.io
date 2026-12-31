@@ -2197,9 +2197,17 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .sc-contact .sc-booking {
         display:flex; align-items:center; gap:10px;
     }
+    [data-layout="nns"] .sc-contact .sc-booking .sc-booking-link {
+        display:grid; flex:1 1 auto; min-width:0; width:auto; height:68px; min-height:68px;
+        grid-template-columns:26px minmax(0,1fr); grid-template-areas:"icon label" "icon email";
+        align-content:center; align-items:center; gap:2px 10px; padding:8px 12px;
+    }
+    [data-layout="nns"] .sc-booking .sc-booking-link span { grid-area:label; font-size:18px; }
+    [data-layout="nns"] .sc-booking .sc-booking-link .icon { grid-area:icon; width:26px; height:26px; }
+    [data-layout="nns"] .sc-booking .sc-booking-link strong { grid-area:email; font-size:13px; }
     [data-layout="nns"] .sc-sidebar-skull {
-        display:block; flex:0 0 34px;
-        width:34px; height:34px;
+        display:block; flex:0 0 68px;
+        width:68px; height:68px;
         object-fit:contain; border:0; background:transparent;
         filter:grayscale(1); mix-blend-mode:screen; opacity:.9; pointer-events:none;
     }
