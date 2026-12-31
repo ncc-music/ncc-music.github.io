@@ -17,6 +17,13 @@
 @media(max-width:800px){.container{width:calc(100% - 36px)}.top-inner{min-height:58px}.top-links{gap:10px}.top-links .home{display:none}.hero{margin-top:18px;grid-template-columns:1.15fr .85fr;min-height:310px}.hero-copy{padding:28px 25px}.hero h1{font-size:clamp(62px,12vw,96px)}.hero-art img{width:86%}.hero-art{min-height:240px}.layout{gap:20px;grid-template-columns:minmax(0,1fr) minmax(240px,.75fr)}.booking{gap:20px;padding:22px}.jump{gap:17px}}
 @media(max-width:600px){.container{width:calc(100% - 28px)}.top-inner{min-height:57px}.brand{font-size:12px;gap:7px}.brand img{width:24px;height:24px}.top-links .contact-top{font-size:11px}.hero{grid-template-columns:1fr;min-height:0}.hero-copy{padding:28px 22px 25px}.hero h1{font-size:clamp(77px,19vw,118px);margin-bottom:15px}.hero-art{height:220px;min-height:0}.hero-art img{width:205px;max-width:70%}.hero-art:before{inset:-60% 78% -60% -30%}.hero-actions .button{flex:1;font-size:13px}.hero-actions{gap:7px}.eyebrow{font-size:10px}.jump{font-size:11px;padding:15px 0}.layout{display:flex;flex-direction:column;gap:10px;padding:25px 0}.section{margin-bottom:22px;padding-bottom:22px}.side-card{padding:18px}.booking{grid-template-columns:1fr;padding:20px;gap:17px}.booking h2{font-size:28px}.form-grid{grid-template-columns:1fr}.form-foot .button{width:100%}.set-row{grid-template-columns:48px minmax(0,1fr) auto 25px;gap:10px}.set-row img{width:48px;height:48px}.section-head h2{font-size:21px}.art-caption{font-size:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Compact booking header; promotional artwork stays in the press kit. */
+.hero{min-height:0;display:block;margin-top:20px;background:transparent;border:0;overflow:visible}
+.hero-copy{padding:22px 0 18px;display:block}
+.hero h1{font-size:clamp(44px,7vw,74px);margin:0 0 8px;line-height:1}
+.hero .eyebrow{margin-bottom:8px}.hero .genre{font-size:15px}.hero .location{margin:4px 0 15px}.hero .hero-actions{gap:8px}
+.hero .hero-actions .button{flex:none;min-height:38px;padding:9px 14px}
+@media(max-width:600px){.hero{margin-top:12px}.hero-copy{padding:15px 0 12px}.hero h1{font-size:49px}}
 </style>
 </head>
 <body>
@@ -24,7 +31,7 @@
 <main class="container">
 <section class="hero" aria-labelledby="artist-name">
 <div class="hero-copy"><p class="eyebrow">Artist booking & press</p><h1 id="artist-name">CARDÚ</h1><p class="genre">TECHNO · RAW · INDUSTRIAL</p><p class="location">Buenos Aires, Argentina</p><div class="hero-actions"><a class="button primary" href="#request">Request booking <span aria-hidden="true">↗</span></a><a class="button" href="#press">Press kit</a></div></div>
-<div class="hero-art"><img src="/assets/banner/metal-skull.png" alt="CARDÚ mechanical skull artwork"><span class="art-caption">NCC.AR</span></div>
+
 </section>
 <nav class="jump" aria-label="Booking page sections"><a href="#music">Music</a><a href="#profile">Bio</a><a href="#press">Press kit</a><a href="#rider">Technical rider</a><a href="#request">Booking</a></nav>
 <div class="layout">
@@ -35,12 +42,12 @@
 </div>
 <aside>
 <section class="side-card" aria-labelledby="direct-title"><h2 id="direct-title">Direct booking</h2><p class="status"><span class="dot"></span>Open for enquiries</p><div class="fact"><span>Based in</span><strong>Buenos Aires, AR</strong></div><div class="fact"><span>Performance</span><strong>DJ set</strong></div><div class="fact"><span>Fees & availability</span><strong>On request</strong></div><div class="fact"><span>Contract</span><strong>Private on request</strong></div><a class="button primary" href="#request">Request booking ↗</a><a class="text-link" data-booking-email href="mailto:zara@ncc.ar">zara@ncc.ar</a></section>
-<section class="section rider" id="rider"><div class="section-head"><h2>Technical rider</h2></div><p>Two booth configurations based on Allen &amp; Heath Xone:96.</p><details open><summary>Venue setup · 2 CDJs + Xone:96</summary><ul><li>Xone:96 with USB 1 available.</li><li>2 Pioneer CDJ-2000NXS, NXS2 or CDJ-3000 in HID mode.</li><li>Artist brings MacBook Pro, Traktor Pro 4, USB hub and 2 Kontrol X1 MK2.</li></ul></details><details><summary>Artist setup · No CDJs required</summary><ul><li>Artist brings Xone:96, MacBook Pro, USB hub, 2 X1 MK2, Xone:K2 and cabling.</li><li>Venue provides a stable booth, power and access for setup and soundcheck.</li></ul></details><details><summary>Sound & logistics</summary><ul><li>Independent booth monitoring and control.</li><li>Space for the laptop, controllers and power connections.</li><li>Confirm equipment changes, transport, setup and venue connections before the date.</li></ul></details><a class="button small" href="rider.txt" download>Download rider ↓</a></section>
+<section class="section rider" id="rider"><div class="section-head"><h2>Technical rider</h2></div><p>Booth configurations, Xone:96 channel routing, equipment requirements and soundcheck.</p><a class="button small" href="https://ncc.ar/rider/">View technical rider ↗</a></section>
 </aside>
 </div>
 <section class="booking" id="request" aria-labelledby="request-title"><div><p class="eyebrow">Booking enquiry</p><h2 id="request-title">Let's talk about your event.</h2><p>Send the event details for availability, a tailored quote and booking conditions. Agreements and fees are shared privately.</p><a class="text-link" data-booking-email href="mailto:zara@ncc.ar">zara@ncc.ar ↗</a></div>
 <form id="booking-form"><div class="form-grid">
-<div class="field full"><label for="request-type">Request</label><select id="request-type" name="request"><option>Booking enquiry</option><option>Fees &amp; availability</option><option>Contract &amp; booking conditions</option><option>Press material</option><option>Technical rider</option></select></div>
+<div class="field full"><label for="request-type">Request</label><select id="request-type" name="request"><option>Booking enquiry</option><option>Fees &amp; availability</option><option>Contract &amp; booking conditions</option><option>Press material</option></select></div>
 <div class="field"><label for="name">Promoter / contact name</label><input id="name" name="name" autocomplete="name" required placeholder="Your name"></div>
 <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
 <div class="field"><label for="date">Event date</label><input id="date" name="date" type="date"></div>
