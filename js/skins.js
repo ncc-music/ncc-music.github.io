@@ -39,7 +39,7 @@
         choices.append(option);
     }
     const paletteKey = 'ncc-pro-palette';
-    const palettes = [['green','Verde NCC'],['mustard','Mostaza'],['graphite','Gris gastado'],['navy','Azul marino'],['rose','Rosa oscuro']];
+    const palettes = [['green','Verde NCC'],['navy','Azul marino'],['graphite','Negro'],['violet','Violeta'],['rose','Rosa claro']];
     let palette = 'green';
     try {
         const saved = localStorage.getItem(paletteKey);

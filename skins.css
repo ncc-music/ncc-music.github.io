@@ -1313,18 +1313,18 @@ html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
 [data-layout="nns"] {
     --print-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='64'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.52 .74' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 -1.77'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.64' filter='url(%23grain)' d='M0 0h180v64H0z'/%3E%3C/svg%3E");
     --green-ink:#748e58;
-    --mustard-ink:#ac8936;
-    --graphite-ink:#50514f;
+    --violet-ink:#5a367d;
+    --graphite-ink:#171717;
     --navy-ink:#233e5b;
-    --rose-ink:#813c56;
+    --rose-ink:#f8e6ed;
     --banner-ink:var(--green-ink);
     --pro-paper:#86a969;
     --pro-preview:#bbd59e;
 }
 html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
-[data-layout="nns"][data-palette="mustard"] {
-    --pro-paper:#bf9e53; --pro-preview:#dec997;
-    --banner-ink:var(--mustard-ink);
+[data-layout="nns"][data-palette="violet"] {
+    --pro-paper:#b69adf; --pro-preview:#e2d2f5;
+    --banner-ink:var(--violet-ink);
 }
 [data-layout="nns"][data-palette="graphite"] {
     --pro-paper:#b2b3ad; --pro-preview:#e9e9e5;
@@ -1335,25 +1335,25 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     --banner-ink:var(--navy-ink);
 }
 [data-layout="nns"][data-palette="rose"] {
-    --pro-paper:#cf869e; --pro-preview:#e7b3c5;
+    --pro-paper:#f4dce7; --pro-preview:#fff5f9;
     --banner-ink:var(--rose-ink);
 }
 [data-layout="nns"][data-palette] .skin-profile::before {
     background:var(--print-grain),radial-gradient(#09090740 .75px,transparent 1px) 0 0/4px 4px,var(--banner-ink);
 }
-:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile::after { mix-blend-mode:luminosity; opacity:.83; }
-:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-signature { mix-blend-mode:screen; }
-:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-credit { filter:contrast(1.35); }
+:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile::after { mix-blend-mode:luminosity; opacity:.83; }
+:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile .nns-signature { mix-blend-mode:screen; }
+:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .nns-credit { filter:contrast(1.35); }
 @media(max-width:700px) {
     @supports (mask-mode:luminance) {
-        :is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-credit::before, :is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-credit::after { background:#eee; }
+        :is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .nns-credit::before, :is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .nns-credit::after { background:#eee; }
     }
 }
 [data-layout="nns"] .sc-more { border-color:color-mix(in srgb,var(--accent) 50%,transparent); }
 [data-layout="nns"] .nns-settings .skin-choices { width:min(230px,calc(100vw - 86px)); max-height:calc(100dvh - 80px); overflow:auto; }
 .skin-palette { grid-column:span 2; margin-top:4px; }
 .skin-palette[data-color="green"] { --swatch:var(--green-ink); }
-.skin-palette[data-color="mustard"] { --swatch:var(--mustard-ink); }
+.skin-palette[data-color="violet"] { --swatch:var(--violet-ink); }
 .skin-palette[data-color="graphite"] { --swatch:var(--graphite-ink); }
 .skin-palette[data-color="navy"] { --swatch:var(--navy-ink); }
 .skin-palette[data-color="rose"] { --swatch:var(--rose-ink); }
@@ -1438,9 +1438,9 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     filter:none; object-fit:contain;
 }
 [data-layout="nns"] .nns-credit::before, [data-layout="nns"] .nns-credit::after { content:none; }
-[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-signature { mix-blend-mode:normal; }
-[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit { filter:invert(1); }
-[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .nns-banner-skull { opacity:.83; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile .nns-signature { mix-blend-mode:normal; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile .nns-credit { filter:invert(1); }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .nns-banner-skull { opacity:.83; }
 [data-layout="nns"] .skin-profile > .sc-formats { z-index:2; }
 @media(max-width:900px) {
     [data-layout="nns"] .skin-profile .nns-banner-skull { width:calc(22% - 12px); }
@@ -1456,9 +1456,9 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 [data-layout="nns"] .skin-profile .nns-banner-skull { filter:none; }
 [data-layout="nns"] .skin-profile .nns-credit { filter:none; }
 [data-layout="nns"] .skin-profile .nns-credit-light { display:none; }
-[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit { filter:none; }
-[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit:not(.nns-credit-light) { display:none; }
-[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="rose"]) .skin-profile .nns-credit-light { display:block; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile .nns-credit { filter:none; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile .nns-credit:not(.nns-credit-light) { display:none; }
+[data-layout="nns"]:is([data-palette="graphite"],[data-palette="navy"],[data-palette="violet"]) .skin-profile .nns-credit-light { display:block; }
 
 /* A compact SoundCloud follow link leads the sidebar; no profile counters. */
 [data-layout="nns"] .sc-sidebar .sc-follow {
