@@ -1956,3 +1956,13 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
         [data-layout="nns"] .skin-feed.nns-compact-list .skin-duration { align-self:center; }
     }
 }
+
+/* Main mobile booking card: a prominent, full-width contact target. */
+@media(max-width:960px) {
+    [data-layout="nns"] .sc-booking .sc-booking-link {
+        width:100%; min-height:56px; padding:10px 15px; gap:10px;
+    }
+    [data-layout="nns"] .sc-booking .sc-booking-link span { margin-right:auto; font-size:16px; }
+    [data-layout="nns"] .sc-booking .sc-booking-link .icon { width:19px; height:19px; }
+    [data-layout="nns"] .sc-booking .sc-booking-link strong { font-size:13px; }
+}
