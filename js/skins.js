@@ -809,7 +809,7 @@
                 const row = node('span','ncc-notepad-row');
                 const number = node('span','ncc-notepad-number',String(index + 1).padStart(2,'0') + '. ');
                 const text = String(line || '').replace(/^\s*\d+[.)\-]?\s+/, '');
-                // Keep trailing parenthetical credits intact, but separate them when a row is too wide.
+                // Only the first trailing parenthetical credit is eligible to move below.
                 const suffix = text.match(/(\s+\((?:[^()]|\([^()]*\))*\))+\s*$/);
                 const main = suffix ? text.slice(0,suffix.index) : text;
                 const parts = main.match(/^(.+?)(\s+[-–—]\s+)(.+)$/);
@@ -817,7 +817,10 @@
                 if (parts) {
                     row.append(node('strong','tracklist-artist',parts[1]),document.createTextNode(parts[2] + parts[3]));
                 } else row.append(document.createTextNode(main));
-                if (suffix) row.append(node('span','ncc-notepad-extra',suffix[0]));
+                if (suffix) {
+                    const first = suffix[0].match(/^\s+\((?:[^()]|\([^()]*\))*\)/)[0];
+                    row.append(node('span','ncc-notepad-extra',first),document.createTextNode(suffix[0].slice(first.length)));
+                }
                 noteText.append(row);
             });
         } else noteText.textContent = ({
@@ -837,10 +840,13 @@
         noteText.style.fontSize = '';
         note.style.width = Math.min(520, availableWidth) + 'px';
         note.style.maxHeight = Math.max(100, Math.min(540, useBelow ? below : above)) + 'px';
-        // Move long parenthetical details below their main title before widening the panel.
+        // Move only the first overflowing parenthesis in the preview; keep all others inline.
         for (const row of noteText.querySelectorAll('.ncc-notepad-row')) {
-            if (row.scrollWidth > row.clientWidth && row.querySelector('.ncc-notepad-extra')) {
+            const extra = row.querySelector('.ncc-notepad-extra');
+            if (row.scrollWidth > row.clientWidth && extra) {
+                row.append(extra);
                 row.classList.add('ncc-notepad-extra-below');
+                break;
             }
         }
         // Keep the panel compact even if the remaining title is exceptionally long.
