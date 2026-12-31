@@ -1742,17 +1742,18 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     .site-header .install-app:hover { border-color:currentColor; }
 }
 
-/* The expanded player shows tempo immediately before its waveform duration. */
+/* Stack tempo immediately above the expanded waveform duration. */
+html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { position:relative; }
 #expanded-waveform .waveform-time-row .expanded-bpm {
-    margin-inline-start:auto; margin-inline-end:4px; align-self:center;
-    color:#eee; background:#090909ed; font-size:7px !important;
+    position:absolute; right:0; bottom:calc(100% + 2px); margin:0; padding:1px 4px;
+    color:#eee; background:#090909ed; font-size:10px !important; pointer-events:none;
 }
 
 /* On phones, reuse the sides of the short second mood row for catalogue controls. */
 .nns-primary-moods, .nns-secondary-moods { display:contents; }
 @media(max-width:700px) {
     [data-layout="nns"] #sets-section #techno-freaks {
-        grid-template-columns:minmax(103px,1fr) minmax(0,1fr) 30px 30px;
+        grid-template-columns:minmax(103px,max-content) minmax(0,1fr) 30px 30px;
         gap:4px; padding-block:6px;
     }
     [data-layout="nns"] #sets-section #techno-freaks .nns-categories { display:contents; }
@@ -1760,12 +1761,12 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
         display:grid; grid-column:1/-1; grid-row:1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
     }
     [data-layout="nns"] .nns-secondary-moods {
-        display:grid; grid-column:2; grid-row:2; grid-template-columns:minmax(0,1.8fr) minmax(32px,.8fr); gap:3px;
+        display:grid; grid-column:2; grid-row:2; grid-template-columns:minmax(0,1.6fr) minmax(34px,1fr); gap:3px;
     }
     [data-layout="nns"] #sets-section #techno-freaks .set-count { grid-column:1; grid-row:2; gap:3px; }
     [data-layout="nns"] .nns-categories .nns-category { grid-column:auto; min-height:32px; font-size:11px; }
     [data-layout="nns"] .nns-categories .nns-secondary-moods .nns-category {
-        grid-column:auto; min-height:29px; padding:3px 1px; font-size:clamp(8px,2.35vw,10px); white-space:nowrap;
+        grid-column:auto; min-height:32px; padding:3px 1px; font-size:clamp(9px,2.7vw,11px); white-space:nowrap;
     }
     [data-layout="nns"] .nns-count-copy { padding:4px; font-size:10px; }
     [data-layout="nns"] .nns-view-choice { width:25px; min-height:28px; }
@@ -1789,3 +1790,15 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
 @media(max-width:960px) {
     [data-layout="nns"] .sc-sidebar:not(.is-open) > .sc-follow { display:none; }
 }
+
+/* About is an editorial page: booking is a modest contact link at the end. */
+.about-section .about-booking-link {
+    display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px;
+    width:fit-content; max-width:100%; margin-top:22px; min-height:34px; padding:7px 11px;
+    color:#d6d6d6; background:#080808; border:1px solid #393939; border-radius:4px;
+}
+.about-section .about-booking-link:is(:hover,:focus-visible) { background:#111; color:#eee; border-color:var(--accent); }
+.about-section .about-booking-link span { margin:0; font:650 12px/1.3 system-ui,sans-serif; letter-spacing:0; white-space:normal; }
+.about-section .about-booking-link .icon { width:15px; height:15px; }
+.about-section .about-booking-link strong { font-size:11px; font-weight:550; color:#aaa; }
+:lang(es) .tour-section .booking-link span { font-size:clamp(17px,2vw,23px); white-space:normal; }

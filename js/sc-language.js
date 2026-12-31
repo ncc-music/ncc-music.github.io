@@ -254,7 +254,7 @@
         ["Archivo de sets","Set Archive","セット一覧","Set-Archiv"],
         ["Próximas fechas","Upcoming shows","公演予定","Kommende Auftritte"],
         ["Las nuevas fechas se anunciarán acá.","New dates will be announced here.","新しい公演日はこちらでお知らせします。","Neue Termine werden hier bekannt gegeben."],
-        ["CONTRATACIONES","BOOK ME","出演依頼","BOOKING"],
+        ["Contacto para eventos","Bookings","出演依頼","Booking"],
         ["Detrás de la música","Behind the music","音楽の背景","Hinter der Musik"],
         ["Conocí la música electrónica a principios de 2003 y desde entonces no la pude dejar.","I discovered electronic music in early 2003 and I’ve been hooked ever since.","2003年の初めにエレクトロニック・ミュージックと出会って以来、ずっと夢中です。","Anfang 2003 entdeckte ich elektronische Musik und sie hat mich seitdem nicht mehr losgelassen."],
         ["Casi 24 años después, desde Buenos Aires, quiero compartir con ustedes algunos de los temas que más me marcaron en todo este tiempo.","Nearly 24 years later, here in Buenos Aires, I want to share some of the tracks that have stayed with me all these years.","あれからもうすぐ24年。今も心に残っている曲を、ブエノスアイレスから皆さんに届けたいと思っています。","Fast 24 Jahre später möchte ich hier aus Buenos Aires einige der Tracks mit euch teilen, die mich all die Jahre begleitet haben."],
