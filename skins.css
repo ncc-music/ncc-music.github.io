@@ -1992,12 +1992,12 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 @media(min-width:961px) {
     [data-layout="nns"] .skin-feed.nns-compact-list { max-width:1040px; margin-inline:auto; }
     [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry {
-        grid-template-columns:28px 44px minmax(0,1fr) minmax(48px,auto) max-content;
-        grid-template-areas:"play art title duration actions" "play art credit meta actions";
+        grid-template-columns:28px 44px minmax(0,1fr) max-content minmax(48px,auto);
+        grid-template-areas:"play art title actions duration" "play art credit actions meta";
         grid-template-rows:auto auto; gap:3px 8px; padding:7px 8px; min-height:59px;
     }
     [data-layout="nns"] .skin-feed.nns-compact-list .skin-credit { flex-wrap:wrap; }
-    [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:106px; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:106px; justify-self:end; justify-content:flex-end; }
     [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions {
         justify-self:end; justify-content:flex-end; flex-wrap:nowrap; align-self:center; gap:3px;
     }
@@ -2007,22 +2007,24 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .skin-feed.nns-compact-list .track-actions :is(.nns-list-action-label,.set-share-action .share-action-label) { display:none; }
     @container ncc-list (min-width:760px) {
         [data-layout="nns"] .skin-feed.nns-compact-list :is(.nns-list-head,.skin-entry) {
-            grid-template-columns:28px 44px minmax(0,1.45fr) minmax(106px,.75fr) 60px 162px;
+            grid-template-columns:28px 44px minmax(0,1.45fr) 60px 162px minmax(106px,.75fr);
             column-gap:10px;
         }
         [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry {
-            grid-template-areas:"play art title meta duration actions" "play art credit meta duration actions";
+            grid-template-areas:"play art title duration actions meta" "play art credit duration actions meta";
             grid-template-rows:auto auto; row-gap:3px;
         }
         [data-layout="nns"] .skin-feed.nns-compact-list .skin-credit { align-self:start; }
-        [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:none; align-self:center; }
+        [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:none; align-self:center; justify-self:end; justify-content:flex-end; }
+        [data-layout="nns"] .skin-feed.nns-compact-list .nns-hashtags { justify-content:flex-end; }
+        .nns-list-head span:nth-child(2) { text-align:right; }
         [data-layout="nns"] .skin-feed.nns-compact-list .skin-duration { align-self:center; }
         .nns-list-head span:nth-child(3) { text-align:right; }
         .nns-list-head span:nth-child(4) { text-align:right; }
     }
     @container ncc-list (min-width:900px) {
         [data-layout="nns"] .skin-feed.nns-compact-list :is(.nns-list-head,.skin-entry) {
-            grid-template-columns:28px 44px minmax(0,1.45fr) minmax(106px,.75fr) 60px 244px;
+            grid-template-columns:28px 44px minmax(0,1.45fr) 60px 244px minmax(106px,.75fr);
         }
         [data-layout="nns"] .skin-feed.nns-compact-list .track-actions :is(.nns-list-action-label,.set-share-action .share-action-label) { display:inline; }
     }

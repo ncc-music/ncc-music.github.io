@@ -1115,7 +1115,7 @@
             if (compact) {
                 const heading = node('div','nns-list-head');
                 heading.setAttribute('aria-hidden','true');
-                for (const label of ['Set / artista','Reproducciones / etiquetas','Duración','Opciones']) heading.append(node('span','',label));
+                for (const label of ['Set / artista','Duración','Opciones','Reproducciones / etiquetas']) heading.append(node('span','',label));
                 feed.append(heading);
             }
             for (const item of ordered) feed.append(entry(item, grid, compact));
