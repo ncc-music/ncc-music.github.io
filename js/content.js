@@ -170,7 +170,7 @@
 
         for (const booking of document.querySelectorAll('.sc-booking .booking-link, .about-section .booking-link, .tour-section .booking-link')) {
             booking.href = '/booking/';
-            booking.querySelector('strong').textContent = 'ncc.ar/booking';
+            booking.querySelector('strong').textContent = content.about.bookingEmail || 'zara@ncc.ar';
         }
     }
     async function edit(key) {
