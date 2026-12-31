@@ -289,7 +289,49 @@
             socials.append(network);
         }
         const contact = node('div','sc-contact');
-        contact.append(booking,socials);
+        const profileSkull = node('video','sc-sidebar-skull');
+        profileSkull.muted = profileSkull.defaultMuted = true;
+        profileSkull.loop = true;
+        profileSkull.playsInline = true;
+        profileSkull.preload = 'none';
+        profileSkull.poster = 'assets/banner/metal-skull-gray.png';
+        profileSkull.setAttribute('aria-hidden','true');
+        profileSkull.setAttribute('disablepictureinpicture','');
+        profileSkull.setAttribute('playsinline','');
+        contact.append(booking,profileSkull,socials);
+        // Reuse the existing default skull only while the desktop profile is in view.
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        let skullVisible = false;
+        function syncProfileSkull() {
+            const enabled = desktopControls.matches && root.dataset.layout === 'nns' &&
+                !reduceMotion.matches && !document.hidden && skullVisible;
+            if (enabled) {
+                if (!profileSkull.hasAttribute('src')) profileSkull.src = 'assets/skull-pieces.mp4';
+                if (profileSkull.paused) profileSkull.play().catch(() => {});
+            } else {
+                profileSkull.pause();
+                if ((!desktopControls.matches || reduceMotion.matches || root.dataset.layout !== 'nns') &&
+                    profileSkull.hasAttribute('src')) {
+                    profileSkull.removeAttribute('src');
+                    profileSkull.load();
+                }
+            }
+        }
+        if ('IntersectionObserver' in window) {
+            const skullObserver = new IntersectionObserver(([entry]) => {
+                skullVisible = entry.isIntersecting;
+                syncProfileSkull();
+            }, {threshold:0.1});
+            skullObserver.observe(profileSkull);
+        } else {
+            skullVisible = true;
+            syncProfileSkull();
+        }
+        for (const query of [desktopControls,reduceMotion]) {
+            if (query.addEventListener) query.addEventListener('change',syncProfileSkull);
+            else query.addListener(syncProfileSkull);
+        }
+        document.addEventListener('visibilitychange',syncProfileSkull);
         function group(title, path) {
             const block = node('section','sc-group');
             const heading = node('h3','',title);

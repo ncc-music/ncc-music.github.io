@@ -2191,6 +2191,22 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 /* Keep the installation control icon-only, with its accessible label and tooltip intact. */
 [data-layout="nns"] #install-app .install-app-short { display:none; }
 
+/* Reuse the compact mechanical-skull animation beside Bookings, on desktop only. */
+.sc-sidebar-skull { display:none; }
+@media(min-width:961px) {
+    [data-layout="nns"] .sc-contact { position:relative; }
+    [data-layout="nns"] .sc-contact .sc-booking {
+        display:flex; align-items:center; min-height:52px;
+        padding-right:clamp(78px,calc(6.2vw + 12px),96px);
+    }
+    [data-layout="nns"] .sc-sidebar-skull {
+        display:block; position:absolute; top:-16px; right:6px;
+        width:clamp(66px,6.2vw,84px); aspect-ratio:1;
+        object-fit:contain; border:0; background:transparent;
+        filter:grayscale(1); mix-blend-mode:screen; opacity:.9; pointer-events:none;
+    }
+}
+
 /* Desktop PRO: align the logo with the navigation and move utilities to the catalogue. */
 @media(min-width:961px) {
     [data-layout="nns"] .site-header.nns-desktop-controls {
