@@ -828,12 +828,21 @@
         const bottom = Math.min(innerHeight,dockTop > 0 ? dockTop : innerHeight);
         const above = rect.top - 12, below = bottom - rect.bottom - 12;
         const useBelow = below >= 260 || below >= above;
-        const width = Math.min(500, innerWidth - 24);
-        note.style.width = width + 'px';
+        const availableWidth = innerWidth - 24;
+        noteText.style.fontSize = '';
+        note.style.width = Math.min(560, availableWidth) + 'px';
         note.style.maxHeight = Math.max(100, Math.min(540, useBelow ? below : above)) + 'px';
+        // Fit the longest row, accounting for the frame and vertical scrollbar.
+        const width = Math.min(availableWidth, Math.max(note.offsetWidth, noteText.scrollWidth + note.offsetWidth - noteText.clientWidth + 1));
+        note.style.width = width + 'px';
+        if (noteText.scrollWidth > noteText.clientWidth) {
+            const scale = (noteText.clientWidth - 20) / Math.max(1, noteText.scrollWidth - 20);
+            noteText.style.fontSize = Math.max(9, Math.floor(100 * scale) / 10) + 'px';
+        }
         note.style.left = Math.max(12, Math.min(rect.left,innerWidth - width - 12)) + 'px';
         note.style.top = Math.max(8, useBelow ? rect.bottom + 5 : rect.top - note.offsetHeight - 5) + 'px';
         noteText.scrollTop = 0;
+        noteText.scrollLeft = 0;
     }
     function bindTracklistPreview(button, track) {
         const schedule = () => {
