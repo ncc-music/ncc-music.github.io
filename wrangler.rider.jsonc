@@ -1,8 +1,8 @@
 {
   "name": "ncc-rider",
+  "main": "./rider-worker.js",
   "compatibility_date": "2026-09-01",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
-  "routes": [{ "pattern": "rider.ncc.ar", "custom_domain": true }],
-  "assets": { "directory": "./rider" }
+  "routes": [{ "pattern": "rider.ncc.ar", "custom_domain": true }]
 }
