@@ -1004,7 +1004,7 @@
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         const actions = createTrackActions(track);
         const list = node('button','skin-list');
-        list.type = 'button'; list.onclick = () => { closeTracklistPreview(); window.NCCSets.open(track); };
+        list.type = 'button'; list.onclick = event => { closeTracklistPreview(); expand(event); };
         list.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>';
         list.setAttribute('aria-label','Tracklist');
         list.title = 'Tracklist';
