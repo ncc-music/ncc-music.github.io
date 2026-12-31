@@ -803,9 +803,19 @@
         noteAnchor = button;
         noteTitle.textContent = track.name;
         const lines = Array.isArray(track.tracklist) ? track.tracklist : [];
-        noteText.textContent = lines.length ? lines.map((line,index) =>
-            String(index + 1).padStart(2,'0') + '. ' + String(line || '').replace(/^\s*\d+[.)\-]?\s+/, '')
-        ).join('\n') : ({
+        noteText.replaceChildren();
+        if (lines.length) {
+            lines.forEach((line,index) => {
+                if (index) noteText.append(document.createTextNode('\n'));
+                const number = node('span','ncc-notepad-number',String(index + 1).padStart(2,'0') + '. ');
+                const text = String(line || '').replace(/^\s*\d+[.)\-]?\s+/, '');
+                const parts = text.match(/^(.+?)(\s+[-–—]\s+)(.+)$/);
+                noteText.append(number);
+                if (parts) {
+                    noteText.append(node('strong','tracklist-artist',parts[1]),document.createTextNode(parts[2] + parts[3]));
+                } else noteText.append(document.createTextNode(text));
+            });
+        } else noteText.textContent = ({
             es:'Todavía no hay un tracklist publicado para este set.',
             ja:'このセットの曲目はまだ公開されていません。',
             de:'Für dieses Set wurde noch keine Tracklist veröffentlicht.'
