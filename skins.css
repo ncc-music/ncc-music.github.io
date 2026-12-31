@@ -1775,3 +1775,17 @@ html[data-layout="nns"][data-palette] { --accent:var(--pro-paper); }
     [data-layout="nns"] .nns-search-toggle .icon { width:20px; height:20px; }
     [data-layout="nns"] .nns-search-panel { grid-column:1/-1; grid-row:3; }
 }
+
+/* SoundCloud remains an understated external link below the social profiles. */
+[data-layout="nns"] .sc-sidebar > .sc-contact { margin-bottom:10px; }
+[data-layout="nns"] .sc-sidebar .sc-follow,
+[data-layout="nns"] .sc-sidebar .sc-follow:is(:visited,:hover,:focus-visible) {
+    display:inline-flex; width:fit-content; max-width:100%; min-height:32px;
+    padding:5px 9px; margin:0 0 12px; gap:7px; background:#080808;
+}
+[data-layout="nns"] .sc-sidebar .sc-follow .sc-cloud-icon { width:20px; height:20px; }
+[data-layout="nns"] .sc-sidebar .sc-follow-copy strong { font-size:11px; font-weight:650; }
+[data-layout="nns"] .sc-sidebar .sc-follow-copy span { font-size:9px; }
+@media(max-width:960px) {
+    [data-layout="nns"] .sc-sidebar:not(.is-open) > .sc-follow { display:none; }
+}

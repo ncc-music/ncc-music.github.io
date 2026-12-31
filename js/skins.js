@@ -333,7 +333,7 @@
         observer.observe(comments);
         refreshComments = () => { lastKey = ''; generation++; refresh(); };
         updateComments = refresh;
-        aside.append(follow, contact, albumPanel.section, details);
+        aside.append(contact, follow, albumPanel.section, details);
         return aside;
     }
 
