@@ -2158,18 +2158,18 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 .ig-clip .ig-footer .ig-actions:has(.ig-export[hidden]) .ig-preview { min-height:34px; }
 @media(max-width:760px) {
     .share-dialog.ig-mode[open] { padding:12px; }
-    .ig-stage { grid-template-columns:minmax(0,1fr); gap:12px; padding-right:4px; }
+    .ig-stage { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; align-content:start; gap:12px; padding-right:4px; }
     .share-dialog.ig-mode .ig-art,
-    .share-dialog.ig-mode .ig-art:has(video[hidden]) { position:static; width:min(52vw,190px,30dvh); max-width:190px; }
+    .share-dialog.ig-mode .ig-art:has(video[hidden]) { position:static; width:min(50vw,160px,25dvh); max-width:160px; }
     .ig-stage .ig-tools { gap:8px; }
     .ig-stage .ig-name { font-size:16px; text-align:left; }
     .ig-clip .ig-layouts { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-    .ig-clip .ig-layouts button { flex-direction:row; justify-content:flex-start; gap:7px; padding:5px; font-size:10px; min-height:75px; }
-    .ig-clip .ig-layouts button canvas { width:38px; }
-    .ig-clip .ig-layouts button span { width:auto; text-align:left; }
+    .ig-clip .ig-layouts button { flex-direction:column; justify-content:center; gap:5px; padding:5px; font-size:10px; min-height:94px; }
+    .ig-clip .ig-layouts button canvas { width:44px; }
+    .ig-clip .ig-layouts button span { width:100%; text-align:center; }
     .ig-clip .ig-footer { padding-top:9px; gap:5px; }
 }
 @media(max-width:370px) {
     .ig-clip .ig-layouts button { gap:4px; padding:4px 3px; font-size:9px; }
-    .ig-clip .ig-layouts button canvas { width:34px; }
+    .ig-clip .ig-layouts button canvas { width:42px; }
 }
