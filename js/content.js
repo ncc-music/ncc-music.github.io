@@ -168,10 +168,9 @@
         $('tour-title').textContent = content.tour.title;
         renderTourDates(document.querySelector('.tour-dates-list'), content.tour.body);
 
-        const bookingEmail = content.about.bookingEmail || 'zara@ncc.ar';
         for (const booking of document.querySelectorAll('.sc-booking .booking-link, .about-section .booking-link, .tour-section .booking-link')) {
-            booking.href = 'mailto:' + bookingEmail;
-            booking.querySelector('strong').textContent = bookingEmail;
+            booking.href = '/booking/';
+            booking.querySelector('strong').textContent = 'ncc.ar/booking';
         }
     }
     async function edit(key) {
