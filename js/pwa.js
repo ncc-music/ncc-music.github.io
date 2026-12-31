@@ -51,40 +51,6 @@
         installButton.hidden = true;
     });
 
-    // Optional, keyboard-accessible quick guide. It never interrupts listening.
-    const guideButton = document.getElementById('site-guide');
-    const guide = document.getElementById('guide-dialog');
-    if (guideButton && guide) {
-        const steps = [...guide.querySelectorAll('.guide-step')];
-        const back = document.getElementById('guide-back');
-        const next = document.getElementById('guide-next');
-        const nextLabel = document.getElementById('guide-next-label');
-        const position = document.getElementById('guide-position');
-        const progress = document.getElementById('guide-progress-bar');
-        let step = 0;
-        const renderGuide = () => {
-            steps.forEach((panel, index) => { panel.hidden = index !== step; });
-            position.textContent = (step + 1) + ' / ' + steps.length;
-            progress.style.width = ((step + 1) / steps.length * 100) + '%';
-            back.disabled = step === 0;
-            nextLabel.textContent = step === steps.length - 1 ? 'Listo' : 'Siguiente';
-        };
-        guideButton.addEventListener('click', () => {
-            step = 0;
-            renderGuide();
-            if (!guide.open) guide.showModal();
-        });
-        document.getElementById('guide-close').addEventListener('click', () => guide.close());
-        guide.addEventListener('click', event => { if (event.target === guide) guide.close(); });
-        back.addEventListener('click', () => {
-            if (step > 0) { step--; renderGuide(); if (step === 0) next.focus(); }
-        });
-        next.addEventListener('click', () => {
-            if (step === steps.length - 1) guide.close();
-            else { step++; renderGuide(); }
-        });
-    }
-
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
         window.addEventListener('load', async () => {
             try {

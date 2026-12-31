@@ -910,28 +910,21 @@ html[data-skin="youtube"] .player-dock .transport-buttons .play-button:hover { b
 /* Shared home and app controls. */
 .ncc-home { grid-area:home; display:flex; align-items:center; position:relative; justify-self:start; }
 .ncc-home .brand { flex:none; }
-/* Explicit app installation and a small, standalone visitor guide. */
-.site-header :is(.install-app,.site-guide) {
+/* Explicit app installation. */
+.site-header .install-app {
     display:flex; align-items:center; justify-content:center; gap:5px; flex:none; height:42px; padding:0 6px;
     background:transparent; color:#a6c982; border:0; border-radius:5px; cursor:pointer;
     font:inherit; font-size:10px; font-weight:700; white-space:nowrap;
 }
-.site-header .site-guide { color:var(--muted); }
-.site-header :is(.install-app,.site-guide) .icon { width:23px; height:23px; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
-.site-header :is(.install-app,.site-guide):hover { color:#c2db9e; }
-.site-header :is(.install-app,.site-guide):focus-visible { outline:1px solid currentColor; outline-offset:-3px; }
+.site-header .install-app .icon { width:23px; height:23px; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.site-header .install-app:hover { color:#c2db9e; }
+.site-header .install-app:focus-visible { outline:1px solid currentColor; outline-offset:-3px; }
 .site-header .install-app-label { display:none; }
 .site-header .install-app { flex-direction:column; gap:1px; width:34px; padding:2px 0; }
 .site-header .install-app .icon { width:21px; height:21px; }
 .install-app-short { display:block; font-size:8px; letter-spacing:.06em; line-height:1; }
 html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
-@media(max-width:760px) {
-    .site-header .site-guide { width:30px; padding:0; }
-    .site-header .site-guide .icon { width:20px; height:20px; }
-    .site-header .guide-label { display:none; }
-}
 @media(max-width:370px) {
-    .site-header .site-guide { width:26px; }
     .site-header .install-app { width:30px; }
 }
 

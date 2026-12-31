@@ -183,18 +183,6 @@
         ["Enlace copiado para el sticker de Instagram.","Link copied for the Instagram sticker.","Instagram用のリンクをコピーしました。","Link für den Instagram-Sticker kopiert."],
         ["Mantené la página visible durante el recorte.","Keep this page visible while creating your clip.","動画の作成中はこのページを表示したままにしてください。","Lass diese Seite beim Erstellen deines Clips sichtbar."],
         ["Contador de visitas","Visit counter","訪問者数","Besucherzähler"],
-        ["Guía","Guide","ガイド","Guide"],
-        ["Guía de la web","Website guide","サイトガイド","Website-Guide"],
-        ["Encontrá tu próximo set","Find your next set","次のDJセットを見つけよう","Finde dein nächstes Set"],
-        ["ALL MIXES muestra todo por fecha. Elegí WARM UP para algo tranquilo, TECHNO para bailar, RAW CUTS para sesiones más cortas o FAVS para la selección destacada.","ALL MIXES shows everything by date. Choose WARM UP for a quieter mood, TECHNO for dancing, RAW CUTS for shorter sessions, or FAVS for the featured selection.","ALL MIXESは公開日順で全セットを表示します。落ち着いた音楽はWARM UP、踊りたいならTECHNO、短いセッションはRAW CUTS、おすすめはFAVSを選んでください。","ALL MIXES zeigt alle Sets nach Datum. Wähle WARM UP für eine ruhigere Stimmung, TECHNO zum Tanzen, RAW CUTS für kürzere Sessions oder FAVS für die Empfehlungen."],
-        ["Buscá y explorá","Search and explore","検索して探そう","Suchen und entdecken"],
-        ["Usá la lupa para buscar sets. En la vista principal, tocá el contador de sets para alternar entre la lista compacta y las ondas. Los álbumes agrupan las sesiones.","Use the search icon to find sets. In the main view, tap the set counter to switch between the compact list and waveforms. Albums group related sessions.","虫眼鏡でセットを検索できます。メイン画面ではセット数をタップすると、リスト表示と波形表示を切り替えられます。アルバムは関連するセッションをまとめています。","Verwende die Lupe, um Sets zu finden. Tippe in der Hauptansicht auf den Set-Zähler, um zwischen kompakter Liste und Wellenform zu wechseln. Alben fassen verwandte Sessions zusammen."],
-        ["Escuchá a tu manera","Listen your way","自分のペースで聴こう","Höre auf deine Weise"],
-        ["Tocá Play para escuchar. Deslizá sobre la onda o la barra inferior para avanzar. Tocá la portada del reproductor inferior para abrirlo en grande y ver el tracklist.","Tap Play to listen. Seek using the waveform or bottom progress bar. Tap the cover in the bottom player to expand it and see the tracklist.","再生ボタンで聴き始めましょう。波形や下部のバーで再生位置を変更できます。下部プレーヤーのカバーをタップすると拡大表示され、トラックリストも確認できます。","Tippe auf Play, um Musik zu hören. Springe mit der Wellenform oder der unteren Fortschrittsleiste zu einer Stelle. Tippe auf das Cover im unteren Player, um ihn zu erweitern und die Tracklist zu sehen."],
-        ["Guardá y compartí","Save and share","保存・共有しよう","Speichern und teilen"],
-        ["El corazón indica que te gusta un set y la estrella lo guarda como favorito en tu navegador. Con Compartir podés enviar el enlace o crear un fragmento para redes.","Tap the heart to like a set and the star to save it as a favorite in your browser. Use Share to send the link or create a clip for social media.","ハートでいいね、星でブラウザーにお気に入り登録できます。共有からリンクを送ったり、SNS用のクリップを作成したりできます。","Tippe auf das Herz, wenn dir ein Set gefällt, und auf den Stern, um es im Browser als Favorit zu speichern. Teile den Link oder erstelle einen Clip für soziale Netzwerke."],
-        ["Tené NCC siempre a mano","Keep NCC close","NCCをいつでも手元に","NCC immer griffbereit"],
-        ["Instalá NCC con el botón APP para abrirlo desde tu pantalla de inicio o escritorio. En el menú principal también encontrás tracklists, fechas y más sobre CARDÚ.","Install NCC with the APP button to open it from your home screen or desktop. The main menu also has tracklists, tour dates, and more about CARDÚ.","APPボタンでNCCをインストールして、ホーム画面やデスクトップから開けます。メインメニューにはトラックリスト、出演日程、CARDÚの情報もあります。","Installiere NCC über die APP-Schaltfläche, um es vom Startbildschirm oder Desktop zu öffnen. Im Hauptmenü findest du außerdem Tracklists, Tourdaten und mehr über CARDÚ."],
         ["Anterior","Back","戻る","Zurück"],
         ["Siguiente","Next","次へ","Weiter"],
         ["Listo","Done","完了","Fertig"],
@@ -318,7 +306,7 @@
         '.destination-label','.share-action-label','.share-copy-primary span','.share-native span','.share-section-label','#share-dialog h2','#share-status','#share-status a',
         '.ig-facebook','.ig-save','.ig-open','.ig-note','.ig-tip','.ig-transfer p','.waveform-comment-more','[role="status"]','#player-mode',
         '#expanded-tracklist-empty','#install-dialog h2','#install-dialog p','#player-message',
-        '.ig-shortcut span','.ig-cue-label','.guide-label','.install-app-label','#guide-dialog h2','#guide-dialog h3','#guide-dialog p','#guide-next-label',
+        '.ig-shortcut span','.ig-cue-label','.install-app-label',
         '.expanded-waveform-heading time','#comment-list time','.waveform-status','#comment-status'
     ].join(',');
     const selector = controls + ',[title],[placeholder],[aria-label],[alt]';

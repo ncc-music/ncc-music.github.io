@@ -747,24 +747,6 @@ main { padding-bottom: calc(var(--dock-height) + 64px); }
 .install-dialog { width: min(480px, calc(100% - 24px)); }
 .install-dialog > p { color: var(--text); line-height: 1.65; }
 .install-dialog .install-dialog-note { margin-top: 14px; color: var(--muted); font-size: 14px; }
-.guide-dialog { width:min(450px,calc(100% - 24px)); padding:22px; }
-.guide-dialog .dialog-heading { margin-bottom:18px; }
-.guide-progress { display:flex; align-items:center; gap:12px; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
-.guide-progress-track { flex:1; height:3px; background:var(--line); border-radius:3px; overflow:hidden; }
-.guide-progress-track span { display:block; height:100%; width:20%; background:var(--accent); transition:width .2s ease; }
-.guide-content { padding:24px 0 15px; min-height:210px; }
-.guide-step .guide-step-icon { width:34px; height:34px; color:var(--accent); stroke-width:1.5; margin-bottom:13px; }
-.guide-step h3 { margin:0 0 10px; font-size:21px; color:var(--text); }
-.guide-step p { margin:0; color:var(--muted); font-size:14px; line-height:1.65; }
-.guide-actions { display:flex; justify-content:space-between; gap:12px; align-items:center; padding-top:16px; border-top:1px solid var(--line); }
-.guide-actions button { min-height:40px; padding:8px 14px; border-radius:4px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
-.guide-back { border:1px solid var(--line); background:transparent; color:var(--text); }
-.guide-back:disabled { opacity:.35; cursor:default; }
-.guide-next { display:flex; align-items:center; gap:12px; border:1px solid var(--accent); background:var(--accent); color:#111; }
-.guide-next .icon { width:17px; height:17px; }
-@media(prefers-reduced-motion:reduce) { .guide-progress-track span { transition:none; } }
-@media(max-width:400px) { .guide-dialog { padding:18px; } .guide-content { min-height:220px; padding-top:19px; } }
-
 #edit-dialog .dialog-heading { margin-bottom: 12px; }
 #audio-replacement { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #ffffff26; }
 #choose-audio { width: 100%; min-height: 48px; margin: 0; gap: 10px; font-size: 16px; font-weight: 700; background: var(--accent); color: #111; border-radius: 8px; }
