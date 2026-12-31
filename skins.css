@@ -2257,6 +2257,40 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .nns-toolbar-actions .skin-choices { top:calc(100% + 5px); right:0; }
 }
 
+
+/* Mobile PRO: keep all five social destinations in the top utility row. */
+html:not([data-layout="nns"]) .site-header .nns-mobile-network { display:none; }
+@media(max-width:960px) {
+    [data-layout="nns"] .site-header:has(.skin-control) {
+        grid-template-columns:max-content minmax(0,1fr) max-content;
+    }
+    [data-layout="nns"] .site-header .social-links {
+        display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); justify-self:center;
+        width:100%; max-width:400px; min-width:0;
+    }
+    [data-layout="nns"] .site-header .social-links .header-quality { display:none !important; }
+    [data-layout="nns"] .site-header .social-btn {
+        width:100%; min-width:0; min-height:0; padding:0; height:36px;
+    }
+    [data-layout="nns"] .site-header .social-btn img {
+        width:clamp(22px,7vw,32px); height:clamp(22px,7vw,32px); max-width:100%; opacity:.88;
+    }
+    [data-layout="nns"] .site-header .social-btn:is(:hover,:focus-visible) img { opacity:1; }
+    [data-layout="nns"] .site-header:has(#matrix-admin:not([hidden])) .ncc-home { padding-right:24px; }
+    [data-layout="nns"] .sc-networks { display:none; }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-contact { margin-bottom:10px; }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-booking { margin:0; }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-booking .sc-booking-link,
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow,
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow:is(:visited,:hover,:focus-visible) {
+        width:100%; min-height:64px; padding:11px 16px; gap:10px;
+        box-sizing:border-box; border-color:#505050; border-radius:4px;
+    }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow { margin:0 0 18px; }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-booking .sc-booking-link:is(:hover,:focus-visible),
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow:is(:hover,:focus-visible) { border-color:var(--accent); }
+}
+
 /* Compact tracklists: show up to eighteen songs without a window scrollbar. */
 .ncc-notepad-text { overflow-x:hidden; overflow-y:hidden; }
 .ncc-notepad-scrolling .ncc-notepad-text { overflow-y:auto; scrollbar-gutter:stable; }
