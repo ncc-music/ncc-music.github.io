@@ -826,6 +826,7 @@
             list.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h8M3 6h1M3 12h1M3 18h1"/></svg>';
             list.setAttribute('aria-label','Ver tracklist');
             list.title = 'Ver tracklist';
+            list.append(node('span','nns-list-action-label','Tracklist'));
             if (album) credit.append(node('small','nns-list-album',album.title));
         }
         actions.append(list);
@@ -1027,6 +1028,12 @@
             const feed = node('div', grid ? 'skin-grid' : compact ? 'skin-feed nns-compact-list' : 'skin-feed');
             waveObserver.disconnect();
             stopArtwork(active,true); tracksByKey.clear(); active = null;
+            if (compact) {
+                const heading = node('div','nns-list-head');
+                heading.setAttribute('aria-hidden','true');
+                for (const label of ['Set / opciones','Artista / fecha','Reproducciones / etiquetas','Duración']) heading.append(node('span','',label));
+                feed.append(heading);
+            }
             for (const item of ordered) feed.append(entry(item, grid, compact));
             container.append(feed, empty);
             filter();
