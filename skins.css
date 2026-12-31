@@ -2206,6 +2206,11 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
         display:flex; flex:0 0 auto; flex-direction:row; align-items:center; align-self:center;
         height:48px; gap:3px; margin:0; padding:0 8px; z-index:2;
     }
+    [data-layout="nns"] .skin-info .sc-pro {
+        transform:none; font:800 16px/1.05 system-ui,Arial,sans-serif; letter-spacing:.035em;
+        padding:4px 10px 4px 7px; gap:6px; white-space:nowrap;
+    }
+    [data-layout="nns"] .skin-info .sc-pro svg { width:17px; height:17px; flex:none; }
     [data-layout="nns"] .nns-desktop-controls .brand { flex:0 0 42px; width:42px; height:42px; margin:0; }
     [data-layout="nns"] .nns-desktop-controls .main-nav #matrix-admin { position:static; flex:0 0 32px; width:32px; height:32px; margin:0 8px 0 0; }
     [data-layout="nns"] .nns-desktop-controls .main-nav {
