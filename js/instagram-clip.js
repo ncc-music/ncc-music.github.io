@@ -63,7 +63,7 @@
         return scan(0,buffer.byteLength,0);
     }
     const inks = {ncc:'#86a969', mustard:'#bf9e53'};
-    const layouts = {cover:'COVER',noir:'NOIR',signal:'SIGNAL'};
+    const layouts = {cover:'COVER',noir:'NOIR',signal:'SIGNAL',archive:'ARCHIVE',paper:'PAPER',club:'CLUB'};
     const safeLayout = value => Object.hasOwn(layouts,value) ? value : 'cover';
 
     // Choose a balanced line break without ever truncating the set name.
@@ -89,101 +89,129 @@
         ctx.drawImage(image,x+(size-w)/2,y+(size-h)/2,w,h);
     }
 
-    // Three distinct editorial formats, derived from NCC.AR's palette and diagonal profile artwork.
+    // Six independently composed 9:16 sleeves, with text inside the social-video safe area.
     const sleeveSpecs = {
-        cover:  { waveY:930, clockY:991, cursor:100, scale:1, bars:100 },
-        noir:   { waveY:942, clockY:991, cursor:52,  scale:.65, bars:100 },
-        signal: { waveY:665, clockY:810, cursor:224, scale:2.9, bars:100 }
+        cover:   { waveY:930, clockY:993, cursor:100, scale:.9, bars:100 },
+        noir:    { waveY:934, clockY:993, cursor:76, scale:.7, bars:100, mono:true },
+        signal:  { waveY:701, clockY:840, cursor:208, scale:2.65, bars:100 },
+        archive: { waveY:930, clockY:993, cursor:86, scale:.9, bars:100 },
+        paper:   { waveY:941, clockY:1000, cursor:80, scale:.85, bars:100, light:true },
+        club:    { waveY:944, clockY:1000, cursor:82, scale:.9, bars:100 }
     };
     function printEdition(track,image,ink,layout) {
         const layer = document.createElement('canvas');
         layer.width = 720; layer.height = 1280;
         const ctx = layer.getContext('2d'), accent = inks[ink] || inks.ncc;
+        const dark = '#101210', white = '#f1f0eb', mono = 'ui-monospace,monospace';
         const rect = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
         const text = (value,x,y,size,color,weight=700,align='left',family='Arial,Helvetica,sans-serif') => {
             ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillStyle=color;
             ctx.font=weight+' '+size+'px '+family;
             ctx.fillText(value,x,y);
         };
-        function polygon(points,color) {
-            ctx.fillStyle=color; ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath(); ctx.fill();
-        }
-        function printInk(points,bounds,color) {
-            polygon(points,color);
-            ctx.save(); ctx.beginPath();
-            points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-            ctx.closePath(); ctx.clip();
-            const [x,y,w,h]=bounds;
-            for(let j=y;j<y+h;j+=5) for(let i=x;i<x+w;i+=5) {
-                const n=((i*13+j*17)%23);
-                if(n<16) rect(i,j,1.15,1.15,n<7?'#00000035':'#00000065');
-            }
-            ctx.restore();
-        }
-        function frame(x,y,size,color) {
+        function frame(x,y,size,color='#454841',mat='#0a0b0a') {
             rect(x-1,y-1,size+2,size+2,color);
-            rect(x,y,size,size,'#080908');
+            rect(x,y,size,size,mat);
             printCover(ctx,image,x,y,size);
         }
-        function title(x,centerY,width,maxSize,maxHeight,weight=800,color='#f2f3ef') {
+        function title(x,centerY,width,maxSize,maxHeight,weight=800,color=white,align='left') {
             const name=String(track.name || 'DJ SET');
             ctx.font=weight+' '+maxSize+'px Arial,Helvetica,sans-serif';
             const lines=titleLines(ctx,name,width);
             const widest=Math.max(1,...lines.map(line=>ctx.measureText(line).width));
-            const size=Math.floor(Math.min(maxSize,maxSize*width/widest,maxHeight/(lines.length*1.1)));
+            const size=Math.max(1,Math.floor(Math.min(maxSize,maxSize*width/widest,maxHeight/(lines.length*1.1))));
             const lineHeight=size*1.12;
-            lines.forEach((line,i)=>text(line,x,centerY+(i-(lines.length-1)/2)*lineHeight,size,color,weight));
+            lines.forEach((line,i)=>text(line,x,centerY+(i-(lines.length-1)/2)*lineHeight,size,color,weight,align));
         }
-        const spec=sleeveSpecs[layout];
-        rect(0,0,720,1280,layout==='noir'?'#090909':'#111211');
-
+        const rule = (y,color='#323631') => rect(60,y,600,1,color);
+        function heading(color=white,small='#aaaFA6') {
+            text('CARDÚ',60,168,48,color,900);
+            text('DJ SET',660,168,19,small,650,'right',mono);
+        }
+        function footer(y=1052,color=accent,small='#b6b9b0') {
+            text('FULL SET',60,y,19,small,650,'left',mono);
+            text('NCC.AR',660,y,42,color,900,'right');
+        }
+        rect(0,0,720,1280,dark);
         if(layout==='cover') {
-            // Record sleeve: the NCC print colour is the whole composition, not a small badge.
-            rect(0,0,720,1280,'#101110');
-            printInk([[0,0],[720,0],[720,692],[604,788],[0,788]],[0,0,720,788],accent);
-            polygon([[0,0],[212,0],[0,228]],'#111211');
-            polygon([[238,0],[260,0],[0,274],[0,250]],'#111211');
-            polygon([[720,573],[720,598],[537,788],[513,788]],'#111211');
-            text('CARDÚ',660,161,72,'#111211',900,'right');
-            rect(64,204,592,2,'#10111066');
-            frame(94,234,532,'#101110');
-            title(60,835,600,55,94,850);
-            rect(60,885,600,1,'#ffffff22');
-            rect(60,1014,600,1,'#ffffff30');
-            text('FULL SET',60,1047,18,'#c6c8c1',700,'left','ui-monospace,monospace');
-            text('NCC.AR',660,1047,46,accent,900,'right');
+            // Independent-label release artwork: generous margins and one restrained colour.
+            rect(0,0,720,1280,'#101210');
+            rect(60,126,600,3,accent);
+            heading();
+            frame(95,216,530,'#585d54');
+            title(60,821,600,62,108,850);
+            rule(879); rule(1020);
+            footer();
         } else if(layout==='noir') {
-            // Monochrome exhibition poster: the set title is the artwork's headline.
+            // Gallery poster: oversized title, asymmetric artwork and monochrome typography.
             rect(0,0,720,1280,'#080808');
-            rect(60,137,600,2,'#eeeeea');
-            text('CARDÚ',60,179,42,'#f4f4f0',850);
-            title(60,323,600,110,208,900);
-            rect(60,437,600,1,'#eeeeea');
-            frame(264,470,396,'#3b3b3b');
-            rect(60,470,2,396,'#deded8');
-            text('FULL SET',76,779,18,'#a4a4a0',700,'left','ui-monospace,monospace');
-            text('NCC.AR',76,824,40,'#eeeeea',900);
-            rect(60,899,600,1,'#555555');
-            rect(60,1021,600,1,'#555555');
-        } else {
-            // Signal poster: compact set listing and a large, live waveform as the visual hero.
-            printInk([[0,0],[720,0],[720,1280],[0,1280]],[0,0,720,1280],accent);
-            polygon([[0,0],[200,0],[0,200]],'#111211');
-            polygon([[0,218],[218,0],[242,0],[0,242]],'#111211');
-            rect(34,119,652,772,'#111211');
-            rect(60,148,600,2,accent);
-            text('CARDÚ',60,189,48,'#f4f5f1',900);
-            frame(60,244,228,'#4a4e45');
-            title(315,358,345,53,190,850);
-            rect(60,506,600,1,'#ffffff38');
-            for(let x=60;x<=660;x+=60) rect(x,541,1,244,'#ffffff13');
-            rect(60,553,600,1,'#ffffff19');
-            rect(60,777,600,1,'#ffffff19');
-            rect(60,855,600,1,'#ffffff38');
-            text('FULL SET',60,943,24,'#111211',700,'left','ui-monospace,monospace');
-            text('NCC.AR',60,1016,108,'#111211',900);
-            polygon([[720,1010],[720,1118],[558,1280],[450,1280]],'#111211');
-            polygon([[720,1140],[720,1164],[604,1280],[580,1280]],'#111211');
+            rule(127,'#d8d8d4');
+            text('CARDÚ',60,169,44,white,850);
+            title(60,315,600,112,202,900);
+            rule(434,'#d8d8d4');
+            frame(240,451,420,'#777772','#080808');
+            rect(60,451,2,420,'#d8d8d4');
+            text('FULL SET',77,785,18,'#a0a09c',650,'left',mono);
+            text('NCC.AR',77,827,38,white,900);
+            rule(887,'#444'); rule(1020,'#444');
+        } else if(layout==='signal') {
+            // Mastering-room aesthetic: the audio waveform is the hero, not an ornamental strip.
+            rect(0,0,720,1280,'#101510');
+            rect(60,127,8,72,accent);
+            text('CARDÚ',83,164,47,white,900);
+            text('DJ SET',660,163,18,'#b0b6a9',650,'right',mono);
+            rule(204,'#455044');
+            frame(60,240,258,'#4b5548');
+            title(344,365,316,54,210,850);
+            rule(519,'#455044');
+            rect(60,552,600,300,'#0a0e0b');
+            for(let x=60;x<=660;x+=60) rect(x,572,1,240,'#263027');
+            for(let y=581;y<=821;y+=40) rect(60,y,600,1,'#263027');
+            rect(60,552,600,2,accent);
+            rule(877,'#455044');
+            text('FULL SET',60,946,20,'#b5baaf',650,'left',mono);
+            text('NCC.AR',60,1018,96,accent,900);
+        } else if(layout==='archive') {
+            // Record-collector obi sleeve: a narrow vertical colour band and unmodified art.
+            rect(0,0,720,1280,'#181b18');
+            rule(127,'#535851');
+            text('DJ SET',60,167,22,white,700,'left',mono);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(track.date || '')) text(track.date,660,167,18,'#b5b9b0',650,'right',mono);
+            frame(60,216,480,'#686e64');
+            rect(540,216,120,480,accent);
+            ctx.save();
+            ctx.translate(600,456);
+            ctx.rotate(-Math.PI/2);
+            text('CARDÚ',0,0,80,dark,900,'center');
+            ctx.restore();
+            rect(60,696,600,3,accent);
+            title(60,787,600,72,140,850);
+            rule(876,'#565a53'); rule(1020,'#565a53');
+            footer(1052,white,'#b5b9b0');
+        } else if(layout==='paper') {
+            // Printed programme: warm off-white paper and dark ink, deliberately different from the dark website.
+            const paper='#ece9e1', printed='#1b211b', muted='#62665d';
+            rect(0,0,720,1280,paper);
+            rect(60,126,600,2,printed);
+            heading(printed,muted);
+            title(60,254,600,76,126,900,printed);
+            frame(105,333,510,'#343a32','#171917');
+            rule(867,'#b5b8ad'); rule(1024,'#b5b8ad');
+            rect(60,1040,7,32,ink==='mustard'?'#74591b':'#405d32');
+            text('FULL SET',80,1056,19,muted,650,'left',mono);
+            text('NCC.AR',660,1056,42,printed,900,'right');
+        } else if(layout==='club') {
+            // Nightclub flyer: an edge-to-edge field, oversized artwork and a bold typographic footer.
+            rect(0,0,720,1280,'#080a09');
+            rect(0,120,720,620,accent);
+            rect(50,120,620,620,'#080a09');
+            printCover(ctx,image,65,135,590);
+            rect(0,740,720,7,accent);
+            title(60,831,600,81,144,900);
+            rule(906,'#3b473a'); rule(1025,'#3b473a');
+            text('CARDÚ',60,1061,50,white,900);
+            text('FULL SET',660,1044,16,'#b5b9b0',650,'right',mono);
+            text('NCC.AR',660,1076,39,accent,900,'right');
         }
         return layer;
     }
@@ -192,6 +220,10 @@
         layout=safeLayout(layout);
         const spec=sleeveSpecs[layout], layer=printEdition(track,image,ink,layout), screen=canvas.getContext('2d');
         const accent=inks[ink] || inks.ncc, peaks=track.peaks || [], count=spec.bars;
+        const played=spec.light ? (ink==='mustard'?'#74591b':'#405d32') : spec.mono ? '#f1f0eb' : accent;
+        const unplayed=spec.light ? '#aeb1a6' : spec.mono ? '#62625f' : '#667064';
+        const ruleColor=spec.light ? '#c3c6ba' : '#ffffff17';
+        const endColor=spec.light ? '#5f665b' : '#bfc3ba';
         let cachedFrom,cachedLength,bars;
         return (fraction,bins,from=start,length=seconds) => {
             fraction=Math.max(0,Math.min(1,fraction || 0));
@@ -209,19 +241,19 @@
                 });
             }
             screen.drawImage(layer,0,0);
-            const x0=60,baseline=spec.waveY,barWidth=layout==='noir'?2:3;
-            screen.fillStyle='#ffffff13'; screen.fillRect(x0,baseline,600,1);
+            const x0=60,baseline=spec.waveY,barWidth=spec.mono?2:3;
+            screen.fillStyle=ruleColor; screen.fillRect(x0,baseline,600,1);
             bars.forEach((height,i)=>{
                 const amplitude=peaks.length ? height : 2+Math.round((bins?.[i+2]||0)/255*34);
                 const h=Math.max(2,Math.round(amplitude*spec.scale));
-                screen.fillStyle=i<fraction*count?(layout==='noir'?'#f4f4f0':accent):layout==='noir'?'#646464':'#777d72';
+                screen.fillStyle=i<fraction*count?played:unplayed;
                 screen.fillRect(x0+i*6,baseline-h,barWidth,h*2);
             });
-            screen.fillStyle=layout==='noir'?'#f4f4f0':accent;
+            screen.fillStyle=played;
             screen.fillRect(x0+fraction*596,baseline-spec.cursor/2,2,spec.cursor);
             screen.font='600 '+(layout==='signal'?32:19)+'px ui-monospace,monospace'; screen.textBaseline='middle';
-            screen.textAlign='left'; screen.fillStyle=layout==='noir'?'#f4f4f0':accent; screen.fillText(time(from+fraction*length),60,spec.clockY);
-            screen.textAlign='right'; screen.fillStyle='#c4c7c0'; screen.fillText(time(from+length),660,spec.clockY);
+            screen.textAlign='left'; screen.fillStyle=played; screen.fillText(time(from+fraction*length),60,spec.clockY);
+            screen.textAlign='right'; screen.fillStyle=endColor; screen.fillText(time(from+length),660,spec.clockY);
         };
     }
 
@@ -243,7 +275,7 @@
         return '#ig=' + fields.join(',');
     }
     function readClip(hash) {
-        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(ncc|mustard|acid|heat|ice)(?:,(cover|noir|signal))?)?$/.exec(hash);
+        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(ncc|mustard|acid|heat|ice)(?:,(cover|noir|signal|archive|paper|club))?)?$/.exec(hash);
         if (!m || +m[3] < minimum || +m[3] > maximum) return null;
         try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3], ink:m[5] === 'mustard' || m[5] === 'heat' ? 'mustard' : 'ncc', layout:safeLayout(m[6]) }; }
         catch { return null; }
@@ -367,7 +399,12 @@
         const layoutButtons = Object.entries(layouts).map(([value,label]) => {
             const button = document.createElement('button');
             button.type = 'button'; button.dataset.layout = value;
-            button.textContent = label;
+            button.setAttribute('aria-label', label);
+            const thumbnail = document.createElement('canvas');
+            thumbnail.width = 72; thumbnail.height = 128;
+            thumbnail.setAttribute('aria-hidden','true');
+            const name = document.createElement('span'); name.textContent = label;
+            button.append(thumbnail,name);
             button.onclick = () => {
                 if (value === layout || (operation && !operation.quick)) return;
                 const restart = operation?.quick || (file && instagram && shareable && !bridge);
@@ -464,8 +501,21 @@
             canvas.hidden = false;
             generate.hidden = false;
         }
-        let printed, printedImage, printedInk, printedLayout;
+        let printed, printedImage, printedInk, printedLayout, thumbnailImage, thumbnailInk;
+        function refreshThumbnails() {
+            if (thumbnailImage === image && thumbnailInk === ink) return;
+            thumbnailImage = image; thumbnailInk = ink;
+            const buffer = document.createElement('canvas');
+            buffer.width = 720; buffer.height = 1280;
+            for (const button of layoutButtons) {
+                const thumb = button.querySelector('canvas');
+                drawCard(buffer,track,image,start,seconds,ink,button.dataset.layout)(.42);
+                thumb.getContext('2d').drawImage(buffer,0,0,thumb.width,thumb.height);
+            }
+            buffer.width = 1; buffer.height = 1;
+        }
         function draw() {
+            refreshThumbnails();
             if (!printed || printedImage !== image || printedInk !== ink || printedLayout !== layout) {
                 printed = drawCard(canvas,track,image,start,seconds,ink,layout);
                 printedImage = image;

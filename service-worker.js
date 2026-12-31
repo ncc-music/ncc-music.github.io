@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v259`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v260`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261230noguide',
-    '/skins.css?v=20261231searchcenter',
+    '/skins.css?v=20261231clipstudio',
     '/js/sc-language.js?v=20261231palettes',
     '/js/skins.js?v=20261231tracklist6',
     '/assets/app-icons/icon-192-v2.png',
@@ -33,7 +33,7 @@ const APP_SHELL = [
     '/js/gdrive-player.js?v=20261230audio-de',
     '/js/detail-waveform.js?v=20261228emoji',
     '/js/tracklist-search.js?v=20260921b',
-    '/js/instagram-clip.js?v=20261230sleeves2',
+    '/js/instagram-clip.js?v=20261231clipstudio',
     '/js/sets.js?v=20261231insights',
     '/js/content.js?v=20261231bookinggray',
     '/js/visits.js?v=20261231insights',

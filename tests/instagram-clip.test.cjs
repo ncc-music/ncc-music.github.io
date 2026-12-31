@@ -190,3 +190,28 @@ test('MP4 audio check skips media payloads for long exports', async () => {
     assert.equal(await checkAudio(new Blob([media,track])),true);
     assert.equal(await checkAudio(new Blob([media])),false);
 });
+
+test('all six editorial layouts preserve cover artwork, titles and clip-link selections', () => {
+    const layouts = ['cover','noir','signal','archive','paper','club'];
+    for (const layout of layouts) {
+        const text = [], images = [];
+        const layer = new Proxy({
+            measureText(value) { return { width: value.length * 24 }; },
+            fillText(value) { text.push(value); },
+            drawImage(...args) { images.push(args); }
+        }, { get(target,key) { return target[key] ?? (()=>{}); } });
+        const screen = new Proxy({ fillText(value) { text.push(value); } },
+            { get(target,key) { return target[key] ?? (()=>{}); } });
+        const {drawCard,clipHash,readClip} = setup(null,{ createElement:()=>({ getContext:()=>layer }) });
+        const name = 'RAW CUT / INDUSTRIAL TECHNO SESSION';
+        const cover = { naturalWidth:640,naturalHeight:640 };
+        const paint = drawCard({getContext:()=>screen},{name,duration:1200,peaks:[.1,.7,.4]},cover,240,20,'ncc',layout);
+        paint(.5);
+        assert.equal(images.length,1,layout);
+        assert.equal(images[0][0],cover);
+        assert.ok(text.includes('CARDÚ')&&text.includes('NCC.AR')&&text.includes('FULL SET'),layout);
+        assert.ok(text.join(' ').includes(name),layout);
+        assert.ok(text.includes('04:10')&&text.includes('04:20'),layout);
+        assert.equal(readClip(clipHash('raw-cut','reel',240,20,'mustard',layout)).layout,layout);
+    }
+});

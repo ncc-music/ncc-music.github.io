@@ -1817,14 +1817,20 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 /* Moment sharing: three visual treatments, one real-time preview and export. */
 .ig-clip .ig-layouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .ig-clip .ig-layouts button {
-    display:flex; align-items:center; justify-content:center; min-width:0; min-height:35px;
-    padding:5px 3px; gap:5px; color:#bbb; background:#111; border:1px solid #373737;
-    border-radius:4px; font:650 10px/1.2 system-ui,sans-serif; letter-spacing:.04em;
+    display:flex; align-items:center; justify-content:flex-start; min-width:0; min-height:62px;
+    padding:4px 6px; gap:6px; text-align:left; color:#c6c8c3; background:#141614;
+    border:1px solid #3b4039; border-radius:4px; font:650 10px/1.2 system-ui,sans-serif;
+    letter-spacing:.02em;
 }
-.ig-clip .ig-layouts button::before { content:""; flex:none; width:13px; height:19px; border:1px solid #5e625b; border-radius:2px; background:linear-gradient(140deg,#0a0a0a 45%,#78915e 46% 54%,#20231f 55%); }
-.ig-clip .ig-layouts [data-layout="noir"]::before { background:linear-gradient(#101010 27%,#b7b7b7 28% 34%,#151515 35% 77%,#777 78% 82%,#101010 83%); }
-.ig-clip .ig-layouts [data-layout="signal"]::before { background:repeating-linear-gradient(135deg,#151914 0 3px,#798e62 3px 4px,#161916 4px 7px); }
-.ig-clip .ig-layouts [aria-pressed="true"] { color:var(--clip-green); border-color:var(--clip-green); background:#192019; }
+.ig-clip .ig-layouts button canvas {
+    display:block; flex:none; width:30px; height:auto; aspect-ratio:9/16;
+    background:#090909; border:1px solid #ffffff18; border-radius:2px;
+}
+.ig-clip .ig-layouts button span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.ig-clip .ig-layouts [aria-pressed="true"] {
+    color:var(--clip-green); border-color:var(--clip-green); background:#20251e;
+}
+.ig-clip .ig-layouts button:focus-visible { outline:1px solid var(--clip-green); outline-offset:2px; }
 .expanded-set-metrics .expanded-moment {
     display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:5px 9px; margin-right:auto;
     color:var(--accent); background:#ffffff04; border:1px solid var(--line); border-radius:4px;
@@ -1833,8 +1839,10 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 .expanded-set-metrics .expanded-moment .icon { width:15px; height:15px; flex:none; }
 .expanded-set-metrics .expanded-moment:hover { border-color:var(--accent); }
 @media(max-width:540px) {
-    .ig-clip .ig-layouts button { min-height:31px; font-size:9px; }
-    .ig-clip .ig-layouts button::before { height:15px; width:10px; }
+    .ig-clip .ig-layouts { gap:4px; }
+    .ig-clip .ig-layouts button { min-height:49px; padding:3px; gap:4px; font-size:9px; }
+    .ig-clip .ig-layouts button canvas { width:23px; }
+    .ig-clip .ig-art { width:min(37vw,19dvh); }
 }
 /* Desktop editorial routes use the same width and visual scale as SETS. */
 @media(min-width:961px) {
@@ -2070,17 +2078,7 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 .ncc-notepad-number { color:#94968e; font-variant-numeric:tabular-nums; }
 @media(hover:none), (pointer:coarse) { .ncc-tracklist-notepad { display:none; } }
 
-/* Simplified duration choices and sleeve previews matching the final NCC prints. */
+/* Simplified duration choices. */
 .ig-clip .ig-length { grid-template-columns:minmax(0,1fr); }
 .ig-clip .ig-presets { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.ig-clip .ig-layouts [data-layout="cover"]::before {
-    background:linear-gradient(145deg,transparent 56%,#86a969 57% 78%,transparent 79%) top/100% 30% no-repeat,
-      linear-gradient(#101210 19%,#797c76 20% 67%,#101210 68% 100%);
-}
-.ig-clip .ig-layouts [data-layout="noir"]::before {
-    background:linear-gradient(#080808 14%,#51554f 15% 67%,#080808 68% 89%,#deded8 90% 92%,#080808 93%);
-}
-.ig-clip .ig-layouts [data-layout="signal"]::before {
-    background:linear-gradient(90deg,#555851 0 67%,#86a969 68% 100%) center/85% 47% no-repeat,
-      linear-gradient(#111211 0 30%,#222521 31% 82%,#111211 83%);
-}
+
