@@ -1837,19 +1837,31 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     .ig-clip .ig-layouts button { min-height:31px; font-size:9px; }
     .ig-clip .ig-layouts button::before { height:15px; width:10px; }
 }
-/* Text-led desktop pages have a consistent, quieter editorial scale than SETS. */
+/* Desktop editorial routes use the same width and visual scale as SETS. */
 @media(min-width:961px) {
-    [data-layout="nns"] #main-content :is(.about-section,.tracklists-section,.tour-section,.manifesto-section) {
-        width:min(100%,750px); max-width:750px; margin-inline:auto;
-        --row-inset:15px; --row-gap:16px;
+    [data-layout="nns"] #main-content:has(:is(#about-section,#tracklists-section,#tour-section,#manifesto-section):not([hidden])) {
+        max-width:1240px; padding-top:32px;
     }
-    [data-layout="nns"] :is(.booking-heading > h2,.tracklists-section > h2) { font-size:27px; }
-    [data-layout="nns"] :is(.tour-month-name,.archive-month,.about-subtitle) { font-size:15px; }
-    [data-layout="nns"] :is(.tour-date-row,.tracklist-record summary,.about-profile) { padding-block:13px; }
-    [data-layout="nns"] :is(.tour-date-value,.tracklist-record-date) { font-size:13px; }
-    [data-layout="nns"] :is(.tour-date-title,.tracklist-record-title,.about-copy p,.tour-date-copy) { font-size:14px; }
-    [data-layout="nns"] .about-profile { grid-template-columns:minmax(0,1fr) min(30%,185px); }
-    [data-layout="nns"] .manifesto-section article > p:not(.manifesto-author) { font-size:16px; line-height:1.8; }
+    [data-layout="nns"] #main-content :is(.about-section,.tracklists-section,.tour-section,.manifesto-section) {
+        width:100%; max-width:none; margin-inline:auto;
+        --row-inset:22px; --row-gap:24px; --date-width:minmax(132px,170px);
+    }
+    [data-layout="nns"] #main-content:has(#manifesto-section:not([hidden])) .page-heading { max-width:none; }
+    [data-layout="nns"] :is(.booking-heading > h2,.tracklists-section > h2) { font-size:32px; }
+    [data-layout="nns"] :is(.tour-month-name,.archive-month,.about-subtitle) { font-size:19px; }
+    [data-layout="nns"] :is(.tour-date-row,.tracklist-record summary,.about-profile) { padding-block:22px; }
+    [data-layout="nns"] :is(.tour-date-value,.tracklist-record-date) { font-size:16px; }
+    [data-layout="nns"] :is(.tour-date-title,.tracklist-record-title) { font-size:19px; }
+    [data-layout="nns"] :is(.about-copy p,.tour-date-copy,.tracklist-record-body .set-tracklist) { font-size:17px; }
+    [data-layout="nns"] :is(.tour-date-note,.tracklist-record-meta,.tour-month-note,.tracklist-search-status) { font-size:14px; }
+    [data-layout="nns"] .tracklist-search input { min-height:52px; font-size:17px; }
+    [data-layout="nns"] .about-profile { grid-template-columns:minmax(0,1fr) min(30%,260px); }
+    [data-layout="nns"] .manifesto-section article > p:not(.manifesto-author) { font-size:18px; line-height:1.8; max-width:92ch; }
+}
+@media(min-width:1101px) {
+    [data-layout="nns"] #main-content:has(:is(#about-section,#tracklists-section,#tour-section,#manifesto-section):not([hidden])) {
+        width:93.5%; max-width:1560px; padding-inline:0; margin-inline:auto;
+    }
 }
 
 /* Keep the mobile cloud shortcut, with a clear follow button inside its open panel. */
