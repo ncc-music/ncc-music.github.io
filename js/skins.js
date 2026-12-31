@@ -806,14 +806,19 @@
         noteText.replaceChildren();
         if (lines.length) {
             lines.forEach((line,index) => {
-                if (index) noteText.append(document.createTextNode('\n'));
+                const row = node('span','ncc-notepad-row');
                 const number = node('span','ncc-notepad-number',String(index + 1).padStart(2,'0') + '. ');
                 const text = String(line || '').replace(/^\s*\d+[.)\-]?\s+/, '');
-                const parts = text.match(/^(.+?)(\s+[-–—]\s+)(.+)$/);
-                noteText.append(number);
+                // Keep trailing parenthetical credits intact, but separate them when a row is too wide.
+                const suffix = text.match(/(\s+\((?:[^()]|\([^()]*\))*\))+\s*$/);
+                const main = suffix ? text.slice(0,suffix.index) : text;
+                const parts = main.match(/^(.+?)(\s+[-–—]\s+)(.+)$/);
+                row.append(number);
                 if (parts) {
-                    noteText.append(node('strong','tracklist-artist',parts[1]),document.createTextNode(parts[2] + parts[3]));
-                } else noteText.append(document.createTextNode(text));
+                    row.append(node('strong','tracklist-artist',parts[1]),document.createTextNode(parts[2] + parts[3]));
+                } else row.append(document.createTextNode(main));
+                if (suffix) row.append(node('span','ncc-notepad-extra',suffix[0]));
+                noteText.append(row);
             });
         } else noteText.textContent = ({
             es:'Todavía no hay un tracklist publicado para este set.',
@@ -830,10 +835,16 @@
         const useBelow = below >= 260 || below >= above;
         const availableWidth = innerWidth - 24;
         noteText.style.fontSize = '';
-        note.style.width = Math.min(560, availableWidth) + 'px';
+        note.style.width = Math.min(520, availableWidth) + 'px';
         note.style.maxHeight = Math.max(100, Math.min(540, useBelow ? below : above)) + 'px';
-        // Fit the longest row, accounting for the frame and vertical scrollbar.
-        const width = Math.min(availableWidth, Math.max(note.offsetWidth, noteText.scrollWidth + note.offsetWidth - noteText.clientWidth + 1));
+        // Move long parenthetical details below their main title before widening the panel.
+        for (const row of noteText.querySelectorAll('.ncc-notepad-row')) {
+            if (row.scrollWidth > row.clientWidth && row.querySelector('.ncc-notepad-extra')) {
+                row.classList.add('ncc-notepad-extra-below');
+            }
+        }
+        // Keep the panel compact even if the remaining title is exceptionally long.
+        const width = Math.min(600, availableWidth, Math.max(note.offsetWidth, noteText.scrollWidth + note.offsetWidth - noteText.clientWidth + 1));
         note.style.width = width + 'px';
         if (noteText.scrollWidth > noteText.clientWidth) {
             const scale = (noteText.clientWidth - 20) / Math.max(1, noteText.scrollWidth - 20);
