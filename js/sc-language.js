@@ -309,6 +309,14 @@
     let selected, language = 'en';
     try { selected = localStorage.getItem(key); } catch { /* Session only */ }
     if (!languages.includes(selected)) selected = null;
+    const incomingLanguage = new URLSearchParams(location.search).get('ncc-lang');
+    if (languages.includes(incomingLanguage)) {
+        selected = incomingLanguage;
+        try { localStorage.setItem(key, selected); } catch { /* Session only */ }
+        const url = new URL(location.href);
+        url.searchParams.delete('ncc-lang');
+        history.replaceState(history.state, '', url);
+    }
     const choose = (es,en,ja,de) => ({es,en,ja,de:de ?? en})[language];
     const locale = () => choose('es-AR','en-US','ja-JP','de-DE');
     const attributes = ['title','placeholder','aria-label','alt'];
