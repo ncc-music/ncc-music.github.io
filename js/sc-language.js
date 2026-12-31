@@ -287,8 +287,20 @@
     ]) {
         for (const value of row) messages.set(value, row);
     }
+    // English is the public default, including Spanish-speaking regions.
+    // Regional browser settings give a privacy-friendly hint, not an IP location.
+    function defaultLanguage(locale = navigator.language || '', zone = '') {
+        if (!zone) {
+            try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* Default to locale. */ }
+        }
+        if (/^(America\/|Brazil\/|Mexico\/|Chile\/|Canada\/|US\/)/i.test(zone) || /^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/i.test(zone)) return 'en';
+        if (/^Asia\/Tokyo$/i.test(zone)) return 'ja';
+        if (/^Europe\/(Berlin|Busingen|Vienna|Vaduz)$/i.test(zone)) return 'de';
+        const primary = String(locale).toLowerCase().split(/[-_]/)[0];
+        return primary === 'ja' || primary === 'de' ? primary : 'en';
+    }
     const key = 'ncc-language-v1';
-    let selected, language = 'es';
+    let selected, language = 'en';
     try { selected = localStorage.getItem(key); } catch { /* Session only */ }
     if (!languages.includes(selected)) selected = null;
     const choose = (es,en,ja,de) => ({es,en,ja,de:de ?? en})[language];
@@ -418,8 +430,7 @@
     }
     label.append(indicator,select);
     function apply() {
-        const englishDefault = document.documentElement.dataset.skin === 'soundcloud';
-        language = selected || (englishDefault ? 'en' : 'es');
+        language = selected || defaultLanguage();
         observer.disconnect();
         scan(document.body,false);
         document.documentElement.lang = language;
@@ -429,10 +440,8 @@
         select.setAttribute('aria-label',choose('Idioma','Language','言語','Sprache'));
         const menu = document.querySelector('.skin-control');
         if (menu && !label.isConnected) menu.before(label);
-        if (selected || englishDefault) {
-            scan(document.body,true);
-            observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:attributes});
-        }
+        scan(document.body,true);
+        observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:attributes});
     }
     select.addEventListener('change', () => {
         selected = select.value;
