@@ -818,9 +818,9 @@
         const bottom = Math.min(innerHeight,dockTop > 0 ? dockTop : innerHeight);
         const above = rect.top - 12, below = bottom - rect.bottom - 12;
         const useBelow = below >= 260 || below >= above;
-        const width = Math.min(440, innerWidth - 24);
+        const width = Math.min(500, innerWidth - 24);
         note.style.width = width + 'px';
-        note.style.maxHeight = Math.max(100, Math.min(460, useBelow ? below : above)) + 'px';
+        note.style.maxHeight = Math.max(100, Math.min(540, useBelow ? below : above)) + 'px';
         note.style.left = Math.max(12, Math.min(rect.left,innerWidth - width - 12)) + 'px';
         note.style.top = Math.max(8, useBelow ? rect.bottom + 5 : rect.top - note.offsetHeight - 5) + 'px';
         noteText.scrollTop = 0;
@@ -899,18 +899,14 @@
         const duration = node('span', 'skin-duration', formatTrackDuration(track.duration));
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         const actions = createTrackActions(track);
-        const list = node('button','skin-list',grid ? 'Tracklist' : 'View tracklist');
+        const list = node('button','skin-list');
         list.type = 'button'; list.onclick = () => { closeTracklistPreview(); window.NCCSets.open(track); };
-        if (grid && track.tracklist?.length) list.append(node('span', '', track.tracklist.length));
+        list.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>';
+        list.setAttribute('aria-label','Tracklist');
+        list.title = 'Tracklist';
+        list.append(node('span',compact ? 'nns-list-action-label' : 'skin-list-label','Tracklist'));
         const album = window.NCCSets.albumForSet(track);
-        if (compact) {
-            list.textContent = '';
-            list.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h8M3 6h1M3 12h1M3 18h1"/></svg>';
-            list.setAttribute('aria-label','Ver tracklist');
-            list.title = 'Ver tracklist';
-            list.append(node('span','nns-list-action-label','Tracklist'));
-            if (album) credit.append(node('small','nns-list-album',album.title));
-        }
+        if (compact && album) credit.append(node('small','nns-list-album',album.title));
         bindTracklistPreview(list, track);
         actions.append(list);
         if (album && !compact) actions.append(node('span','set-album-label',album.title));
