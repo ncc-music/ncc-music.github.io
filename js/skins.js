@@ -228,9 +228,10 @@
         followCopy.append(node('strong','','Follow Nicolás Cardú'), node('span','','on SoundCloud'));
         follow.append(followCopy);
         follow.title = 'Open CARDÚ’s SoundCloud profile';
-        const booking = node('p','sc-booking','Booking · ');
-        const email = document.querySelector('.about-section .booking-link strong')?.textContent.trim() || 'zara@ncc.ar';
-        booking.append(link('mailto:' + email, email));
+        const booking = node('div','sc-booking');
+        const bookingLink = document.querySelector('.about-section .booking-link').cloneNode(true);
+        bookingLink.className = 'booking-link sc-booking-link';
+        booking.append(bookingLink);
         const socials = node('div','sc-networks');
         for (const name of ['Instagram','YouTube','Facebook','Telegram']) {
             const original = header.querySelector('a[aria-label^="' + name + '"]');
