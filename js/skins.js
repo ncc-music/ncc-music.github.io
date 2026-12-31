@@ -159,13 +159,18 @@
     const manifestoLink = header.querySelector('.rabbit-link');
     const desktopControls = window.matchMedia('(min-width: 961px)');
     const home = header.querySelector('.ncc-home');
+    const nav = header.querySelector('.main-nav');
     const socialLinks = header.querySelector('.social-links');
     const matrixAdmin = $('matrix-admin');
+    const installApp = $('install-app');
     const toolbarActions = node('div', 'nns-toolbar-actions');
     function syncDesktopControls(layout = root.dataset.layout) {
         const desktop = layout === 'nns' && desktopControls.matches;
         const inCatalogue = desktop && !section.hidden && !$('collection-filters').hidden;
+        const language = document.querySelector('.site-language');
         header.classList.toggle('nns-desktop-controls',desktop);
+        if (desktop && home.parentElement !== nav) nav.prepend(home);
+        if (!desktop && home.parentElement !== header) nav.before(home);
         if (matrixAdmin && desktop && matrixAdmin.parentElement !== home) home.append(matrixAdmin);
         if (matrixAdmin && !desktop && matrixAdmin.parentElement !== socialLinks) {
             socialLinks.querySelector('.social-btn').before(matrixAdmin);
@@ -179,22 +184,29 @@
                 control.open = false;
                 toolbarActions.append(control);
             }
+            for (const item of [installApp,language].filter(Boolean)) {
+                if (item.parentElement !== toolbarActions) toolbarActions.append(item);
+            }
         } else {
             if (searchToggle.parentElement === toolbarActions) toolbarActions.before(searchToggle);
-            if (layout === 'nns' && control.parentElement !== settings) {
-                control.open = false;
-                settings.append(control);
+            if (layout === 'nns') {
+                for (const item of [installApp,language,control].filter(Boolean)) {
+                    if (item.parentElement !== settings) {
+                        if (item === control) control.open = false;
+                        settings.append(item);
+                    }
+                }
             }
             toolbarActions.remove();
         }
     }
     function placeHeader(layout) {
         // Move the live controls so their language and event handlers survive skin changes.
-        const language = header.querySelector('.site-language');
-        const controls = [$('install-app'), language, control].filter(Boolean);
+        const language = document.querySelector('.site-language');
+        const controls = [installApp, language, control].filter(Boolean);
         if (layout === 'nns') {
             header.prepend(profile);
-            header.querySelector('.social-links').before(settings);
+            socialLinks.before(settings);
             settings.append(...controls);
         } else {
             section.prepend(profile);
