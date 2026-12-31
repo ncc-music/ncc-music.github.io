@@ -955,7 +955,7 @@ html:not([data-layout="nns"]) .ncc-home { grid-area:auto; }
 }
 [data-layout="nns"] .main-nav .nav-link::after {
     content:""; position:absolute; inset:0 -8px; height:auto; z-index:-1;
-    clip-path:polygon(17px 0,100% 0,calc(100% - 17px) 100%,0 100%);
+    clip-path:polygon(17px 0,100% 0,calc(100% - 17px) 100%,0 100%); pointer-events:none;
 }
 [data-layout="nns"] .main-nav .nav-link:not(.active):is(:hover,:focus-visible)::after { background:#ffffff0d; }
 [data-layout="nns"] .main-nav .nav-link.active { color:#10140e; outline-color:currentColor; opacity:1; }
@@ -2246,7 +2246,7 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .nns-desktop-controls .main-nav .nav-link:not(.rabbit-link)::after {
         left:50%; right:auto; width:min(100%,max(74%,150px)); transform:translateX(-50%);
     }
-    [data-layout="nns"] .nns-desktop-controls .main-nav .rabbit-link { position:static; flex:0 0 40px; margin-left:0; padding-inline:8px; }
+    [data-layout="nns"] .nns-desktop-controls .main-nav .rabbit-link { position:relative; right:auto; flex:0 0 40px; margin-left:0; padding-inline:8px; }
     [data-layout="nns"] .nns-desktop-controls .social-links { display:none; }
     [data-layout="nns"] .nns-desktop-controls .nns-settings { grid-area:settings; height:48px; margin:0; padding:0 8px; gap:3px; }
     [data-layout="nns"] .nns-desktop-controls .nns-settings:empty { display:none; }
