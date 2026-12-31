@@ -46,7 +46,7 @@
         }).catch(() => false);
     }
     async function excludeTraffic() {
-        if (admin || globalThis.NCCStudio) return true;
+        if (admin || globalThis.NCCStudio || globalThis.navigator?.globalPrivacyControl === true || globalThis.navigator?.doNotTrack === '1') return true;
         try { if (document.cookie.split(/;\s*/).includes(excludeKey + '=1')) return true; } catch {}
         try { if (localStorage.getItem(excludeKey) === '1') return true; } catch {}
         return checkSession();
@@ -54,9 +54,15 @@
     function recordAnalytics(event, track, detail = '') {
         if (track?.id) sendAnalytics({ event, setId: track.id, detail });
     }
+    let interactionCapability;
     async function sendAnalytics(payload) {
         if (usesHostedProxy || globalThis.NCCStudio) return;
         if (await excludeTraffic()) return;
+        if (['section_view','listen_minute'].includes(payload.event)) {
+            interactionCapability ??= fetch(api + '/analytics', { credentials:'omit', cache:'no-store' })
+                .then(res => res.ok ? res.json() : null).then(data => data?.aggregateInteractions === true).catch(() => false);
+            if (!await interactionCapability) return;
+        }
         fetch(api + '/analytics', {
             method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'origin',
             headers: { 'Content-Type': 'application/json' },
@@ -67,6 +73,39 @@
                 if (result.counted) updatePlayCount(payload.setId, result.playCount);
             }
         }).catch(() => {});
+    }
+    let lastSection = '';
+    function trackSection() {
+        const hash = location.hash.slice(1);
+        if (hash === 'control') return;
+        const section = location.pathname.startsWith('/set/') ? 'set'
+            : ({tracklists:'tracklists',acerca:'about','tour-dates':'tour',manifesto:'manifesto',radio:'radio'})[hash] || 'sets';
+        const page = section === 'set' ? location.pathname : section;
+        if (page === lastSection) return;
+        lastSection = page;
+        sendAnalytics({event:'section_view',detail:section});
+    }
+    // Count only actual media progress, never seeks, stalls or paused time.
+    let listeningKey = null, listeningSeconds = 0, lastPosition = null, lastTick = null;
+    function resetListeningSample() { lastPosition = lastTick = null; }
+    function sampleListening() {
+        const track = currentTrack(), now = performance.now(), position = audio.currentTime;
+        if (!track?.id || audio.paused || audio.seeking || audio.readyState < 2) { resetListeningSample(); return; }
+        if (listeningKey !== playerState.requestId) {
+            listeningKey = playerState.requestId; listeningSeconds = 0; resetListeningSample();
+        }
+        if (lastPosition !== null) {
+            const elapsed = (now - lastTick) / 1000, media = position - lastPosition;
+            // A background tab can deliver sparse samples; cap by real elapsed time and reject jumps.
+            if (elapsed > 0 && media > 0 && media <= elapsed * Math.max(1, audio.playbackRate) + 1.5) {
+                listeningSeconds += Math.min(media, elapsed);
+                while (listeningSeconds >= 60) {
+                    listeningSeconds -= 60;
+                    recordAnalytics('listen_minute', track);
+                }
+            }
+        }
+        lastPosition = position; lastTick = now;
     }
     function favoriteChanged(track, saved) {
         recordAnalytics(saved ? 'favorite_add' : 'favorite_remove', track);
@@ -981,7 +1020,7 @@
     const originalRoute = route;
     let initialRoute = true;
     route = () => {
-        parkWaveform(); originalRoute();
+        parkWaveform(); originalRoute(); trackSection();
         updateManifesto(!$('manifesto-section').hidden && !location.pathname.startsWith('/set/'), initialRoute);
         initialRoute = false;
         const root = $('set-detail-section'); if (!root) return;
@@ -1688,7 +1727,7 @@
     async function showAnalytics() {
         if (!admin) return;
         try {
-            const { createDashboard } = await import('/js/analytics.js?v=20261224audience');
+            const { createDashboard } = await import('/js/analytics.js?v=20261231insights');
             dashboard ??= createDashboard(makeDialog('analytics-dialog', 'Métricas de la web'), request);
             dashboard.open(adminTracks);
         } catch { showMessage('No se pudo abrir el panel de métricas. Volvé a intentarlo.'); }
@@ -1841,6 +1880,8 @@
         for (const eventName of ['play', 'pause', 'playing', 'waiting', 'timeupdate', 'loadedmetadata', 'durationchange']) audio.addEventListener(eventName, syncNowPlayer);
         audio.addEventListener('playing', trackPlayback);
         audio.addEventListener('ended', trackEnd);
+        audio.addEventListener('timeupdate', sampleListening);
+        for (const event of ['seeking','pause','waiting','ended','emptied']) audio.addEventListener(event, resetListeningSample);
         document.addEventListener('keydown', event => { if (event.key === 'Escape' && nowPlayerOpen && !document.querySelector('dialog[open]')) { event.preventDefault(); closeNowPlayer(); } });
         document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', event => {
             if (link.classList.contains('skip-link')) return;

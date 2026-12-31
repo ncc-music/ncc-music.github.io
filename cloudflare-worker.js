@@ -627,7 +627,7 @@ function trafficDetail(request, mode, source, language) {
     return JSON.stringify({
         mode: mode === 'app' ? 'App instalada' : mode === 'web' ? 'Navegador' : 'Sin datos',
         browser, device, country, language,
-        source: ['direct','instagram','facebook','google','whatsapp','telegram','other','internal','manifesto'].includes(source) ? source : undefined
+        source: ['direct','instagram','facebook','youtube','soundcloud','google','whatsapp','telegram','other','internal','manifesto'].includes(source) ? source : undefined
     });
 }
 
@@ -736,7 +736,7 @@ async function analyticsReport(env, url) {
         db.prepare('SELECT set_id AS setId, COUNT(*) AS count FROM likes GROUP BY set_id'),
         db.prepare(`SELECT event,set_id AS setId,detail,SUM(count) AS count FROM analytics_daily WHERE ${range}
             AND event IN ('visit','page_view','play_start','like_add','favorite_add','share',
-                          'manifesto_view','manifesto_like_add','manifesto_share','manifesto_language') GROUP BY event,set_id,detail ORDER BY count DESC`).bind(since),
+                          'manifesto_view','manifesto_like_add','manifesto_share','manifesto_language','section_view') GROUP BY event,set_id,detail ORDER BY count DESC`).bind(since),
         db.prepare(`SELECT COUNT(DISTINCT token) AS count FROM visit_networks WHERE ${range}`).bind(since),
         db.prepare(`SELECT date('now') AS today, total, visit_counter.started, listener_tracking.started AS listeningSince,
             (SELECT COUNT(DISTINCT token) FROM listener_networks WHERE ${range}) AS listeners
@@ -745,7 +745,7 @@ async function analyticsReport(env, url) {
             UNION ALL SELECT day, 'new', count FROM analytics_daily WHERE ${range} AND event='visit' AND detail='new' AND set_id=''
             UNION ALL SELECT day, 'listeners', COUNT(*) FROM listener_networks WHERE ${range} GROUP BY day`).bind(since,since,since)
     ]);
-    const sums = new Map(), shares = new Map(), groups = new Map();
+    const sums = new Map(), shares = new Map(), groups = new Map(), sections = [];
     const manifesto = {
         likes: likes.results.find(item => item.setId === 'manifesto')?.count || 0,
         views: { en: 0, es: 0 }, switches: { en: 0, es: 0 }, shares: []
@@ -755,6 +755,7 @@ async function analyticsReport(env, url) {
     for (const { event, count } of daily.results) sums.set(event, (sums.get(event) || 0) + count);
     for (const { event, setId, detail, count } of details.results) {
         if (event === 'visit') { visits[detail] = count; continue; }
+        if (event === 'section_view') { sections.push({ section:detail, count }); continue; }
         if (event === 'share') { shares.set(detail, (shares.get(detail) || 0) + count); continue; }
         if (event === 'manifesto_share') { manifesto.shares.push({ detail, count }); continue; }
         if (event === 'manifesto_language') { manifesto.switches[detail] += count; continue; }
@@ -769,7 +770,7 @@ async function analyticsReport(env, url) {
         }
     }
     return {
-        days, visits, manifesto, daily: daily.results, sets: sets.results,
+        days, visits, manifesto, daily: daily.results, sets: sets.results, interactions: { sections, listeningMinutes: sums.get('listen_minute') || 0 },
         audience: days <= 90 ? { listeningSince, listeners, daily: audience.results } : null,
         likes: likes.results.filter(item => item.setId !== 'manifesto'), sources: [...groups.values()],
         totals: Array.from(sums, ([event,count]) => ({ event,count })),
@@ -947,13 +948,22 @@ async function handleSetService(request, env) {
         if (path === '/sets' && request.method === 'GET') {
             return reply({ tracks: await catalogueWithPlays(env, url.origin) });
         }
+        if (path === '/analytics' && request.method === 'GET') return reply({ aggregateInteractions: true });
         if (path === '/analytics' && request.method === 'POST') {
             if (!env.SITE_DB) return reply({ error: 'Analytics unavailable' }, 503);
             if (!writeOriginAllowed(request, env)) return reply({ error: 'Origin not allowed' }, 403);
             let input;
             try { input = await readSmallJSON(request); } catch { return reply({ error: 'Datos inválidos.' }, 400); }
-            const events = new Set(['play_start', 'play_complete', 'expand', 'share', 'favorite_add', 'favorite_remove']);
-            const shareDetails = new Set(['', 'copy', 'native', 'twitter', 'facebook', 'instagram', 'whatsapp', 'telegram']);
+            const events = new Set(['play_start', 'play_complete', 'expand', 'share', 'favorite_add', 'favorite_remove', 'listen_minute']);
+            const shareDetails = new Set(['', 'copy', 'native', 'twitter', 'facebook', 'instagram', 'whatsapp', 'telegram', 'youtube']);
+            // Only a fixed navigation category is stored; no path, query, ID or fingerprint.
+            if (input?.event === 'section_view') {
+                if (input.setId !== undefined || !['sets','set','tracklists','about','tour','manifesto','radio','booking','rider','links'].includes(input.detail)
+                    || !['web','app'].includes(input.mode)) return reply({ error: 'Sección inválida.' }, 400);
+                await ensureAnalyticsSchema(env);
+                await env.SITE_DB.batch([dailyCount(env.SITE_DB, 'section_view', '', input.detail), pruneDaily(env.SITE_DB)]);
+                return reply({ counted:true });
+            }
             if (['manifesto_view', 'manifesto_language', 'manifesto_end', 'manifesto_share'].includes(input?.event)) {
                 if (input.setId !== undefined || !['en','es'].includes(input.language) || !['web','app'].includes(input.mode)
                     || (input.event === 'manifesto_share' ? !input.detail || !shareDetails.has(input.detail) : input.detail !== '')) {

@@ -228,7 +228,7 @@ test('daily IP charts distinguish first visits, known networks and listener cove
         assert.equal(path, '/admin/analytics?days=7');
         return data;
     }).open(tracks);
-    assert.equal(dialog.find('metrics-chart').find('h3').textContent, 'IP nuevas por día');
+    assert.equal(dialog.find('metrics-chart').find('h3').textContent, 'Redes nuevas por día');
     const cards = dialog.find('analytics-summary').children;
     assert.deepEqual(cards.slice(0,4).map(card => card.find('strong').textContent), ['3','2','1','1']);
     cards[3].events.click();

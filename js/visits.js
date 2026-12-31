@@ -7,6 +7,8 @@ function visitSource() {
         if (host === location.hostname) return /^\/manifesto\/?$/.test(referrer.pathname) ? 'manifesto' : 'internal';
         if (/(^|\.)instagram\.com$/.test(host)) return 'instagram';
         if (/(^|\.)facebook\.com$/.test(host)) return 'facebook';
+        if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return 'youtube';
+        if (/(^|\.)soundcloud\.com$/.test(host)) return 'soundcloud';
         if (/(^|\.)google\.[a-z.]+$/.test(host)) return 'google';
         if (/(^|\.)(wa\.me|whatsapp\.com)$/.test(host)) return 'whatsapp';
         if (/(^|\.)(t\.me|telegram\.org)$/.test(host)) return 'telegram';

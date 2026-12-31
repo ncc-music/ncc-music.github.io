@@ -1,8 +1,8 @@
 // Loaded only when an administrator opens the dashboard.
 const audienceMetrics = [
-    ['unique', 'IP distintas', 'user'],
-    ['new', 'IP nuevas', 'user'],
-    ['known', 'IP conocidas', 'clock'],
+    ['unique', 'Redes únicas estimadas', 'user'],
+    ['new', 'Redes nuevas', 'user'],
+    ['known', 'Redes recurrentes', 'clock'],
     ['listeners', 'Oyentes únicos', 'wave']
 ];
 const metrics = [
@@ -23,7 +23,7 @@ const columns = [
     ['favorite_add', 'Favoritos +'], ['favorite_remove', 'Favoritos −'], ['share', 'Compartidos'], ['expand', 'Ampliaciones']
 ];
 const platforms = {
-    native: 'Menú del sistema', twitter: 'X', instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp',
+    native: 'Menú del sistema', twitter: 'X', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', soundcloud: 'SoundCloud', whatsapp: 'WhatsApp',
     telegram: 'Telegram', copy: 'Copiar enlace', google: 'Google', internal: 'Dentro de la web', manifesto: 'Enlace de Manifesto',
     direct: 'Directo o sin referencia', other: 'Otros sitios'
 };
@@ -169,7 +169,7 @@ function visitBreakdown(model) {
     const { visits: v, totals: t } = model;
     const panel = node('section', 'metrics-box metrics-visits');
     const head = node('div', 'metrics-line');
-    head.append(node('h3', '', 'Visitas por IP'), node('strong', '', number(t.visit || 0) + ' visitas'));
+    head.append(node('h3', '', 'Visitas por red'), node('strong', '', number(t.visit || 0) + ' visitas'));
     const strip = node('div', 'metrics-split');
     const list = node('div', 'metrics-legend');
     for (const [key, label] of [['new','Primera visita'], ['return','Reingresos'], ['unknown','Sin IP disponible']]) {
@@ -254,7 +254,7 @@ function activity(model, isManifesto, selection) {
         heading.append(label);
         card.setAttribute('aria-pressed', String(key === selected));
         card.setAttribute('aria-controls', 'metrics-chart');
-        card.append(heading, node('strong', '', number(t[key] || 0)), node('small', '', notes[i]));
+        card.append(heading, node('strong', '', number(t[key] ?? 0)), node('small', '', notes[i]));
         summary.append(card);
     });
     chart.id = 'metrics-chart';
@@ -262,7 +262,7 @@ function activity(model, isManifesto, selection) {
     pair.append(chart, isManifesto ? languageBreakdown(model) : visitBreakdown(model));
     if (audience) {
         const heading = node('div', 'metrics-line metrics-audience');
-        heading.append(node('h3', '', 'Audiencia estimada por IP'),
+        heading.append(node('h3', '', 'Audiencia estimada · sin identificar personas'),
             node('span', '', 'Tus visitas y escuchas se excluyen en este navegador'));
         root.append(heading);
     }
@@ -407,6 +407,35 @@ function sharing(model, isManifesto) {
     return root;
 }
 
+function engagement(model) {
+    const t = model.totals, interaction = model.interactions;
+    const root = node('section', 'metrics-box metrics-engagement');
+    root.append(node('h3','','Interacción y escucha'));
+    const list = node('div','metrics-groups');
+    const summary = node('div','metrics-group');
+    const play = t.play_start || 0, pages = t.page_view || 0;
+    const duration = interaction ? (interaction.listeningMinutes >= 60
+        ? Math.floor(interaction.listeningMinutes / 60) + ' h ' + interaction.listeningMinutes % 60 + ' min'
+        : interaction.listeningMinutes + ' min') : 'Sin medición';
+    for (const [name,value] of [
+        ['Tiempo de escucha registrado', duration],
+        ['Inicios de audio por 100 cargas', pages ? (100*play/pages).toFixed(1) : '—'],
+        ['Llegadas al final por 100 inicios', play ? (100*(t.play_complete||0)/play).toFixed(1) : '—'],
+        ['Compartidos por 100 inicios', play ? (100*(t.share||0)/play).toFixed(1) : '—'],
+        ['Aperturas del reproductor ampliado',number(t.expand||0)]
+    ]) {
+        const row=node('div','metrics-line');
+        row.append(node('span','',name),node('b','',value)); summary.append(row);
+    }
+    list.append(summary);
+    if (interaction) {
+        const names={sets:'Sets',set:'Ficha de set',tracklists:'Tracklists',about:'About',tour:'Tour dates',manifesto:'Manifesto',radio:'Radio',booking:'Booking',rider:'Rider',links:'Links'};
+        list.append(distribution('Secciones visitadas',interaction.sections.map(({section,count})=>[names[section]||section,count])));
+    }
+    root.append(list,node('p','metrics-merged','Son acciones agregadas, no conversiones de personas. Los minutos se cuentan durante reproducción real en bloques completos de 60 segundos; no cuentan saltos ni pausas. Sin grabar historiales individuales.'));
+    return root;
+}
+
 function methodology(isManifesto) {
     const details = node('details', 'metrics-notes');
     details.append(node('summary', '', 'Cómo se cuentan las métricas'));
@@ -423,7 +452,7 @@ function methodology(isManifesto) {
         'Las IP distintas se cuentan una vez por período. Cuando falta la IP, cada carga suma una visita sin clasificar. El total histórico conserva el contador anterior.',
         'La reproducción se cuenta al empezar a sonar. Pausar y continuar mantienen la misma reproducción. Al final cuenta las veces que el audio llegó al final, incluso con adelantos.',
         'Los signos + y − indican altas y bajas. Los likes vigentes incluyen los anteriores al período. Cada lista de favoritos se guarda en el dispositivo y solo se registran sus cambios desde la actualización.',
-        'El navegador y el dispositivo son estimaciones. Los datos anteriores sin desglose figuran como “Sin datos”. Compartidos cuenta las acciones de compartir o copiar el enlace.'
+        'Los contadores de actividad son agregados diarios. Las IP originales no se almacenan en estos informes; las redes se estiman mediante seudónimos HMAC separados con retención de 90 días. El navegador y el dispositivo son estimaciones. Los datos anteriores sin desglose figuran como “Sin datos”. Compartidos cuenta las acciones de compartir o copiar el enlace.'
     ];
     for (const text of notes) details.append(node('p', '', text));
     return details;
@@ -465,7 +494,7 @@ export function createDashboard(dialog, request) {
             if (coverage.length) sections.unshift(node('p', 'metrics-coverage', coverage.join(' · ')));
             sections.push(ranking(model));
         }
-        root.replaceChildren(...sections, traffic(model, isManifesto), sharing(model, isManifesto), methodology(isManifesto));
+        root.replaceChildren(...sections, traffic(model, isManifesto), sharing(model, isManifesto), ...(isManifesto ? [] : [engagement(model)]), methodology(isManifesto));
     }
     for (const n of [1, 7, 30, 90]) {
         const button = control(n === 1 ? 'Hoy' : n + ' días', () => load(n));
