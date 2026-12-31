@@ -2183,3 +2183,54 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .sc-networks a:not([href*="facebook.com"]) { display:flex; }
     [data-layout="nns"] .sc-networks a { min-height:26px; gap:7px; }
 }
+
+/* Desktop PRO: one editorial banner and one navigation row, no empty header strip. */
+@media(min-width:961px) {
+    [data-layout="nns"] .site-header.nns-desktop-controls {
+        display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+        grid-template-areas:"banner banner banner" "home sections settings";
+        grid-template-rows:auto 48px; gap:0; height:auto; width:93.5%; max-width:1560px;
+        margin-inline:auto; padding:0; background:none; box-shadow:none; clip-path:none; border:0;
+    }
+    [data-layout="nns"] .site-header.nns-desktop-controls::before {
+        grid-area:2 / 1 / 3 / -1; background:#191a19; border-bottom:1px solid var(--line);
+    }
+    [data-layout="nns"] .nns-desktop-controls .ncc-home {
+        grid-area:home; z-index:2; height:48px; gap:3px; margin:0; padding:0 5px 0 7px;
+    }
+    [data-layout="nns"] .nns-desktop-controls .brand { width:34px; height:34px; margin:0; }
+    [data-layout="nns"] .nns-desktop-controls .ncc-home #matrix-admin { position:static; width:29px; height:34px; margin:0 3px 0 0; }
+    [data-layout="nns"] .nns-desktop-controls .main-nav {
+        grid-area:sections; justify-content:flex-start; width:100%; overflow:clip; background:none;
+    }
+    [data-layout="nns"] .nns-desktop-controls .main-nav .nav-link { padding-inline:clamp(15px,2.8vw,38px); }
+    [data-layout="nns"] .nns-desktop-controls .main-nav .rabbit-link { position:static; margin-left:auto; padding-inline:12px; }
+    [data-layout="nns"] .nns-desktop-controls .social-links { display:none; }
+    [data-layout="nns"] .nns-desktop-controls .nns-settings { grid-area:settings; height:48px; margin:0; padding:0 8px; gap:3px; }
+    [data-layout="nns"] .nns-desktop-controls .install-app {
+        flex-direction:column; width:34px; height:38px; padding:2px 0; gap:1px; border:0;
+    }
+    [data-layout="nns"] .nns-desktop-controls .install-app .install-app-mobile-icon { display:block; width:20px; height:20px; }
+    [data-layout="nns"] .nns-desktop-controls .install-app .install-app-desktop-icon { display:none; }
+    [data-layout="nns"] .nns-desktop-controls .install-app-short { font-size:8px; }
+    [data-layout="nns"] .nns-desktop-controls .nns-settings .site-language { height:38px; font-size:12px; }
+    [data-layout="nns"] #sets-section #techno-freaks:has(.nns-toolbar-actions) {
+        grid-template-columns:minmax(125px,1fr) minmax(0,auto) minmax(74px,1fr) 32px;
+    }
+    [data-layout="nns"] .nns-toolbar-actions { grid-column:3; grid-row:1; display:flex; align-items:center; justify-content:center; gap:3px; min-width:0; }
+    [data-layout="nns"] .nns-toolbar-actions .skin-control { height:32px; flex:none; }
+    [data-layout="nns"] .nns-toolbar-actions .skin-trigger {
+        display:grid; place-items:center; width:32px; height:32px; min-height:32px; padding:0;
+        border:0; border-radius:4px; background:none; color:var(--accent); line-height:1;
+    }
+    [data-layout="nns"] .nns-toolbar-actions .skin-trigger .icon { width:20px; height:20px; }
+    [data-layout="nns"] .nns-toolbar-actions .skin-trigger::after { display:none; }
+    [data-layout="nns"] .nns-toolbar-actions .skin-trigger:is(:hover,:focus-visible),
+    [data-layout="nns"] .nns-toolbar-actions .skin-control[open] .skin-trigger { background:#ffffff0b; }
+    [data-layout="nns"] .nns-toolbar-actions .skin-choices { top:calc(100% + 5px); right:0; }
+}
+
+/* Compact tracklists: show up to eighteen songs without a window scrollbar. */
+.ncc-notepad-text { overflow-x:hidden; overflow-y:hidden; }
+.ncc-notepad-scrolling .ncc-notepad-text { overflow-y:auto; scrollbar-gutter:stable; }
+.ncc-notepad-text.ncc-notepad-wrap { white-space:pre-wrap; overflow-wrap:anywhere; }

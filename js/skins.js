@@ -157,6 +157,37 @@
     section.prepend(profile);
     const settings = node('div', 'nns-settings');
     const manifestoLink = header.querySelector('.rabbit-link');
+    const desktopControls = window.matchMedia('(min-width: 961px)');
+    const home = header.querySelector('.ncc-home');
+    const socialLinks = header.querySelector('.social-links');
+    const matrixAdmin = $('matrix-admin');
+    const toolbarActions = node('div', 'nns-toolbar-actions');
+    function syncDesktopControls(layout = root.dataset.layout) {
+        const desktop = layout === 'nns' && desktopControls.matches;
+        const inCatalogue = desktop && !section.hidden && !$('collection-filters').hidden;
+        header.classList.toggle('nns-desktop-controls',desktop);
+        if (matrixAdmin && desktop && matrixAdmin.parentElement !== home) home.append(matrixAdmin);
+        if (matrixAdmin && !desktop && matrixAdmin.parentElement !== socialLinks) {
+            socialLinks.querySelector('.social-btn').before(matrixAdmin);
+        }
+        if (inCatalogue) {
+            if (searchToggle.parentElement !== toolbarActions) {
+                searchToggle.before(toolbarActions);
+                toolbarActions.append(searchToggle);
+            }
+            if (control.parentElement !== toolbarActions) {
+                control.open = false;
+                toolbarActions.append(control);
+            }
+        } else {
+            if (searchToggle.parentElement === toolbarActions) toolbarActions.before(searchToggle);
+            if (layout === 'nns' && control.parentElement !== settings) {
+                control.open = false;
+                settings.append(control);
+            }
+            toolbarActions.remove();
+        }
+    }
     function placeHeader(layout) {
         // Move the live controls so their language and event handlers survive skin changes.
         const language = header.querySelector('.site-language');
@@ -170,6 +201,7 @@
             manifestoLink.before(...controls);
             settings.remove();
         }
+        syncDesktopControls(layout);
     }
     let sidebar, refreshComments, updateComments;
     // NCC profile totals are independent of the dated external SoundCloud activity.
@@ -836,12 +868,14 @@
         const bottom = Math.min(innerHeight,dockTop > 0 ? dockTop : innerHeight);
         const above = rect.top - 12, below = bottom - rect.bottom - 12;
         const availableWidth = innerWidth - 24;
+        const availableHeight = Math.max(80,bottom - 16);
+        const rows = [...noteText.querySelectorAll('.ncc-notepad-row')];
         noteText.style.fontSize = '';
+        noteText.style.overflowY = 'hidden';
+        noteText.classList.remove('ncc-notepad-wrap');
+        note.classList.toggle('ncc-notepad-scrolling',rows.length > 18);
         note.style.maxHeight = '';
         note.style.width = Math.min(560, availableWidth) + 'px';
-        const wantedHeight = Math.min(600,note.offsetHeight);
-        const useBelow = below >= wantedHeight || below >= above;
-        note.style.maxHeight = Math.max(100, Math.min(600, useBelow ? below : above)) + 'px';
         // Move only the first overflowing parenthesis in the preview; keep all others inline.
         for (const row of noteText.querySelectorAll('.ncc-notepad-row')) {
             const extra = row.querySelector('.ncc-notepad-extra');
@@ -858,8 +892,28 @@
             const scale = (noteText.clientWidth - 20) / Math.max(1, noteText.scrollWidth - 20);
             noteText.style.fontSize = Math.max(9, Math.floor(100 * scale) / 10) + 'px';
         }
+        // exceptionally long titles wrap rather than forcing a horizontal scrollbar.
+        if (noteText.scrollWidth > noteText.clientWidth) noteText.classList.add('ncc-notepad-wrap');
+        // Up to eighteen tracks fit as one complete notepad, even if it crosses the anchor.
+        // Longer lists expose the first eighteen rows and scroll only vertically.
+        let wantedHeight = note.offsetHeight;
+        if (rows.length > 18) {
+            const bodyTop = noteText.getBoundingClientRect().top;
+            const visibleRows = rows[17].getBoundingClientRect().bottom - bodyTop;
+            wantedHeight = Math.ceil(note.offsetHeight - noteText.offsetHeight + visibleRows + parseFloat(getComputedStyle(noteText).paddingBottom || 0) + 1);
+        }
+        if (rows.length <= 18 && wantedHeight > availableHeight) {
+            noteText.style.fontSize = '9px';
+            wantedHeight = note.offsetHeight;
+        }
+        const needsScroll = rows.length > 18 || wantedHeight > availableHeight;
+        note.classList.toggle('ncc-notepad-scrolling',needsScroll);
+        noteText.style.overflowY = needsScroll ? 'auto' : 'hidden';
+        note.style.maxHeight = Math.min(wantedHeight,availableHeight) + 'px';
+        const height = note.offsetHeight;
+        const preferredTop = below >= height ? rect.bottom + 5 : above >= height ? rect.top - height - 5 : rect.bottom + 5;
         note.style.left = Math.max(12, Math.min(rect.left,innerWidth - width - 12)) + 'px';
-        note.style.top = Math.max(8, useBelow ? rect.bottom + 5 : rect.top - note.offsetHeight - 5) + 'px';
+        note.style.top = Math.max(8,Math.min(preferredTop,bottom - height - 8)) + 'px';
         noteText.scrollTop = 0;
         noteText.scrollLeft = 0;
     }
@@ -1129,6 +1183,12 @@
         queueList.replaceChildren(...rows);
     }
     apply(initial);
+    const syncPlacement = () => syncDesktopControls();
+    if (desktopControls.addEventListener) desktopControls.addEventListener('change', syncPlacement);
+    else desktopControls.addListener(syncPlacement);
+    const placementObserver = new MutationObserver(syncPlacement);
+    placementObserver.observe(section,{attributes:true,attributeFilter:['hidden']});
+    placementObserver.observe($('collection-filters'),{attributes:true,attributeFilter:['hidden']});
     window.NCCSkins = {
         refreshComments: () => refreshComments?.(),
         sync,
