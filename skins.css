@@ -2173,3 +2173,13 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     .ig-clip .ig-layouts button { gap:4px; padding:4px 3px; font-size:9px; }
     .ig-clip .ig-layouts button canvas { width:42px; }
 }
+
+/* Desktop PRO: keep the header focused on the artist, with social links in the profile. */
+@media(min-width:961px) {
+    [data-layout="nns"] .site-header:has(.skin-control) { grid-template-rows:46px auto 48px; }
+    [data-layout="nns"] .site-header .social-links { border:0; background:none; }
+    [data-layout="nns"] .site-header .social-btn { display:none; }
+    [data-layout="nns"] .sc-networks { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 10px; margin-top:8px; }
+    [data-layout="nns"] .sc-networks a:not([href*="facebook.com"]) { display:flex; }
+    [data-layout="nns"] .sc-networks a { min-height:26px; gap:7px; }
+}
