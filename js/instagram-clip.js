@@ -1,6 +1,6 @@
 // A separate media element keeps clip seeking and recording off the main player's timeline.
 (() => {
-    const recommended = 20, minimum = 15, maximum = 60;
+    const recommended = 20, minimum = 15, maximum = 60, presetLengths = [20,45,60];
     function clipLength(requested, duration) {
         const max = Math.min(maximum, Math.floor(duration));
         if (!Number.isFinite(max) || max < minimum) return 0;
@@ -62,7 +62,7 @@
         }
         return scan(0,buffer.byteLength,0);
     }
-    const inks = {ncc:'#9fbe7a', mustard:'#9d7c23'};
+    const inks = {ncc:'#86a969', mustard:'#bf9e53'};
     const layouts = {cover:'COVER',noir:'NOIR',signal:'SIGNAL'};
     const safeLayout = value => Object.hasOwn(layouts,value) ? value : 'cover';
 
@@ -81,145 +81,139 @@
         return lines;
     }
 
-    // Keep the artist's actual cover unmodified, including its original colours.
-    function printCover(ctx,image) {
-        const scale = 500 / Math.max(image.naturalWidth,image.naturalHeight);
+    // Use the real set artwork at its original aspect ratio. No filters or replacement art.
+    function printCover(ctx,image,x=110,y=222,size=500) {
+        if (!image?.naturalWidth || !image?.naturalHeight) return;
+        const scale = size / Math.max(image.naturalWidth,image.naturalHeight);
         const w = image.naturalWidth*scale, h = image.naturalHeight*scale;
-        ctx.drawImage(image,360-w/2,472-h/2,w,h);
+        ctx.drawImage(image,x+(size-w)/2,y+(size-h)/2,w,h);
     }
 
-    // The static design follows the NCC profile: dark, diagonal accent, real art.
-    function printSleeve(track,image,ink) {
+    // The social pieces are a continuation of NCC.AR's industrial profile and waveform player.
+    const sleeveSpecs = {
+        cover:  { waveY:930, clockY:991, cursor:100, footerY:1047 },
+        noir:   { waveY:943, clockY:991, cursor:64,  footerY:1047 },
+        signal: { waveY:926, clockY:991, cursor:84,  footerY:1047 }
+    };
+    function printEdition(track,image,ink,layout) {
         const layer = document.createElement('canvas');
         layer.width = 720; layer.height = 1280;
-        const ctx = layer.getContext('2d');
-        const accent = inks[ink] || inks.ncc;
-        const rule = (x,y,w,h,color) => { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); };
-        ctx.textBaseline = 'middle';
-        rule(0,0,720,1280,'#111211');
-
-        // A restrained diagonal motif behind the header; keep story controls clear.
-        ctx.fillStyle = '#171917';
-        ctx.beginPath();
-        ctx.moveTo(520,0); ctx.lineTo(720,0); ctx.lineTo(720,220);
-        ctx.lineTo(420,220); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.moveTo(583,0); ctx.lineTo(602,0); ctx.lineTo(502,220);
-        ctx.lineTo(483,220); ctx.closePath(); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(644,0); ctx.lineTo(720,0); ctx.lineTo(720,220);
-        ctx.lineTo(544,220); ctx.closePath(); ctx.fill();
-
-        ctx.fillStyle = '#f5f5f3';
-        ctx.textAlign = 'left';
-        ctx.font = '900 76px Arial,sans-serif';
-        ctx.fillText('CARDÚ',60,161);
-        rule(60,205,54,4,accent);
-        rule(109,221,502,502,'#343631');
-        rule(110,222,500,500,'#080908');
-        if (image) printCover(ctx,image);
-
-        ctx.textAlign = 'left';
-        ctx.font = '900 51px Arial,sans-serif';
-        const lines = titleLines(ctx,String(track.name || 'DJ SET'),600);
-        let size = lines.length > 1 ? 43 : 51;
-        const width = Math.max(...lines.map(line => ctx.measureText(line).width));
-        size = Math.max(20,Math.min(size,Math.floor(size*600/Math.max(1,width))));
-        ctx.font = '900 '+size+'px Arial,sans-serif';
-        ctx.fillStyle = '#f5f5f3';
-        lines.forEach((line,i) => ctx.fillText(line,60,773+i*48,600));
-
-        rule(60,979,600,1,'#353831');
-        ctx.font = 'bold 24px Arial,sans-serif';
-        ctx.fillStyle = '#dbddd6'; ctx.textAlign = 'left';
-        ctx.fillText('FULL SET',60,1030);
-        ctx.font = '900 47px Arial,sans-serif'; ctx.textAlign = 'right';
-        ctx.fillStyle = accent; ctx.fillText('NCC.AR',660,1030);
-        return layer;
-    }
-
-    // Alternative editorial sleeves share the same 9:16 safe area and real set art.
-    function printAlternative(track,image,ink,layout) {
-        const layer = document.createElement('canvas');
-        layer.width = 720; layer.height = 1280;
-        const ctx = layer.getContext('2d');
-        const accent = inks[ink] || inks.ncc, noir = layout === 'noir';
-        const rect = (x,y,w,h,color) => { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); };
-        ctx.textBaseline = 'middle';
-        rect(0,0,720,1280,noir ? '#080808' : '#101210');
-        if (noir) {
-            rect(60,132,600,1,'#565656');
-            ctx.font = '600 35px Arial,sans-serif'; ctx.fillStyle = '#eee'; ctx.textAlign = 'left';
-            ctx.fillText('CARDÚ',60,169);
-            rect(109,221,502,502,'#393939');
-            rect(110,222,500,500,'#0c0c0c');
-            if (image) printCover(ctx,image);
-            rect(60,744,600,1,'#393939');
-        } else {
-            // Graphic, asymmetric print treatment; the real cover is never replaced.
-            rect(0,0,720,165,'#151a15');
-            for (let i=0;i<12;i++) rect(506+i*13,36,4,96+i*4,i%3 === 0 ? accent : '#343a32');
-            ctx.font = '900 62px Arial,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#f4f5f1';
-            ctx.fillText('CARDÚ',60,162);
-            rect(60,207,600,3,accent);
-            rect(94,206,532,532,'#151a15');
-            rect(108,220,504,504,accent);
-            rect(110,222,500,500,'#090909');
-            if (image) printCover(ctx,image);
-            rect(94,206,16,64,accent); rect(610,674,16,64,accent);
+        const ctx = layer.getContext('2d'), accent = inks[ink] || inks.ncc;
+        const rect = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
+        const text = (value,x,y,size,color,weight=700,align='left',family='Arial,Helvetica,sans-serif') => {
+            ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillStyle=color;
+            ctx.font=weight+' '+size+'px '+family;
+            ctx.fillText(value,x,y);
+        };
+        function polygon(points,color) {
+            ctx.fillStyle=color; ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath(); ctx.fill();
         }
-        ctx.textAlign = 'left'; ctx.fillStyle = '#f4f4f2';
-        ctx.font = (noir ? '600 ' : '900 ') + '48px Arial,sans-serif';
-        const lines = titleLines(ctx,String(track.name || 'DJ SET'),600);
-        const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
-        const size = Math.max(18,Math.min(lines.length > 1 ? 40 : 48,Math.floor(48*600/Math.max(1,widest))));
-        ctx.font = (noir ? '600 ' : '900 ') + size + 'px Arial,sans-serif';
-        lines.forEach((line,i) => ctx.fillText(line,60,780+i*45,600));
-        rect(60,984,600,1,noir ? '#454545' : accent);
-        ctx.font = '500 20px Arial,sans-serif'; ctx.fillStyle = '#c1c1c1'; ctx.textAlign = 'left';
-        ctx.fillText('FULL SET',60,1030);
-        ctx.textAlign = 'right'; ctx.fillStyle = noir ? '#f2f2f2' : accent;
-        ctx.font = (noir ? '600 43px' : '900 47px') + ' Arial,sans-serif';
-        ctx.fillText('NCC.AR',660,1030);
+        function printInk(points,bounds,color) {
+            polygon(points,color);
+            ctx.save(); ctx.beginPath();
+            points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+            ctx.closePath(); ctx.clip();
+            const [x,y,w,h]=bounds;
+            for(let j=y;j<y+h;j+=5) for(let i=x;i<x+w;i+=5) {
+                const n=((i*13+j*17)%23);
+                if(n<16) rect(i,j,1.15,1.15,n<7?'#00000035':'#00000065');
+            }
+            ctx.restore();
+        }
+        function frame(x,y,size,color) {
+            rect(x-1,y-1,size+2,size+2,color);
+            rect(x,y,size,size,'#080908');
+            printCover(ctx,image,x,y,size);
+        }
+        function title(x,centerY,width,maxSize,maxHeight,weight=800) {
+            const name=String(track.name || 'DJ SET');
+            ctx.font=weight+' '+maxSize+'px Arial,Helvetica,sans-serif';
+            const lines=titleLines(ctx,name,width);
+            const widest=Math.max(1,...lines.map(line=>ctx.measureText(line).width));
+            const size=Math.floor(Math.min(maxSize,maxSize*width/widest,maxHeight/(lines.length*1.1)));
+            const lineHeight=size*1.12;
+            lines.forEach((line,i)=>text(line,x,centerY+(i-(lines.length-1)/2)*lineHeight,size,'#f2f3ef',weight));
+        }
+        const spec=sleeveSpecs[layout];
+        rect(0,0,720,1280,layout==='noir'?'#090909':'#111211');
+
+        if(layout==='cover') {
+            // Real NCC profile banner: off-black left, split diagonal print ink on the right.
+            rect(0,118,720,112,'#181a17');
+            printInk([[468,118],[720,118],[720,230],[395,230]],[395,118,325,112],accent);
+            polygon([[451,118],[469,118],[396,230],[378,230]],accent);
+            polygon([[623,118],[640,118],[567,230],[550,230]],'#121310');
+            rect(60,229,600,1,'#ffffff1c');
+            text('CARDÚ',60,176,67,'#f6f7f4',900);
+            frame(100,246,520,'#3c4038');
+            title(60,827,600,48,87,850);
+        } else if(layout==='noir') {
+            // A monochrome record-sleeve layout: disciplined typesetting and uninterrupted artwork.
+            rect(60,139,600,1,'#555753');
+            text('CARDÚ',60,177,42,'#f4f4f0',850);
+            rect(595,165,65,3,accent);
+            rect(60,210,600,1,'#333431');
+            frame(72,226,576,'#454643');
+            title(60,851,600,44,80,700);
+        } else {
+            // A graphic release-poster composition with the title above the cover and NCC print rail.
+            rect(0,118,720,112,'#191b18');
+            printInk([[544,118],[720,118],[720,230],[477,230]],[477,118,243,112],accent);
+            polygon([[534,118],[545,118],[477,230],[466,230]],accent);
+            text('CARDÚ',60,174,58,'#f4f5f1',900);
+            rect(60,229,600,2,accent);
+            title(60,275,600,47,78,850);
+            frame(60,330,470,'#494d43');
+            printInk([[550,330],[660,330],[660,800],[550,800]],[550,330,110,470],accent);
+            polygon([[550,454],[660,344],[660,373],[550,483]],'#121410');
+            polygon([[550,707],[660,597],[660,615],[550,725]],'#121410');
+            rect(550,330,110,1,'#ffffff24');
+        }
+
+        // A thin graphite player panel, rather than an ornamental waveform floating in space.
+        rect(60,spec.waveY-52,600,1008-(spec.waveY-52),layout==='noir'?'#111111':'#181b17');
+        rect(60,spec.waveY-52,600,1,layout==='noir'?'#383838':'#3b4236');
+        rect(60,1008,600,1,'#343632');
+        rect(60,1015,600,1,'#41443d');
+        text('FULL SET',60,spec.footerY,18,'#c6c8c1',700,'left','ui-monospace,monospace');
+        text('NCC.AR',660,spec.footerY,43,layout==='noir'?'#f1f2ee':accent,900,'right');
         return layer;
     }
 
     function drawCard(canvas,track,image,start,seconds = recommended,ink = 'ncc',layout = 'cover') {
-        layout = safeLayout(layout);
-        const layer = layout === 'cover' ? printSleeve(track,image,ink) : printAlternative(track,image,ink,layout), screen = canvas.getContext('2d');
-        const accent = inks[ink] || inks.ncc, peaks = track.peaks || [];
-        const count = 100;
-        let cachedFrom, cachedLength, bars;
+        layout=safeLayout(layout);
+        const spec=sleeveSpecs[layout], layer=printEdition(track,image,ink,layout), screen=canvas.getContext('2d');
+        const accent=inks[ink] || inks.ncc, peaks=track.peaks || [], count=100;
+        let cachedFrom,cachedLength,bars;
         return (fraction,bins,from=start,length=seconds) => {
-            fraction = Math.max(0,Math.min(1,fraction || 0));
-            if (!bars || from !== cachedFrom || length !== cachedLength) {
-                cachedFrom = from; cachedLength = length;
-                const total = Number(track.duration) || 0;
-                const left = total ? Math.max(0,Math.min(1,from/total)) : 0;
-                const right = total ? Math.min(1,(from+length)/total) : 1;
-                bars = Array.from({length:count},(_,i) => {
-                    const a = Math.floor((left+(right-left)*i/count)*peaks.length);
-                    const b = Math.ceil((left+(right-left)*(i+1)/count)*peaks.length);
-                    let peak = 0;
-                    for (let j=a;j<b;j++) peak = Math.max(peak,Math.abs(peaks[j]) || 0);
-                    return 3+Math.round(42*Math.min(1,peak));
+            fraction=Math.max(0,Math.min(1,fraction || 0));
+            if (!bars || from!==cachedFrom || length!==cachedLength) {
+                cachedFrom=from; cachedLength=length;
+                const total=Number(track.duration)||0;
+                const left=total ? Math.max(0,Math.min(1,from/total)):0;
+                const right=total ? Math.min(1,(from+length)/total):1;
+                bars=Array.from({length:count},(_,i)=>{
+                    const a=Math.floor((left+(right-left)*i/count)*peaks.length);
+                    const b=Math.ceil((left+(right-left)*(i+1)/count)*peaks.length);
+                    let peak=0;
+                    for(let j=a;j<b;j++) peak=Math.max(peak,Math.abs(peaks[j])||0);
+                    return 2+Math.round(34*Math.min(1,peak));
                 });
             }
             screen.drawImage(layer,0,0);
-            const x0=60, baseline=895;
-            bars.forEach((height,i) => {
-                const amplitude = peaks.length ? height : 3+Math.round((bins?.[i+2] || 0)/255*42);
-                const h = layout === 'noir' ? Math.max(2,Math.round(amplitude*.57)) : amplitude;
-                const x = x0+i*6;
-                screen.fillStyle = i < fraction*count ? accent : layout === 'noir' ? '#575757' : '#737770';
-                screen.fillRect(x,baseline-h,layout === 'noir' ? 2 : 4,h*2);
+            const x0=60,baseline=spec.waveY,barWidth=layout==='noir'?2:3;
+            screen.fillStyle='#ffffff13'; screen.fillRect(x0,baseline,600,1);
+            bars.forEach((height,i)=>{
+                const amplitude=peaks.length ? height : 2+Math.round((bins?.[i+2]||0)/255*34);
+                const h=layout==='noir'?Math.max(2,Math.round(amplitude*.72)):amplitude;
+                screen.fillStyle=i<fraction*count?accent:layout==='noir'?'#a1a39e':'#858a80';
+                screen.fillRect(x0+i*6,baseline-h,barWidth,h*2);
             });
-            screen.fillStyle = accent;
-            screen.fillRect(x0+fraction*596,layout === 'noir' ? 865 : 845,2,layout === 'noir' ? 60 : 100);
-            screen.font = 'bold 21px monospace'; screen.textBaseline = 'middle';
-            screen.textAlign = 'left'; screen.fillText(time(from+fraction*length),60,956);
-            screen.textAlign = 'right'; screen.fillText(time(from+length),660,956);
+            screen.fillStyle=accent;
+            screen.fillRect(x0+fraction*596,baseline-spec.cursor/2,2,spec.cursor);
+            screen.font='600 19px ui-monospace,monospace'; screen.textBaseline='middle';
+            screen.textAlign='left'; screen.fillStyle=accent; screen.fillText(time(from+fraction*length),60,spec.clockY);
+            screen.textAlign='right'; screen.fillStyle='#c4c7c0'; screen.fillText(time(from+length),660,spec.clockY);
         };
     }
 
@@ -299,10 +293,10 @@
                 <div class="ig-layouts" role="group" aria-label="Diseño del video"></div>
                 <div class="ig-length">
                     <select class="ig-format" aria-label="Formato de publicación">
-                        <option value="story">Story · 15–60 s</option>
-                        <option value="reel">Reel · 15–60 s</option>
+                        <option value="story">Story · 20–60 s</option>
+                        <option value="reel">Reel · 20–60 s</option>
                     </select>
-                    <label><input type="number" class="ig-seconds" min="15" max="60" step="1" inputmode="numeric" aria-label="Duración en segundos"> s</label>
+                    <label hidden><input type="number" class="ig-seconds" min="15" max="60" step="1" inputmode="numeric" aria-label="Duración en segundos"> s</label>
                 </div>
                 <div class="ig-presets" role="group" aria-label="Duraciones rápidas"></div>
                 <p class="ig-tip">Recomendado · 20 s</p>
@@ -359,6 +353,7 @@
         const format = find('.ig-format'), lengthInput = find('.ig-seconds');
         if (selection) format.value = selection.format;
         let requested = selection?.seconds ?? recommended, seconds = recommended;
+        let legacyDuration = Boolean(selection && !presetLengths.includes(requested));
         let ink = selection?.ink === 'mustard' ? 'mustard' : 'ncc';
         let layout = safeLayout(selection?.layout);
         const layoutButtons = Object.entries(layouts).map(([value,label]) => {
@@ -397,13 +392,13 @@
             : shareable ? 'Preparar para Instagram'
             : (mime.startsWith('video/mp4') ? 'Crear MP4 · ' : 'Crear video · ') + seconds + ' s';
         function presets() {
-            const values = [15,20,30,45,60];
+            const values = presetLengths;
             find('.ig-presets').replaceChildren(...values.map(n => {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.dataset.seconds = n;
                 button.textContent = n + ' s';
-                button.onclick = () => { requested = n; choose(start); };
+                button.onclick = () => { requested = n; legacyDuration = false; choose(start); };
                 return button;
             }));
         }
@@ -487,7 +482,7 @@
             const known = Number.isFinite(duration) && duration > 0;
             for (const button of swatches) button.setAttribute('aria-pressed', String(ink === button.dataset.ink));
             for (const button of layoutButtons) button.setAttribute('aria-pressed',String(layout === button.dataset.layout));
-            const length = clipLength(requested,duration);
+            const length = legacyDuration ? clipLength(requested,duration) : [...presetLengths].reverse().find(n=>n<=requested && n<=duration) || 0;
             const valid = length > 0;
             seconds = length || recommended;
             lengthInput.max = known ? Math.max(minimum,Math.min(maximum,Math.floor(duration))) : maximum;
@@ -514,7 +509,7 @@
             for (const control of box.querySelectorAll('input,[data-step],.ig-preview')) control.disabled = !valid;
             generate.disabled = !supported || !valid;
             phone.hidden = !(social && valid && track.slug && track.published !== false);
-            note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 15 segundos.'
+            note.textContent = !known ? 'Leyendo duración…' : !valid ? 'Este audio dura menos de 20 segundos.'
                 : !supported ? 'Este navegador solo permite compartir el enlace.'
                 : mime.startsWith('video/webm') ? 'Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.' : '';
             draw();

@@ -2053,3 +2053,18 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     white-space:pre-wrap; overflow-wrap:anywhere; scrollbar-width:thin;
 }
 @media(hover:none), (pointer:coarse) { .ncc-tracklist-notepad { display:none; } }
+
+/* Simplified duration choices and sleeve previews matching the final NCC prints. */
+.ig-clip .ig-length { grid-template-columns:minmax(0,1fr); }
+.ig-clip .ig-presets { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ig-clip .ig-layouts [data-layout="cover"]::before {
+    background:linear-gradient(145deg,transparent 56%,#86a969 57% 78%,transparent 79%) top/100% 30% no-repeat,
+      linear-gradient(#101210 19%,#797c76 20% 67%,#101210 68% 100%);
+}
+.ig-clip .ig-layouts [data-layout="noir"]::before {
+    background:linear-gradient(#080808 14%,#51554f 15% 67%,#080808 68% 89%,#deded8 90% 92%,#080808 93%);
+}
+.ig-clip .ig-layouts [data-layout="signal"]::before {
+    background:linear-gradient(90deg,#555851 0 67%,#86a969 68% 100%) center/85% 47% no-repeat,
+      linear-gradient(#111211 0 30%,#222521 31% 82%,#111211 83%);
+}
