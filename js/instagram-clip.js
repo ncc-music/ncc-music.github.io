@@ -63,6 +63,8 @@
         return scan(0,buffer.byteLength,0);
     }
     const inks = {ncc:'#9fbe7a', mustard:'#9d7c23'};
+    const layouts = {cover:'COVER',noir:'NOIR',signal:'SIGNAL'};
+    const safeLayout = value => Object.hasOwn(layouts,value) ? value : 'cover';
 
     // Choose a balanced line break without ever truncating the set name.
     function titleLines(ctx, name, width) {
@@ -137,8 +139,55 @@
         return layer;
     }
 
-    function drawCard(canvas,track,image,start,seconds = recommended,ink = 'ncc') {
-        const layer = printSleeve(track,image,ink), screen = canvas.getContext('2d');
+    // Alternative editorial sleeves share the same 9:16 safe area and real set art.
+    function printAlternative(track,image,ink,layout) {
+        const layer = document.createElement('canvas');
+        layer.width = 720; layer.height = 1280;
+        const ctx = layer.getContext('2d');
+        const accent = inks[ink] || inks.ncc, noir = layout === 'noir';
+        const rect = (x,y,w,h,color) => { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); };
+        ctx.textBaseline = 'middle';
+        rect(0,0,720,1280,noir ? '#080808' : '#101210');
+        if (noir) {
+            rect(60,132,600,1,'#565656');
+            ctx.font = '600 35px Arial,sans-serif'; ctx.fillStyle = '#eee'; ctx.textAlign = 'left';
+            ctx.fillText('CARDÚ',60,169);
+            rect(109,221,502,502,'#393939');
+            rect(110,222,500,500,'#0c0c0c');
+            if (image) printCover(ctx,image);
+            rect(60,744,600,1,'#393939');
+        } else {
+            // Graphic, asymmetric print treatment; the real cover is never replaced.
+            rect(0,0,720,165,'#151a15');
+            for (let i=0;i<12;i++) rect(506+i*13,36,4,96+i*4,i%3 === 0 ? accent : '#343a32');
+            ctx.font = '900 62px Arial,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#f4f5f1';
+            ctx.fillText('CARDÚ',60,162);
+            rect(60,207,600,3,accent);
+            rect(94,206,532,532,'#151a15');
+            rect(108,220,504,504,accent);
+            rect(110,222,500,500,'#090909');
+            if (image) printCover(ctx,image);
+            rect(94,206,16,64,accent); rect(610,674,16,64,accent);
+        }
+        ctx.textAlign = 'left'; ctx.fillStyle = '#f4f4f2';
+        ctx.font = (noir ? '600 ' : '900 ') + '48px Arial,sans-serif';
+        const lines = titleLines(ctx,String(track.name || 'DJ SET'),600);
+        const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
+        const size = Math.max(18,Math.min(lines.length > 1 ? 40 : 48,Math.floor(48*600/Math.max(1,widest))));
+        ctx.font = (noir ? '600 ' : '900 ') + size + 'px Arial,sans-serif';
+        lines.forEach((line,i) => ctx.fillText(line,60,780+i*45,600));
+        rect(60,984,600,1,noir ? '#454545' : accent);
+        ctx.font = '500 20px Arial,sans-serif'; ctx.fillStyle = '#c1c1c1'; ctx.textAlign = 'left';
+        ctx.fillText('FULL SET',60,1030);
+        ctx.textAlign = 'right'; ctx.fillStyle = noir ? '#f2f2f2' : accent;
+        ctx.font = (noir ? '600 43px' : '900 47px') + ' Arial,sans-serif';
+        ctx.fillText('NCC.AR',660,1030);
+        return layer;
+    }
+
+    function drawCard(canvas,track,image,start,seconds = recommended,ink = 'ncc',layout = 'cover') {
+        layout = safeLayout(layout);
+        const layer = layout === 'cover' ? printSleeve(track,image,ink) : printAlternative(track,image,ink,layout), screen = canvas.getContext('2d');
         const accent = inks[ink] || inks.ncc, peaks = track.peaks || [];
         const count = 100;
         let cachedFrom, cachedLength, bars;
@@ -160,13 +209,14 @@
             screen.drawImage(layer,0,0);
             const x0=60, baseline=895;
             bars.forEach((height,i) => {
-                const h = peaks.length ? height : 3+Math.round((bins?.[i+2] || 0)/255*42);
+                const amplitude = peaks.length ? height : 3+Math.round((bins?.[i+2] || 0)/255*42);
+                const h = layout === 'noir' ? Math.max(2,Math.round(amplitude*.57)) : amplitude;
                 const x = x0+i*6;
-                screen.fillStyle = i < fraction*count ? accent : '#737770';
-                screen.fillRect(x,baseline-h,4,h*2);
+                screen.fillStyle = i < fraction*count ? accent : layout === 'noir' ? '#575757' : '#737770';
+                screen.fillRect(x,baseline-h,layout === 'noir' ? 2 : 4,h*2);
             });
             screen.fillStyle = accent;
-            screen.fillRect(x0+fraction*596,845,2,100);
+            screen.fillRect(x0+fraction*596,layout === 'noir' ? 865 : 845,2,layout === 'noir' ? 60 : 100);
             screen.font = 'bold 21px monospace'; screen.textBaseline = 'middle';
             screen.textAlign = 'left'; screen.fillText(time(from+fraction*length),60,956);
             screen.textAlign = 'right'; screen.fillText(time(from+length),660,956);
@@ -183,15 +233,17 @@
     }
 
     // Transfer only an edit decision, never a private blob URL or an arbitrary media URL.
-    function clipHash(slug, format, start, seconds, ink = 'ncc') {
+    function clipHash(slug, format, start, seconds, ink = 'ncc', layout = 'cover') {
         const fields = [format, start, seconds, encodeURIComponent(slug)];
-        if (ink === 'mustard') fields.push(ink);
+        layout = safeLayout(layout);
+        if (ink === 'mustard' || layout !== 'cover') fields.push(ink === 'mustard' ? 'mustard' : 'ncc');
+        if (layout !== 'cover') fields.push(layout);
         return '#ig=' + fields.join(',');
     }
     function readClip(hash) {
-        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(ncc|mustard|acid|heat|ice))?$/.exec(hash);
+        const m = /^#ig=(story|reel),(\d{1,6}),(\d{1,4}),([^,]{1,600})(?:,(ncc|mustard|acid|heat|ice)(?:,(cover|noir|signal))?)?$/.exec(hash);
         if (!m || +m[3] < minimum || +m[3] > maximum) return null;
-        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3], ink:m[5] === 'mustard' || m[5] === 'heat' ? 'mustard' : 'ncc' }; }
+        try { return { slug:decodeURIComponent(m[4]), format:m[1], start:+m[2], seconds:+m[3], ink:m[5] === 'mustard' || m[5] === 'heat' ? 'mustard' : 'ncc', layout:safeLayout(m[6]) }; }
         catch { return null; }
     }
     function canSend(nav, file) {
@@ -244,6 +296,7 @@
                 <div class="ig-heading"><strong class="ig-name"></strong>
                     <div class="ig-inks" role="group" aria-label="Color de portada"></div>
                 </div>
+                <div class="ig-layouts" role="group" aria-label="Diseño del video"></div>
                 <div class="ig-length">
                     <select class="ig-format" aria-label="Formato de publicación">
                         <option value="story">Story · 15–60 s</option>
@@ -307,6 +360,21 @@
         if (selection) format.value = selection.format;
         let requested = selection?.seconds ?? recommended, seconds = recommended;
         let ink = selection?.ink === 'mustard' ? 'mustard' : 'ncc';
+        let layout = safeLayout(selection?.layout);
+        const layoutButtons = Object.entries(layouts).map(([value,label]) => {
+            const button = document.createElement('button');
+            button.type = 'button'; button.dataset.layout = value;
+            button.textContent = label;
+            button.onclick = () => {
+                if (value === layout || (operation && !operation.quick)) return;
+                const restart = operation?.quick || (file && instagram && shareable && !bridge);
+                layout = value;
+                choose(start);
+                if (restart && !generate.disabled) runClip(true,true);
+            };
+            find('.ig-layouts').append(button);
+            return button;
+        });
         const swatches = Object.entries(inks).map(([name,color]) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -348,7 +416,7 @@
         let image, paint, context, output, monitor, analyser, level, bins, graph, file, objectURL;
         let operation, closed = false, resumeMain = false, cueTimer;
         const originalAudio = player.currentSrc;
-        const phoneLink = () => new URL('/',url).href + clipHash(track.slug,format.value,start,seconds,ink);
+        const phoneLink = () => new URL('/',url).href + clipHash(track.slug,format.value,start,seconds,ink,layout);
         function hideTransfer() {
             transfer.hidden = true;
             phone.setAttribute('aria-expanded','false');
@@ -393,12 +461,13 @@
             canvas.hidden = false;
             generate.hidden = false;
         }
-        let printed, printedImage, printedInk;
+        let printed, printedImage, printedInk, printedLayout;
         function draw() {
-            if (!printed || printedImage !== image || printedInk !== ink) {
-                printed = drawCard(canvas,track,image,start,seconds,ink);
+            if (!printed || printedImage !== image || printedInk !== ink || printedLayout !== layout) {
+                printed = drawCard(canvas,track,image,start,seconds,ink,layout);
                 printedImage = image;
                 printedInk = ink;
+                printedLayout = layout;
             }
             paint = (fraction,spectrum) => printed(fraction,spectrum,start,seconds);
             paint(0);
@@ -417,6 +486,7 @@
             resetFile();
             const known = Number.isFinite(duration) && duration > 0;
             for (const button of swatches) button.setAttribute('aria-pressed', String(ink === button.dataset.ink));
+            for (const button of layoutButtons) button.setAttribute('aria-pressed',String(layout === button.dataset.layout));
             const length = clipLength(requested,duration);
             const valid = length > 0;
             seconds = length || recommended;
@@ -511,7 +581,7 @@
                 return;
             }
             for (const item of box.querySelectorAll('input,select,[data-step]')) item.disabled = busy;
-            for (const button of swatches) button.disabled = busy;
+            for (const button of [...swatches,...layoutButtons]) button.disabled = busy;
             phone.disabled = busy;
             preview.disabled = busy && recording;
             generate.disabled = !supported || (busy && !recording);
@@ -541,7 +611,7 @@
             if (!run.ended || !run.sound || !run.chunks.length) return cancel('No se pudo completar el video con sonido. Probá otro tramo o navegador.');
             const type = mime.split(';')[0];
             const ext = type === 'video/mp4' ? 'mp4' : 'webm';
-            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-' + ink + '.' + ext, { type });
+            const encoded = new File(run.chunks, 'CARDU-' + track.slug + '-' + start + 's-' + seconds + 's-' + ink + '-' + layout + '.' + ext, { type });
             run.chunks.length = 0;
             if (ext === 'mp4') {
                 // Reject a video-only recording even when the input analyser saw sound.
@@ -555,7 +625,7 @@
             operation = null;
             lock(false,false);
             if (shareable && seconds <= 20 && encoded.size < 16000000) {
-                recentClip = {track, url:track.url, start, seconds, ink, encoded};
+                recentClip = {track, url:track.url, start, seconds, ink, layout, encoded};
             }
             displayFile(encoded,run.direct);
         }
@@ -820,7 +890,7 @@
         if (instagram && !selection && !bridge && shareable && !generate.disabled &&
                 !document.hidden && navigator.userActivation?.isActive !== false) {
             if (recentClip?.track === track && recentClip.url === track.url &&
-                    recentClip.start === start && recentClip.seconds === seconds && recentClip.ink === ink) {
+                    recentClip.start === start && recentClip.seconds === seconds && recentClip.ink === ink && recentClip.layout === layout) {
                 displayFile(recentClip.encoded,false);
             } else {
                 runClip(true,true);

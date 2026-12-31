@@ -292,6 +292,9 @@
         ["ÁLBUMES","ALBUMS","アルバム","ALBEN"],
         ["Selección destacada de CARDÚ","CARDÚ’s featured selection","CARDÚのおすすめ","CARDÚs Empfehlungen"],
         ["Seleccionar audio · Story / Reel","Select audio · Story / Reel","音声を選択 · ストーリー / リール","Audio auswählen · Story / Reel"],
+        ["Compartir momento · Story / Reel","Share a moment · Story / Reel","瞬間をシェア · ストーリー / リール","Moment teilen · Story / Reel"],
+        ["Compartir momento","Share a moment","瞬間をシェア","Moment teilen"],
+        ["Diseño del video","Video design","動画デザイン","Videodesign"],
         ["Seleccioná el fragmento de audio","Select an audio clip","音声クリップを選択","Audioausschnitt auswählen"],
     ]) {
         for (const value of row) messages.set(value, row);
@@ -308,7 +311,7 @@
         '#tour-title','.tour-date-copy','#tracklists-section h2','.latest-sets-heading h2',
         '.latest-all-heading','.sc-stat span','.sc-group h3','.sc-group h3 a','.sc-visit','.sc-item small',
         '.sc-source','.sc-comment','.sc-follow strong','.sc-follow span','.sc-booking','.collection-copy p','.community-toggle span',
-        '.skin-credit time','.quality-label','.manifesto-share span','.back-to-sets','.set-count','.nns-count-copy',
+        '.skin-credit time','.expanded-moment span','.quality-label','.manifesto-share span','.back-to-sets','.set-count','.nns-count-copy',
         'button:not(.skin-title,.track-name,#track-name,.dock-queue-row)', 'option', '.skip-link',
         '.dock-queue-head strong','.player-options label','.player-options span','.empty-state','.empty-tracklist','.load-status','.sr-only',
         '.archive-month','.tracklist-record-date','.tracklist-record-meta','.tracklist-search-status',

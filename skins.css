@@ -1814,3 +1814,51 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 @media(max-width:640px) {
     :is(.about-section,.tour-section) .booking-link { width:100%; padding-inline:14px; }
 }
+
+/* Moment sharing: three visual treatments, one real-time preview and export. */
+.ig-clip .ig-layouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.ig-clip .ig-layouts button {
+    display:flex; align-items:center; justify-content:center; min-width:0; min-height:35px;
+    padding:5px 3px; gap:5px; color:#bbb; background:#111; border:1px solid #373737;
+    border-radius:4px; font:650 10px/1.2 system-ui,sans-serif; letter-spacing:.04em;
+}
+.ig-clip .ig-layouts button::before { content:""; flex:none; width:13px; height:19px; border:1px solid #5e625b; border-radius:2px; background:linear-gradient(140deg,#0a0a0a 45%,#78915e 46% 54%,#20231f 55%); }
+.ig-clip .ig-layouts [data-layout="noir"]::before { background:linear-gradient(#101010 27%,#b7b7b7 28% 34%,#151515 35% 77%,#777 78% 82%,#101010 83%); }
+.ig-clip .ig-layouts [data-layout="signal"]::before { background:repeating-linear-gradient(135deg,#151914 0 3px,#798e62 3px 4px,#161916 4px 7px); }
+.ig-clip .ig-layouts [aria-pressed="true"] { color:var(--clip-green); border-color:var(--clip-green); background:#192019; }
+.expanded-set-metrics .expanded-moment {
+    display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:5px 9px; margin-right:auto;
+    color:var(--accent); background:#ffffff04; border:1px solid var(--line); border-radius:4px;
+    font:650 11px/1.2 system-ui,sans-serif; cursor:pointer;
+}
+.expanded-set-metrics .expanded-moment .icon { width:15px; height:15px; flex:none; }
+.expanded-set-metrics .expanded-moment:hover { border-color:var(--accent); }
+@media(max-width:540px) {
+    .ig-clip .ig-layouts button { min-height:31px; font-size:9px; }
+    .ig-clip .ig-layouts button::before { height:15px; width:10px; }
+}
+/* Text-led desktop pages have a consistent, quieter editorial scale than SETS. */
+@media(min-width:961px) {
+    [data-layout="nns"] #main-content :is(.about-section,.tracklists-section,.tour-section,.manifesto-section) {
+        width:min(100%,750px); max-width:750px; margin-inline:auto;
+        --row-inset:15px; --row-gap:16px;
+    }
+    [data-layout="nns"] :is(.booking-heading > h2,.tracklists-section > h2) { font-size:27px; }
+    [data-layout="nns"] :is(.tour-month-name,.archive-month,.about-subtitle) { font-size:15px; }
+    [data-layout="nns"] :is(.tour-date-row,.tracklist-record summary,.about-profile) { padding-block:13px; }
+    [data-layout="nns"] :is(.tour-date-value,.tracklist-record-date) { font-size:13px; }
+    [data-layout="nns"] :is(.tour-date-title,.tracklist-record-title,.about-copy p,.tour-date-copy) { font-size:14px; }
+    [data-layout="nns"] .about-profile { grid-template-columns:minmax(0,1fr) min(30%,185px); }
+    [data-layout="nns"] .manifesto-section article > p:not(.manifesto-author) { font-size:16px; line-height:1.8; }
+}
+
+/* Keep the mobile cloud shortcut, with a clear follow button inside its open panel. */
+@media(max-width:960px) {
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow,
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow:is(:visited,:hover,:focus-visible) {
+        display:flex; width:100%; min-height:52px; padding:9px 12px; gap:10px;
+    }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow .sc-cloud-icon { width:28px; height:28px; }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow-copy strong { font-size:13px; }
+    [data-layout="nns"] .sc-sidebar.is-open .sc-follow-copy span { font-size:11px; }
+}

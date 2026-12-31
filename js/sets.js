@@ -469,11 +469,7 @@
                     if (nowPlayerOpen && nowPlayerTrack?.key === selected.key) {
                         nowPlayerTrack = playlist.tracks[index];
                         renderExpandedTempo(nowPlayerTrack);
-                        const metrics = $('expanded-set-metrics');
-                        if (metrics) {
-                            metrics.replaceChildren(playCountBadge(nowPlayerTrack));
-                            if (admin) metrics.append(editAction(nowPlayerTrack));
-                        }
+                        renderExpandedMetrics(nowPlayerTrack);
                     }
                 }
                 $('track-name').textContent = playlist.tracks[index].name;
@@ -863,6 +859,25 @@
         if (!label) { label = el('small','set-bpm expanded-bpm'); duration.before(label); }
         label.textContent = tempo;
     }
+    function momentSelection(track) {
+        const current = currentTrack()?.key === track?.key ? audio.currentTime : 0;
+        return {format:'story',start:Math.max(0,Math.floor(current || 0)-5),seconds:20,layout:'cover'};
+    }
+    function renderExpandedMetrics(track) {
+        const metrics = $('expanded-set-metrics');
+        if (!metrics) return;
+        metrics.replaceChildren(playCountBadge(track));
+        if (track?.url && track?.slug && track.available !== false && window.NCCInstagram) {
+            const moment = el('button','expanded-moment');
+            moment.type = 'button';
+            moment.innerHTML = icon('wave');
+            moment.append(el('span','','Compartir momento'));
+            moment.setAttribute('aria-label','Compartir momento');
+            moment.addEventListener('click',() => shareSet(track,momentSelection(track)));
+            metrics.prepend(moment);
+        }
+        if (admin) metrics.append(editAction(track));
+    }
     function renderNowPlayer() {
         const track = nowPlayerTrack || currentTrack(); if (!track || !nowPlayerOpen) return;
         nowPlayerTrackKey = track.key;
@@ -883,11 +898,7 @@
         $('expanded-tracklist-empty').hidden = Boolean(track.tracklist?.length);
         for (const line of track.tracklist || []) { const item = el('li'); appendTracklistLine(item, line); list.append(item); }
         $('expanded-like').dataset.likeId = track.id || '';
-        const metrics = $('expanded-set-metrics');
-        if (metrics) {
-            metrics.replaceChildren(playCountBadge(track));
-            if (admin) metrics.append(editAction(track));
-        }
+        renderExpandedMetrics(track);
         $('expanded-waveform').replaceChildren(); window.NCCDetailWaveform.mount(track, $('expanded-waveform'));
         renderExpandedTempo(track);
         clearCommentPosition();
@@ -1121,9 +1132,9 @@
         });
         primary.append(field, copy);
         const canClip = track?.url && track.available !== false && window.NCCInstagram;
-        function editClip(platform = 'Instagram', facebookURL) {
+        function editClip(platform = 'Instagram', facebookURL, chosen = selection) {
             window.NCCInstagram.open({
-                dialog, track, url:data.url, player:audio, copy:copyShareURL, platform, facebookURL, selection,
+                dialog, track, url:data.url, player:audio, copy:copyShareURL, platform, facebookURL, selection:chosen,
                 position:currentTrack()?.key === track.key ? audio.currentTime : 0
             });
         }
@@ -1131,8 +1142,8 @@
             const clip = el('button','ig-shortcut');
             clip.type = 'button';
             clip.innerHTML = icon('wave');
-            clip.append(el('span','','Seleccionar audio · Story / Reel'));
-            clip.addEventListener('click', () => editClip('Instagram / Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(data.url)));
+            clip.append(el('span','','Compartir momento · Story / Reel'));
+            clip.addEventListener('click', () => editClip('Instagram / Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(data.url), selection || momentSelection(track)));
             primary.before(clip);
         }
         if (typeof navigator.share === 'function') {
