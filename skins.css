@@ -2194,14 +2194,12 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 /* Reuse the compact mechanical-skull animation beside Bookings, on desktop only. */
 .sc-sidebar-skull { display:none; }
 @media(min-width:961px) {
-    [data-layout="nns"] .sc-contact { position:relative; }
     [data-layout="nns"] .sc-contact .sc-booking {
-        display:flex; align-items:center; min-height:52px;
-        padding-right:clamp(78px,calc(6.2vw + 12px),96px);
+        display:flex; align-items:center; gap:10px;
     }
     [data-layout="nns"] .sc-sidebar-skull {
-        display:block; position:absolute; top:-16px; right:6px;
-        width:clamp(66px,6.2vw,84px); aspect-ratio:1;
+        display:block; flex:0 0 34px;
+        width:34px; height:34px;
         object-fit:contain; border:0; background:transparent;
         filter:grayscale(1); mix-blend-mode:screen; opacity:.9; pointer-events:none;
     }

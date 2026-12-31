@@ -298,19 +298,20 @@
         profileSkull.setAttribute('aria-hidden','true');
         profileSkull.setAttribute('disablepictureinpicture','');
         profileSkull.setAttribute('playsinline','');
-        contact.append(booking,profileSkull,socials);
+        booking.append(profileSkull);
+        contact.append(booking,socials);
         // Reuse the existing default skull only while the desktop profile is in view.
-        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
         let skullVisible = false;
         function syncProfileSkull() {
             const enabled = desktopControls.matches && root.dataset.layout === 'nns' &&
-                !reduceMotion.matches && !document.hidden && skullVisible;
+                !document.hidden && skullVisible;
+            profileSkull.autoplay = enabled;
             if (enabled) {
                 if (!profileSkull.hasAttribute('src')) profileSkull.src = 'assets/skull-pieces.mp4';
                 if (profileSkull.paused) profileSkull.play().catch(() => {});
             } else {
                 profileSkull.pause();
-                if ((!desktopControls.matches || reduceMotion.matches || root.dataset.layout !== 'nns') &&
+                if ((!desktopControls.matches || root.dataset.layout !== 'nns') &&
                     profileSkull.hasAttribute('src')) {
                     profileSkull.removeAttribute('src');
                     profileSkull.load();
@@ -327,10 +328,8 @@
             skullVisible = true;
             syncProfileSkull();
         }
-        for (const query of [desktopControls,reduceMotion]) {
-            if (query.addEventListener) query.addEventListener('change',syncProfileSkull);
-            else query.addListener(syncProfileSkull);
-        }
+        if (desktopControls.addEventListener) desktopControls.addEventListener('change',syncProfileSkull);
+        else desktopControls.addListener(syncProfileSkull);
         document.addEventListener('visibilitychange',syncProfileSkull);
         function group(title, path) {
             const block = node('section','sc-group');
