@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'ncc-music-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v258`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v259`;
 const APP_SHELL = [
     '/',
     '/index.html',
     '/manifest.webmanifest',
     '/styles.css?v=20261230noguide',
-    '/skins.css?v=20261231rose',
+    '/skins.css?v=20261231searchcenter',
     '/js/sc-language.js?v=20261231palettes',
     '/js/skins.js?v=20261231tracklist6',
     '/assets/app-icons/icon-192-v2.png',

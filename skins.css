@@ -1982,13 +1982,19 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
 }
 [data-layout="nns"] .nns-search-toggle .icon { display:block; margin:0; }
 @media(min-width:961px) {
-    [data-layout="nns"] .nns-search-toggle { width:32px; min-height:32px; height:32px; justify-self:end; }
+    [data-layout="nns"] .nns-search-toggle { width:32px; min-height:32px; height:32px; justify-self:center; }
     [data-layout="nns"] .nns-search-toggle .icon { width:20px; height:20px; }
 }
 @media(max-width:960px) {
     [data-layout="nns"] :is(.nns-search-toggle,.sc-more) {
         width:38px; min-height:38px; height:38px; padding:0; align-self:center; justify-self:center; place-items:center;
     }
+    [data-layout="nns"] .nns-search-toggle { grid-column:2; }
+    [data-layout="nns"] .sc-more { grid-column:3; }
+}
+@media(max-width:700px) {
+    [data-layout="nns"] .nns-search-toggle { grid-column:3; }
+    [data-layout="nns"] .sc-more { grid-column:4; }
 }
 @media(max-width:540px) {
     [data-layout="nns"] :is(.nns-search-toggle,.sc-more) { width:30px; min-height:30px; height:30px; }
