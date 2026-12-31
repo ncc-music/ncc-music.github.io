@@ -2207,9 +2207,17 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
         height:48px; gap:3px; margin:0; padding:0 8px; z-index:2;
     }
     [data-layout="nns"] .skin-info .sc-pro {
-        transform:none; font:800 16px/1.05 system-ui,Arial,sans-serif; letter-spacing:.035em;
+        position:relative; isolation:isolate; overflow:hidden;
+        transform:none; font:700 18px/1 Impact,"Arial Narrow",system-ui,sans-serif; letter-spacing:.045em;
         padding:4px 10px 4px 7px; gap:6px; white-space:nowrap;
     }
+    [data-layout="nns"] .skin-info .sc-pro::before,
+    [data-layout="nns"] .skin-info .sc-pro::after {
+        content:""; position:absolute; inset:0; border-radius:inherit;
+        background:var(--print-grain); pointer-events:none;
+    }
+    [data-layout="nns"] .skin-info .sc-pro::before { opacity:.42; mix-blend-mode:multiply; }
+    [data-layout="nns"] .skin-info .sc-pro::after { opacity:.23; filter:invert(1); mix-blend-mode:screen; }
     [data-layout="nns"] .skin-info .sc-pro svg { width:17px; height:17px; flex:none; }
     [data-layout="nns"] .nns-desktop-controls .brand { flex:0 0 42px; width:42px; height:42px; margin:0; }
     [data-layout="nns"] .nns-desktop-controls .main-nav #matrix-admin { position:static; flex:0 0 32px; width:32px; height:32px; margin:0 8px 0 0; }
@@ -2294,6 +2302,38 @@ html:not([data-layout="nns"]) .site-header .nns-mobile-network { display:none; }
     [data-layout="nns"] .sc-sidebar.is-open .sc-follow { margin:0 0 18px; }
     [data-layout="nns"] .sc-sidebar.is-open .sc-booking .sc-booking-link:is(:hover,:focus-visible),
     [data-layout="nns"] .sc-sidebar.is-open .sc-follow:is(:hover,:focus-visible) { border-color:var(--accent); }
+}
+
+
+/* Keep compact-list actions on the right edge on phones, with room for the title and artwork. */
+@media(max-width:960px) {
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions {
+        justify-self:end; justify-content:flex-end; width:auto; max-width:100%;
+    }
+}
+
+/* More legible primary social actions on desktop, without making the list bulky. */
+@media(min-width:961px) {
+    [data-layout="nns"] .skin-feed:not(.nns-compact-list) .skin-entry .track-actions :is(.track-action,.skin-list) {
+        min-height:36px;
+    }
+    [data-layout="nns"] .skin-feed .skin-entry .track-actions :is([data-like-id],.set-share-action) {
+        min-width:44px; padding-inline:10px; gap:6px;
+    }
+    [data-layout="nns"] .skin-feed .skin-entry .track-actions :is([data-like-id],.set-share-action) .icon {
+        width:18px; height:18px; flex:none;
+    }
+    [data-layout="nns"] .skin-feed .skin-entry .track-actions :is(.like-count,.share-action-label) { font-size:12px; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions :is(.track-action,.skin-list) { min-height:32px; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions :is([data-like-id],.set-share-action) {
+        min-width:36px; padding-inline:7px; gap:5px;
+    }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions :is([data-like-id],.set-share-action) .icon {
+        width:17px; height:17px;
+    }
+    @container ncc-list (min-width:760px) {
+        [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions .set-share-action .share-action-label { display:inline; }
+    }
 }
 
 /* Compact tracklists: show up to eighteen songs without a window scrollbar. */

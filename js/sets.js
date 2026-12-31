@@ -1532,9 +1532,11 @@
         return explicitBpmForSet(track) || measuredBpmForSet(track);
     }
     function bpmDisplayForSet(track) {
-        const explicit = explicitBpmForSet(track);
-        const measured = explicit ? '' : measuredBpmForSet(track);
-        return explicit ? explicit + ' bpm' : measured ? measured + ' bpm' : '';
+        const bpm = bpmForSet(track);
+        if (!bpm) return '';
+        // Round only the displayed value. Preserve the precise tag, measured value and editor data.
+        const rounded = bpm.split('–').map(value => Math.round(Number(value)));
+        return [...new Set(rounded)].join('–') + ' bpm';
     }
     function bpmTag(value) {
         const bpm = String(value || '').trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/[–—]/g, '-');
