@@ -1969,3 +1969,81 @@ html:not([data-skin="soundcloud"]) #expanded-waveform .waveform-time-row { posit
     [data-layout="nns"] .sc-sidebar.is-open .sc-booking .sc-booking-link .icon { width:21px; height:21px; }
     [data-layout="nns"] .sc-sidebar.is-open .sc-booking .sc-booking-link strong { font-size:14px; }
 }
+
+/* Center the search glyph inside the adjacent catalogue control cluster. */
+[data-layout="nns"] .nns-search-toggle {
+    display:grid; place-items:center; align-self:center; padding:0; margin:0; line-height:1;
+}
+[data-layout="nns"] .nns-search-toggle .icon { display:block; margin:0; }
+@media(min-width:961px) {
+    [data-layout="nns"] .nns-search-toggle { width:32px; min-height:32px; height:32px; justify-self:end; }
+    [data-layout="nns"] .nns-search-toggle .icon { width:20px; height:20px; }
+}
+@media(max-width:960px) {
+    [data-layout="nns"] :is(.nns-search-toggle,.sc-more) {
+        width:38px; min-height:38px; height:38px; padding:0; align-self:center; justify-self:center; place-items:center;
+    }
+}
+@media(max-width:540px) {
+    [data-layout="nns"] :is(.nns-search-toggle,.sc-more) { width:30px; min-height:30px; height:30px; }
+}
+
+/* Desktop list: a compact music-library table, even with administrator actions. */
+@media(min-width:961px) {
+    [data-layout="nns"] .skin-feed.nns-compact-list { max-width:1040px; margin-inline:auto; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry {
+        grid-template-columns:28px 44px minmax(0,1fr) minmax(48px,auto) max-content;
+        grid-template-areas:"play art title duration actions" "play art credit meta actions";
+        grid-template-rows:auto auto; gap:3px 8px; padding:7px 8px; min-height:59px;
+    }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-credit { flex-wrap:wrap; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:106px; }
+    [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry .track-actions {
+        justify-self:end; justify-content:flex-end; flex-wrap:nowrap; align-self:center; gap:3px;
+    }
+    [data-layout="nns"] .skin-feed.nns-compact-list .track-actions :is(.track-action,.skin-list,.admin-edit-action) {
+        min-width:27px; min-height:28px; padding:4px 5px; gap:3px; flex:none;
+    }
+    [data-layout="nns"] .skin-feed.nns-compact-list .track-actions :is(.nns-list-action-label,.set-share-action .share-action-label) { display:none; }
+    @container ncc-list (min-width:760px) {
+        [data-layout="nns"] .skin-feed.nns-compact-list :is(.nns-list-head,.skin-entry) {
+            grid-template-columns:28px 44px minmax(0,1.45fr) minmax(106px,.75fr) 60px 162px;
+            column-gap:10px;
+        }
+        [data-layout="nns"] .skin-feed.nns-compact-list .skin-entry {
+            grid-template-areas:"play art title meta duration actions" "play art credit meta duration actions";
+            grid-template-rows:auto auto; row-gap:3px;
+        }
+        [data-layout="nns"] .skin-feed.nns-compact-list .skin-credit { align-self:start; }
+        [data-layout="nns"] .skin-feed.nns-compact-list .nns-set-meta { max-width:none; align-self:center; }
+        [data-layout="nns"] .skin-feed.nns-compact-list .skin-duration { align-self:center; }
+        .nns-list-head span:nth-child(3) { text-align:right; }
+        .nns-list-head span:nth-child(4) { text-align:right; }
+    }
+    @container ncc-list (min-width:900px) {
+        [data-layout="nns"] .skin-feed.nns-compact-list :is(.nns-list-head,.skin-entry) {
+            grid-template-columns:28px 44px minmax(0,1.45fr) minmax(106px,.75fr) 60px 244px;
+        }
+        [data-layout="nns"] .skin-feed.nns-compact-list .track-actions :is(.nns-list-action-label,.set-share-action .share-action-label) { display:inline; }
+    }
+}
+
+/* Tracklist preview: a floating notepad, not a second player or modal. */
+.ncc-tracklist-notepad {
+    position:fixed; z-index:45; display:flex; flex-direction:column;
+    min-width:0; overflow:hidden; border:1px solid #54574f; border-top:2px solid var(--accent);
+    border-radius:5px; background:#171817; color:#dededb;
+    box-shadow:0 12px 34px #0009; user-select:text; -webkit-user-select:text;
+}
+.ncc-tracklist-notepad .ncc-notepad-heading {
+    flex:none; display:flex; align-items:baseline; gap:12px; padding:10px 12px;
+    border-bottom:1px solid #ffffff18; background:#20211f;
+}
+.ncc-notepad-heading span { flex:none; color:var(--accent); font:650 10px/1.3 system-ui,sans-serif; letter-spacing:.075em; }
+.ncc-notepad-heading strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 12px/1.3 system-ui,sans-serif; }
+.ncc-notepad-text {
+    min-height:0; margin:0; padding:12px; overflow:auto; overscroll-behavior:contain;
+    font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:pre-wrap; overflow-wrap:anywhere; scrollbar-width:thin;
+}
+@media(hover:none), (pointer:coarse) { .ncc-tracklist-notepad { display:none; } }

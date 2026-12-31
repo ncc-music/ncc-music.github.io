@@ -766,6 +766,88 @@
         }
     }
     const englishDates = new Intl.DateTimeFormat('en-US', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+    // One floating, selectable notepad for all catalogue tracklist actions.
+    let note, noteTitle, noteText, noteAnchor, noteOpenTimer, noteCloseTimer;
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+    function closeTracklistPreview() {
+        clearTimeout(noteOpenTimer);
+        clearTimeout(noteCloseTimer);
+        if (noteAnchor) noteAnchor.removeAttribute('aria-describedby');
+        noteAnchor = null;
+        if (note) note.hidden = true;
+    }
+    function deferTracklistClose() {
+        clearTimeout(noteOpenTimer);
+        clearTimeout(noteCloseTimer);
+        noteCloseTimer = setTimeout(closeTracklistPreview, 200);
+    }
+    function buildTracklistPreview() {
+        note = node('aside','ncc-tracklist-notepad');
+        note.id = 'ncc-tracklist-notepad';
+        note.setAttribute('role','tooltip');
+        note.hidden = true;
+        const heading = node('header','ncc-notepad-heading');
+        heading.append(node('span','','TRACKLIST'));
+        noteTitle = node('strong','');
+        heading.append(noteTitle);
+        noteText = node('pre','ncc-notepad-text');
+        note.append(heading,noteText);
+        note.addEventListener('pointerenter', () => clearTimeout(noteCloseTimer));
+        note.addEventListener('pointerleave', deferTracklistClose);
+        document.body.append(note);
+    }
+    function showTracklistPreview(button, track) {
+        if (!button.isConnected || !button.getClientRects().length || !finePointer.matches) return;
+        if (!note) buildTracklistPreview();
+        closeTracklistPreview();
+        noteAnchor = button;
+        noteTitle.textContent = track.name;
+        const lines = Array.isArray(track.tracklist) ? track.tracklist : [];
+        noteText.textContent = lines.length ? lines.map((line,index) =>
+            String(index + 1).padStart(2,'0') + '. ' + String(line || '').replace(/^\s*\d+[.)\-]?\s+/, '')
+        ).join('\n') : ({
+            es:'Todavía no hay un tracklist publicado para este set.',
+            ja:'このセットの曲目はまだ公開されていません。',
+            de:'Für dieses Set wurde noch keine Tracklist veröffentlicht.'
+        })[root.lang] || 'No tracklist has been published for this set yet.';
+        note.hidden = false;
+        button.setAttribute('aria-describedby',note.id);
+        const rect = button.getBoundingClientRect();
+        const dock = document.querySelector('.player-dock');
+        const dockTop = dock && dock.getClientRects().length ? dock.getBoundingClientRect().top : innerHeight;
+        const bottom = Math.min(innerHeight,dockTop > 0 ? dockTop : innerHeight);
+        const above = rect.top - 12, below = bottom - rect.bottom - 12;
+        const useBelow = below >= 260 || below >= above;
+        const width = Math.min(440, innerWidth - 24);
+        note.style.width = width + 'px';
+        note.style.maxHeight = Math.max(100, Math.min(460, useBelow ? below : above)) + 'px';
+        note.style.left = Math.max(12, Math.min(rect.left,innerWidth - width - 12)) + 'px';
+        note.style.top = Math.max(8, useBelow ? rect.bottom + 5 : rect.top - note.offsetHeight - 5) + 'px';
+        noteText.scrollTop = 0;
+    }
+    function bindTracklistPreview(button, track) {
+        const schedule = () => {
+            if (!finePointer.matches) return;
+            clearTimeout(noteOpenTimer);
+            clearTimeout(noteCloseTimer);
+            if (noteAnchor === button) return;
+            closeTracklistPreview();
+            noteOpenTimer = setTimeout(() => showTracklistPreview(button,track), 180);
+        };
+        button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') schedule(); });
+        button.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') deferTracklistClose(); });
+        button.addEventListener('focus', () => { if (button.matches(':focus-visible')) schedule(); });
+        button.addEventListener('blur', deferTracklistClose);
+    }
+    window.addEventListener('scroll',closeTracklistPreview,{passive:true});
+    window.addEventListener('resize',closeTracklistPreview);
+    window.addEventListener('hashchange',closeTracklistPreview);
+    window.addEventListener('popstate',closeTracklistPreview);
+    document.addEventListener('keydown',event => { if (event.key === 'Escape') closeTracklistPreview(); });
+    document.addEventListener('pointerdown',event => {
+        if (noteAnchor && !note?.contains(event.target) && !noteAnchor.contains(event.target)) closeTracklistPreview();
+    });
+
     function entry({track, index, playlist}, grid, compact = false) {
         const row = node('article', 'skin-entry');
         const expand = event => window.NCCSets.expand(event.currentTarget, track);
@@ -818,7 +900,7 @@
         duration.dataset.playlistId = playlist.id; duration.dataset.trackDuration = index;
         const actions = createTrackActions(track);
         const list = node('button','skin-list',grid ? 'Tracklist' : 'View tracklist');
-        list.type = 'button'; list.onclick = () => window.NCCSets.open(track);
+        list.type = 'button'; list.onclick = () => { closeTracklistPreview(); window.NCCSets.open(track); };
         if (grid && track.tracklist?.length) list.append(node('span', '', track.tracklist.length));
         const album = window.NCCSets.albumForSet(track);
         if (compact) {
@@ -829,6 +911,7 @@
             list.append(node('span','nns-list-action-label','Tracklist'));
             if (album) credit.append(node('small','nns-list-album',album.title));
         }
+        bindTracklistPreview(list, track);
         actions.append(list);
         if (album && !compact) actions.append(node('span','set-album-label',album.title));
         const wave = grid || compact ? null : seekBar(track, index, duration);
@@ -1026,12 +1109,13 @@
             const ordered = sortSets([...items]);
             const compact = !grid && compactList && root.dataset.layout === 'nns';
             const feed = node('div', grid ? 'skin-grid' : compact ? 'skin-feed nns-compact-list' : 'skin-feed');
+            closeTracklistPreview();
             waveObserver.disconnect();
             stopArtwork(active,true); tracksByKey.clear(); active = null;
             if (compact) {
                 const heading = node('div','nns-list-head');
                 heading.setAttribute('aria-hidden','true');
-                for (const label of ['Set / opciones','Artista / fecha','Reproducciones / etiquetas','Duración']) heading.append(node('span','',label));
+                for (const label of ['Set / artista','Reproducciones / etiquetas','Duración','Opciones']) heading.append(node('span','',label));
                 feed.append(heading);
             }
             for (const item of ordered) feed.append(entry(item, grid, compact));
