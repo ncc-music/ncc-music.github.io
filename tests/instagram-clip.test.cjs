@@ -6,7 +6,7 @@ const source = fs.readFileSync('js/instagram-clip.js', 'utf8');
 function setup(supports,document) {
     const MediaRecorder = { isTypeSupported:supports };
     const ctx = vm.createContext({window:{MediaRecorder}, document, MediaRecorder, btoa, File:require('node:buffer').File});
-    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,drawCard,printCover,titleLines,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
+    vm.runInContext(source.replace('window.NCCInstagram = {', 'window.NCCInstagram = {time,parseTime,clampStart,clipLength,checkAudio,hasAacTrack,cueState,cueDecision,nextClipSource,drawCard,printCover,titleLines,clipHash,canSend,shareVideo,acceptsVideo,directStory,handOffStory,'),ctx);
     return ctx.window.NCCInstagram;
 }
 test('Instagram checks video sharing without opening a picker or offering a link instead', () => {
@@ -214,4 +214,36 @@ test('all six editorial layouts preserve cover artwork, titles and clip-link sel
         assert.ok(text.includes('04:10')&&text.includes('04:20'),layout);
         assert.equal(readClip(clipHash('raw-cut','reel',240,20,'mustard',layout)).layout,layout);
     }
+});
+
+
+test('long FLAC seeks are allowed to settle rather than consuming retries immediately', () => {
+    const {cueDecision} = setup();
+    const media = {readyState:1,currentTime:0,seeking:false};
+    const run = {tries:0,lastSeekAt:null,sourceSince:1000};
+    assert.equal(cueDecision(media,511,1000,run),'seek');
+    run.lastSeekAt=1000; run.tries=1;
+    assert.equal(cueDecision(media,511,1080,run),'wait');
+    assert.equal(cueDecision(media,511,2500,run),'wait');
+    media.seeking=true;
+    assert.equal(cueDecision(media,511,15000,run),'wait');
+    assert.equal(cueDecision(media,511,21000,run),'retry');
+    media.seeking=false; media.readyState=4;
+    media.currentTime=510.9;
+    assert.equal(cueDecision(media,511,25000,run),'preroll');
+    media.currentTime=511.1;
+    assert.equal(cueDecision(media,511,26000,run),'ready');
+    media.currentTime=0; run.tries=4;
+    assert.equal(cueDecision(media,511,26000,run),'retry');
+});
+test('source fallbacks are reusable in subsequent clip attempts', () => {
+    const {nextClipSource} = setup();
+    const urls=['r2','proxy'];
+    assert.equal(nextClipSource(urls,new Set([0]),0).index,1);
+    assert.equal(nextClipSource(urls,new Set([0,1]),0).index,0);
+    assert.equal(nextClipSource(urls,new Set([0,1]),0).reload,true);
+    assert.equal(nextClipSource(urls,new Set([0,1]),1),null);
+    // A new clip attempt while using the fallback can try the original source again.
+    assert.equal(nextClipSource(urls,new Set([1]),0).index,0);
+    assert.equal(nextClipSource(['r2'],new Set([0]),0).reload,true);
 });

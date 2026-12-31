@@ -266,6 +266,24 @@
         return media.readyState >= 2 ? 'ready' : 'wait';
     }
 
+    // Range seeks on long lossless files are asynchronous. Never exhaust retries before
+    // the browser has had time to fetch and decode the requested position.
+    function cueDecision(media,target,now,run) {
+        const state = cueState(media,target);
+        if (state === 'wait') {
+            const since = run.lastSeekAt ?? run.sourceSince;
+            return now - since >= 20000 ? 'retry' : 'wait';
+        }
+        if (state !== 'seek') return state;
+        if (run.lastSeekAt != null && now - run.lastSeekAt < 1800) return 'wait';
+        return run.tries >= 4 ? 'retry' : 'seek';
+    }
+    function nextClipSource(sources,used,reloads) {
+        const next = sources.findIndex((_,i) => !used.has(i));
+        if (next >= 0) return {index:next,reload:false};
+        return sources.length && reloads === 0 ? {index:0,reload:true} : null;
+    }
+
     // Transfer only an edit decision, never a private blob URL or an arbitrary media URL.
     function clipHash(slug, format, start, seconds, ink = 'ncc', layout = 'cover') {
         const fields = [format, start, seconds, encodeURIComponent(slug)];
@@ -452,6 +470,7 @@
         source.preload = 'metadata';
         source.crossOrigin = 'anonymous';
         const sources = [...new Set([track.url, track.waveformUrl].filter(Boolean))];
+        let sourceIndex = 0;
         let duration = Number(track.duration) || 0, start = selection?.start ?? Math.floor(position || 0);
         let image, paint, context, output, monitor, analyser, level, bins, graph, file, objectURL;
         let operation, closed = false, resumeMain = false, cueTimer;
@@ -572,9 +591,12 @@
                 : mime.startsWith('video/webm') ? 'Este navegador exporta WebM. Para MP4 usá Safari o Chrome con soporte MP4.' : '';
             draw();
         }
-        function loadSource() {
-            source.src = sources.shift();
+        function loadSource(index = sourceIndex) {
+            if (!sources[index]) return false;
+            sourceIndex = index;
+            source.src = sources[index];
             source.load();
+            return true;
         }
         source.onloadedmetadata = () => {
             if (closed || file) return;
@@ -587,23 +609,16 @@
         };
         source.onerror = () => {
             if (closed) return;
-            if (sources.length) {
-                if (operation && !operation.clock) return retrySource(operation);
-                if (operation) cancel('No se pudo leer el audio. Volvé a intentar.');
-                loadSource(); return;
-            }
+            if (operation && !operation.clock) return retrySource(operation);
             if (operation) cancel('No se pudo leer el audio. Volvé a intentar.');
+            if (sourceIndex + 1 < sources.length) {
+                loadSource(sourceIndex + 1); return;
+            }
             preview.disabled = generate.disabled = true;
             note.textContent = 'No pudimos cargar el audio. Podés copiar el enlace del set.';
         };
         choose(start);
         loadSource();
-        let fontPending = Boolean(document.fonts && !document.fonts.check('166px "Road Rage"'));
-        if (fontPending) document.fonts.load('166px "Road Rage"').catch(() => {}).finally(() => {
-            fontPending = false;
-            printed = null;
-            if (!closed && !operation?.clock) draw();
-        });
         const cover = new Image();
         cover.crossOrigin = 'anonymous';
         cover.onload = () => {
@@ -790,25 +805,37 @@
             if (rec?.state === 'recording') rec.pause();
         };
         function retrySource(run) {
-            if (!sources.length) return cancel('No se pudo ubicar ese momento del audio.');
+            if (closed || operation !== run || run.ended) return;
+            const next = nextClipSource(sources,run.triedSources,run.reloads);
+            if (!next) return cancel('No se pudo ubicar ese momento del audio.');
             clearTimeout(run.startTimer);
-            run.tries = 0;
-            loadSource();
+            run.triedSources.add(next.index);
+            if (next.reload) run.reloads++;
+            run.attempt++; // Ignore the old play promise when changing the source.
+            run.tries = run.playFailures = 0;
+            run.lastSeekAt = null;
+            run.sourceSince = Date.now();
+            source.pause();
+            loadSource(next.index);
             playSource(run);
+        }
+        function requestCue(run) {
+            run.tries++;
+            run.lastSeekAt = Date.now();
+            try { source.currentTime = start; }
+            catch { /* A metadata or range update can make the same seek possible. */ }
         }
         function cue(run) {
             if (!run || closed || operation !== run || run.ended || run.clock) return;
             clearTimeout(run.startTimer);
-            if (run.recording && (fontPending || (!image && !cover.complete))) {
-                run.startTimer = setTimeout(() => cue(run),40);
+            if (run.recording && !image && !cover.complete) {
+                run.startTimer = setTimeout(() => cue(run),80);
                 return;
             }
-            const state = cueState(source,start);
+            const state = cueDecision(source,start,Date.now(),run);
+            if (state === 'retry') return retrySource(run);
             if (state === 'seek') {
-                if (run.tries >= 2) return retrySource(run);
-                run.tries++;
-                try { source.currentTime = start; }
-                catch { return retrySource(run); }
+                requestCue(run);
             } else if (state === 'ready' && !source.paused && run.playing &&
                     (!run.recording || (context.state === 'running' && source.currentTime > start))) {
                 source.muted = false;
@@ -833,15 +860,26 @@
             cue(run);
         };
         source.onended = () => { if (operation) tick(operation); };
-        function playSource(run) {
+        function playSource(run, seek = true) {
             run.playing = false;
             source.muted = true;
+            source.preload = 'auto';
             // Keep play() in the click gesture, but don't expose or record pre-roll.
             const attempt = ++run.attempt;
+            const current = () => operation === run && attempt === run.attempt && !run.ended;
             try {
-                if (source.readyState && Math.abs(source.currentTime - start) > .04) source.currentTime = start;
-                source.play().catch(() => {
-                    if (operation === run && attempt === run.attempt && !run.ended) retrySource(run);
+                if (seek && source.readyState && !source.seeking && Math.abs(source.currentTime - start) > .04) requestCue(run);
+                source.play().then(() => {
+                    if (!current()) return;
+                    run.playing = !source.paused;
+                    cue(run);
+                }).catch(error => {
+                    if (!current()) return;
+                    // A seek can abort an in-flight play() on Safari. Retry the same source first.
+                    if (error?.name === 'AbortError' && run.playFailures++ < 2) {
+                        clearTimeout(run.startTimer);
+                        run.startTimer = setTimeout(() => { if (current()) playSource(run,false); },450);
+                    } else retrySource(run);
                 });
                 cue(run);
             } catch { retrySource(run); }
@@ -852,7 +890,10 @@
             if (!quick && !player.paused) { resumeMain = true; player.pause(); }
             video.pause();
             paint(0);
-            const run = { chunks:[], sound:false, recording, quick, direct:recording && !quick && direct(), tries:0, attempt:0 };
+            const now = Date.now();
+            const run = { chunks:[], sound:false, recording, quick, direct:recording && !quick && direct(),
+                tries:0, attempt:0, playFailures:0, lastSeekAt:null, sourceSince:now,
+                triedSources:new Set([sourceIndex]), reloads:0 };
             operation = run;
             lock(true,recording);
             note.textContent = quick ? 'Preparando para Instagram · ' + seconds + ' s' : 'Cargando el fragmento…';
