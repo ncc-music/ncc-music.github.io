@@ -342,6 +342,7 @@
         const box = document.createElement('section');
         box.className = 'ig-clip';
         box.innerHTML = `
+            <div class="ig-stage">
             <div class="ig-art"><canvas width="720" height="1280" aria-label="Vista previa de la historia"></canvas>
                 <video controls playsinline hidden></video></div>
             <div class="ig-tools">
@@ -365,14 +366,6 @@
                     <button type="button" data-step="1" aria-label="Avanzar un segundo">+1 s</button></div>
                 <p class="ig-window"></p>
                 <button type="button" class="ig-phone" aria-expanded="false" hidden>Instagram en el celular · QR</button>
-                <p class="ig-note" role="status"></p>
-                <div class="ig-actions"><button type="button" class="ig-preview"></button>
-                <button type="button" class="ig-export">Crear video</button></div>
-                <div class="ig-result" hidden>
-                    <button type="button" class="ig-share">Compartir video…</button>
-                    <a class="ig-save">Descargar video</a>
-                    <a class="ig-open" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Abrir Instagram</a>
-                </div>
                 <div class="ig-transfer" hidden>
                     <img alt="QR" width="164" height="164" hidden>
                     <p>Escaneá el QR y creá el video en el celular. Se conservan el inicio, la duración y el formato.</p>
@@ -381,8 +374,20 @@
                 <div class="ig-links"><button type="button" class="ig-copy">Copiar enlace del set</button>
                 <a class="ig-facebook" hidden target="_blank" rel="noopener noreferrer">Compartir solo el enlace en Facebook</a>
                 <button type="button" class="ig-back">Volver a compartir</button></div>
+            </div>
+            </div>
+            <div class="ig-footer">
+                <p class="ig-note" role="status"></p>
+                <div class="ig-actions"><button type="button" class="ig-preview"></button>
+                <button type="button" class="ig-export">Crear video</button></div>
+                <div class="ig-result" hidden>
+                    <button type="button" class="ig-share">Compartir video…</button>
+                    <a class="ig-save">Descargar video</a>
+                    <a class="ig-open" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Abrir Instagram</a>
+                </div>
             </div>`;
         const find = selector => box.querySelector(selector);
+        const stage = find('.ig-stage');
         const canvas = find('canvas'), video = find('video'), slider = find('.ig-range'), input = find('.ig-start');
         const preview = find('.ig-preview'), generate = find('.ig-export'), result = find('.ig-result');
         const note = find('.ig-note'), send = find('.ig-share'), save = find('.ig-save');
@@ -500,8 +505,8 @@
                 }
             }
             if (!closed && !transfer.hidden) {
-                // The dialog is its own scroll container on narrow displays.
-                dialog.scrollTop = dialog.scrollHeight;
+                // Reveal the QR within the scrollable editor, while export remains visible.
+                stage.scrollTop = stage.scrollHeight;
             }
         };
         find('.ig-copy-clip').onclick = async () => {
@@ -719,7 +724,7 @@
             }
             const primary = send.hidden ? (phone.getClientRects().length ? phone : save) : send;
             primary.focus({preventScroll:true});
-            dialog.scrollTop = dialog.scrollHeight;
+            stage.scrollTop = 0;
             if (native) openStory();
         }
         async function openStory() {
@@ -927,7 +932,7 @@
             note.textContent = format.value === 'story'
                 ? 'En Instagram, elegí Tu historia y seleccioná el video guardado.'
                 : 'En Instagram, creá un reel y seleccioná el video guardado.';
-            dialog.scrollTop = dialog.scrollHeight;
+            stage.scrollTop = 0;
         };
         send.onclick = async () => {
             if (send.disabled || !file) return;
@@ -945,7 +950,7 @@
                 note.textContent = format.value === 'story'
                     ? 'Si elegiste Guardar video, abrí Instagram y seleccioná el último video en Tu historia.'
                     : 'En Instagram, creá un reel y seleccioná el video guardado.';
-                dialog.scrollTop = dialog.scrollHeight;
+                stage.scrollTop = 0;
             }
             if (outcome === 'failed' || outcome === 'unsupported') {
                 note.textContent = social ? 'Guardá el video y elegilo desde Instagram.' : 'Guardá el video y subilo a Instagram o Facebook.';

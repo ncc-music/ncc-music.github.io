@@ -835,11 +835,13 @@
         const dockTop = dock && dock.getClientRects().length ? dock.getBoundingClientRect().top : innerHeight;
         const bottom = Math.min(innerHeight,dockTop > 0 ? dockTop : innerHeight);
         const above = rect.top - 12, below = bottom - rect.bottom - 12;
-        const useBelow = below >= 260 || below >= above;
         const availableWidth = innerWidth - 24;
         noteText.style.fontSize = '';
-        note.style.width = Math.min(520, availableWidth) + 'px';
-        note.style.maxHeight = Math.max(100, Math.min(540, useBelow ? below : above)) + 'px';
+        note.style.maxHeight = '';
+        note.style.width = Math.min(560, availableWidth) + 'px';
+        const wantedHeight = Math.min(600,note.offsetHeight);
+        const useBelow = below >= wantedHeight || below >= above;
+        note.style.maxHeight = Math.max(100, Math.min(600, useBelow ? below : above)) + 'px';
         // Move only the first overflowing parenthesis in the preview; keep all others inline.
         for (const row of noteText.querySelectorAll('.ncc-notepad-row')) {
             const extra = row.querySelector('.ncc-notepad-extra');
@@ -850,7 +852,7 @@
             }
         }
         // Keep the panel compact even if the remaining title is exceptionally long.
-        const width = Math.min(600, availableWidth, Math.max(note.offsetWidth, noteText.scrollWidth + note.offsetWidth - noteText.clientWidth + 1));
+        const width = Math.min(700, availableWidth, Math.max(note.offsetWidth, noteText.scrollWidth + note.offsetWidth - noteText.clientWidth + 1));
         note.style.width = width + 'px';
         if (noteText.scrollWidth > noteText.clientWidth) {
             const scale = (noteText.clientWidth - 20) / Math.max(1, noteText.scrollWidth - 20);
