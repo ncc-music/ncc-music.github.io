@@ -16,6 +16,8 @@
         ["Buscar sets o temas","Search sets or tracks","セットや曲を検索","Sets oder Tracks suchen"],
         ["Filtrar por categoría","Filter by category","カテゴリーで絞り込む","Nach Kategorie filtern"],
         ["Filtrar por mood","Filter by mood","ムードで絞り込む","Nach Stimmung filtern"],
+        ["Mostrar panel lateral","Show sidebar","サイドバーを表示","Seitenleiste anzeigen"],
+        ["Ocultar panel lateral","Hide sidebar","サイドバーを非表示","Seitenleiste ausblenden"],
         ["Vista de lista","List view","リスト表示","Listenansicht"],
         ["Vista de ondas","Waveform view","波形表示","Wellenformansicht"],
         ["Vista TV","TV view","TV表示","TV-Ansicht"],

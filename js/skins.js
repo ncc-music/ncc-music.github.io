@@ -454,11 +454,31 @@
     searchToggle.setAttribute('aria-label', 'Buscar y filtrar');
     searchToggle.title = 'Buscar y filtrar';
     searchToggle.append(searchBox.querySelector('svg').cloneNode(true));
+    const sidebarToggle = node('button', 'nns-sidebar-toggle');
+    const sidebarKey = 'ncc-sidebar-collapsed-v1';
+    let sidebarCollapsed = false;
+    try { sidebarCollapsed = localStorage.getItem(sidebarKey) === 'true'; } catch { /* Session only. */ }
+    sidebarToggle.type = 'button';
+    sidebarToggle.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>';
+    sidebarToggle.setAttribute('aria-controls', 'sc-profile-panel');
+    function syncSidebar() {
+        section.classList.toggle('nns-sidebar-collapsed', sidebarCollapsed);
+        sidebarToggle.setAttribute('aria-expanded', String(!sidebarCollapsed));
+        const label = sidebarCollapsed ? 'Mostrar panel lateral' : 'Ocultar panel lateral';
+        sidebarToggle.title = label;
+        sidebarToggle.setAttribute('aria-label', label);
+    }
+    sidebarToggle.addEventListener('click', () => {
+        sidebarCollapsed = !sidebarCollapsed;
+        try { localStorage.setItem(sidebarKey, String(sidebarCollapsed)); } catch { /* Session only. */ }
+        syncSidebar();
+    });
+    syncSidebar();
     const searchPanel = node('div', 'nns-search-panel');
     searchPanel.id = 'catalogue-search';
     searchPanel.append(searchBox, order);
     searchToggle.setAttribute('aria-controls', searchPanel.id);
-    favorites.before(categoryBar, searchToggle, searchPanel);
+    favorites.before(categoryBar, searchToggle, sidebarToggle, searchPanel);
     function toggleSearch(open) {
         searchToggle.setAttribute('aria-expanded', String(open));
         searchPanel.hidden = !open;
